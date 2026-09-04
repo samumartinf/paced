@@ -24,8 +24,13 @@ export class SyncEngine {
 		try {
 			await syncQueue.requeueFailed(this.MAX_RETRIES);
 			const pending = await syncQueue.getPending();
-			for (const item of pending) {
-				await db.syncQueue.update(item.id!, { status: 'syncing' });
+			for (const snapshot of pending) {
+				await db.syncQueue.update(snapshot.id!, { status: 'syncing' });
+				// Re-read the item: an earlier item's replaceLocalId may have remapped
+				// this item's recordId/payload (e.g. a completion whose habitId pointed
+				// at a habit that just got its server id). Processing the snapshot would
+				// push stale local ids to the server.
+				const item = (await db.syncQueue.get(snapshot.id!)) ?? snapshot;
 				try {
 					const collection = pb.collection(item.table);
 					const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload);
