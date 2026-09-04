@@ -1,0 +1,82 @@
+<script lang="ts">
+	import NavBar from '$lib/components/NavBar.svelte';
+	import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';
+	import { Toaster } from '$lib/components/ui/sonner/index.js';
+	import { ModeWatcher } from 'mode-watcher';
+	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
+	import { authActions, getUser, getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
+	import { isAndroid, isIOS } from '$lib/stores/tauri.svelte';
+	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import RateAppModal from '$lib/components/RateAppModal.svelte';
+	import { getRatingTrigger, shouldShowRating, markRatingShown } from '$lib/utils/rate-app-nudge.svelte';
+
+	let { children } = $props();
+	let isAndroidDevice = $state(false);
+	let isIosDevice = $state(false);
+	let showRatingModal = $state(false);
+
+	// Watch for rating nudge trigger from task completions
+	$effect(() => {
+		const trigger = getRatingTrigger();
+		// trigger is read, so this effect re-runs when it changes
+		if (typeof trigger === 'number' && shouldShowRating()) {
+			showRatingModal = true;
+			markRatingShown();
+		}
+	});
+
+	const ONBOARDING_COMPLETE_KEY = 'paced_onboarding_complete';
+
+	function isOnboardingComplete(userId: string): boolean {
+		if (!browser) return false;
+		try {
+			const storedUserId = localStorage.getItem(ONBOARDING_COMPLETE_KEY);
+			return storedUserId === userId;
+		} catch (error) {
+			console.error('Failed to check onboarding completion:', error);
+			return false;
+		}
+	}
+
+	onMount(() => {
+		if (browser) {
+			// Initialize auth store early
+			authActions.initAuth();
+
+			// Check if running on Android
+			isAndroidDevice = isAndroid();
+			isIosDevice = isIOS();
+		}
+	});
+
+	// Redirect to onboarding if user hasn't completed it
+	$effect(() => {
+		if (!browser) return;
+		const user = getUser();
+		const isAuthenticated = getIsAuthenticated();
+		const isOnboardingPage = page.url.pathname.startsWith('/app/onboarding');
+
+		const completedOnServer = user?.onboardingComplete;
+		const completedLocally = user ? isOnboardingComplete(user.id) : false;
+
+		if (isAuthenticated && user && !completedOnServer && !completedLocally && !isOnboardingPage) {
+			goto('/app/onboarding', { replaceState: true });
+		}
+	});
+</script>
+
+<ModeWatcher />
+<OfflineIndicator />
+<Toaster />
+<RateAppModal bind:isOpen={showRatingModal} onclose={() => showRatingModal = false} />
+<AuthGuard>
+	<div class="flex h-screen flex-col bg-background">
+		<NavBar />
+		<div class="min-h-0 flex-1 overflow-hidden">
+			{@render children()}
+		</div>
+	</div>
+</AuthGuard>

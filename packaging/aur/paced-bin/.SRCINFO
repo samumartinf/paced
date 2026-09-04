@@ -1,0 +1,16 @@
+pkgbase = paced-bin
+	pkgdesc = Habit tracking and task management that fits in your pocket
+	pkgver = 0.1.21
+	pkgrel = 1
+	url = https://github.com/samumartinf/paced
+	arch = x86_64
+	license = AGPL-3.0-or-later
+	depends = gtk3
+	depends = webkit2gtk-4.1
+	provides = paced
+	conflicts = paced
+	noextract = paced-bin-0.1.21.deb
+	source = paced-bin-0.1.21.deb::https://github.com/samumartinf/paced/releases/download/paced-v0.1.21/paced_0.1.21_amd64.deb
+	sha512sums = e0854d752743fcf71275ccdaebdee3de02d1a0cc1633032af02750d6be5c87cf0dcd19a64af9b616cf415f9edef7618d795b7910c105c73cbbdabdc013e82354
+
+pkgname = paced-bin

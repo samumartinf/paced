@@ -1,0 +1,216 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	:root {
+		--radius: 0.625rem;
+		--background: 255 255 255;
+		--foreground: 9 9 11;
+		--card: 255 255 255;
+		--card-foreground: 9 9 11;
+		--popover: 255 255 255;
+		--popover-foreground: 9 9 11;
+		--primary: 50 50 60;
+		--primary-foreground: 250 250 250;
+		--secondary: 244 244 245;
+		--secondary-foreground: 9 9 11;
+		--muted: 244 244 245;
+		--muted-foreground: 113 113 122;
+		--accent: 244 244 245;
+		--accent-foreground: 9 9 11;
+		--destructive: 239 68 68;
+		--destructive-foreground: 250 250 250;
+		--border: 228 228 231;
+		--input: 228 228 231;
+		--ring: 147 197 253;
+		--chart-1: 12 74 110;
+		--chart-2: 172 222 232;
+		--chart-3: 49 196 141;
+		--chart-4: 234 179 8;
+		--chart-5: 249 115 22;
+		--sidebar: 255 255 255;
+		--sidebar-foreground: 9 9 11;
+		--sidebar-primary: 9 9 11;
+		--sidebar-primary-foreground: 250 250 250;
+		--sidebar-accent: 244 244 245;
+		--sidebar-accent-foreground: 9 9 11;
+		--sidebar-border: 228 228 231;
+		--sidebar-ring: 147 197 253;
+	   }
+		
+	   .dark {
+		--background: 9 9 11;
+		--foreground: 250 250 250;
+		--card: 24 24 27;
+		--card-foreground: 250 250 250;
+		--popover: 24 24 27;
+		--popover-foreground: 250 250 250;
+		--primary: 250 250 250;
+		--primary-foreground: 9 9 11;
+		--secondary: 39 39 42;
+		--secondary-foreground: 250 250 250;
+		--muted: 39 39 42;
+		--muted-foreground: 161 161 170;
+		--accent: 64 64 68;
+		--accent-foreground: 250 250 250;
+		--destructive: 220 38 38;
+		--destructive-foreground: 250 250 250;
+		--border: 39 39 42;
+		--input: 39 39 42;
+		--ring: 147 197 253;
+		--chart-1: 34 197 94;
+		--chart-2: 251 191 36;
+		--chart-3: 239 68 68;
+		--chart-4: 168 85 247;
+		--chart-5: 14 165 233;
+		--sidebar: 24 24 27;
+		--sidebar-foreground: 250 250 250;
+		--sidebar-primary: 34 197 94;
+		--sidebar-primary-foreground: 250 250 250;
+		--sidebar-accent: 39 39 42;
+		--sidebar-accent-foreground: 250 250 250;
+		--sidebar-border: 39 39 42;
+		--sidebar-ring: 147 197 253;
+	   }
+
+	/* Ensure padding is correctly applied */
+	/* Lock page scroll for native app experience */
+	html, body {
+		height: 100%;
+		overflow: hidden;
+		position: fixed;
+		width: 100%;
+	}
+
+	/* Ensure the app root takes full height */
+	#svelte {
+		height: 100vh;
+		width: 100vw;
+		overflow: hidden;
+	}
+
+	/* PWA: Disable text selection globally for native app feel */
+	* {
+		-webkit-user-select: none;
+		-moz-user-select: none;
+		-ms-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none; /* Disable iOS context menu */
+		-webkit-tap-highlight-color: transparent; /* Remove tap highlight */
+	}
+
+	/* PWA: Allow selection for input elements and content areas */
+	input,
+	textarea,
+	[contenteditable="true"],
+	[contenteditable=""],
+	.selectable {
+		-webkit-user-select: text !important;
+		-moz-user-select: text !important;
+		-ms-user-select: text !important;
+		user-select: text !important;
+		-webkit-touch-callout: default !important;
+	}
+
+	/* PWA: Allow selection for specific text content (like code blocks, quotes, etc.) */
+	pre,
+	code,
+	.prose,
+	.text-selectable {
+		-webkit-user-select: text !important;
+		-moz-user-select: text !important;
+		-ms-user-select: text !important;
+		user-select: text !important;
+	}
+
+	/* PWA: Offline indicator adjustments */
+	.offline-indicator {
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+	}
+
+	/* PWA: Ensure toaster appears above everything */
+	.toaster {
+		z-index: 9999 !important;
+	}
+}
+
+@layer utilities {
+
+	/* Mobile-friendly touch interactions */
+	@media (hover: none) and (pointer: coarse) {
+		/* Disable hover effects on touch devices */
+		.group:hover .group-hover\:opacity-100 {
+			opacity: 0 !important;
+		}
+		
+		/* Ensure buttons are properly sized for touch */
+		.touch-friendly {
+			min-height: 44px;
+			min-width: 44px;
+		}
+	}
+
+	/* Prevent text selection during dragging */
+	.no-select {
+		-webkit-user-select: none;
+		-moz-user-select: none;
+		-ms-user-select: none;
+		user-select: none;
+	}
+
+	/* Improve touch scrolling */
+	.touch-scroll {
+		-webkit-overflow-scrolling: touch;
+		overscroll-behavior: contain;
+		scroll-behavior: smooth;
+	}
+
+	/* Prevent bounce/elastic scrolling on iOS */
+	.prevent-bounce {
+		overscroll-behavior-y: none;
+	}
+
+	/* Improve touch target sizes */
+	.touch-target {
+		min-height: 44px;
+		min-width: 44px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+
+	/* Hide scrollbars completely */
+	.scrollbar-hide {
+		-ms-overflow-style: none;  /* Internet Explorer 10+ */
+		scrollbar-width: none;  /* Firefox */
+	}
+	
+	.scrollbar-hide::-webkit-scrollbar {
+		display: none;  /* Safari and Chrome */
+	}
+
+	/* Optimize scrollbars for touch devices */
+	@media (hover: none) and (pointer: coarse) {
+		/* Custom scrollbar for touch devices */
+		.touch-scroll::-webkit-scrollbar {
+			width: 3px;
+			height: 3px;
+		}
+		
+		.touch-scroll::-webkit-scrollbar-track {
+			background: transparent;
+		}
+		
+		.touch-scroll::-webkit-scrollbar-thumb {
+			background: rgba(0, 0, 0, 0.2);
+			border-radius: 3px;
+		}
+		
+		.touch-scroll::-webkit-scrollbar-thumb:hover {
+			background: rgba(0, 0, 0, 0.3);
+		}
+	}
+}

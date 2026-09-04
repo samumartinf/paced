@@ -1,0 +1,37 @@
+# Maintainer: Samuel Martin <https://github.com/samumartinf>
+# Upstream: https://github.com/samumartinf/paced
+pkgname=paced-bin
+pkgver=0.1.21
+pkgrel=1
+pkgdesc='Habit tracking and task management that fits in your pocket'
+arch=('x86_64')
+url='https://github.com/samumartinf/paced'
+license=('AGPL-3.0-or-later')
+depends=('gtk3' 'webkit2gtk-4.1')
+provides=('paced')
+conflicts=('paced')
+options=('!strip' '!debug')
+_tag="paced-v${pkgver}"
+source=("${pkgname}-${pkgver}.deb::https://github.com/samumartinf/paced/releases/download/${_tag}/paced_${pkgver}_amd64.deb")
+sha512sums=('e0854d752743fcf71275ccdaebdee3de02d1a0cc1633032af02750d6be5c87cf0dcd19a64af9b616cf415f9edef7618d795b7910c105c73cbbdabdc013e82354')
+noextract=("${pkgname}-${pkgver}.deb")
+
+package() {
+    # The upstream .deb ships the binary as /usr/bin/app with icons named app.png
+    # and a half-renamed .desktop file — normalize everything to `paced` here.
+    bsdtar -xOf "${srcdir}/${pkgname}-${pkgver}.deb" data.tar.gz | tar -xz --no-same-owner -C "${pkgdir}"
+
+    cd "${pkgdir}"
+    mv usr/bin/app usr/bin/paced
+    for size in 32x32 128x128 '256x256@2'; do
+        mv "usr/share/icons/hicolor/${size}/apps/app.png" "usr/share/icons/hicolor/${size}/apps/paced.png"
+    done
+
+    sed -i \
+        -e 's|^Exec=.*|Exec=paced|' \
+        -e 's|^StartupWMClass=.*|StartupWMClass=paced|' \
+        -e 's|^Icon=.*|Icon=paced|' \
+        -e 's|^Comment=.*|Comment=Habit tracking and task management|' \
+        -e 's|^Categories=.*|Categories=Office;Utility;GTK;|' \
+        usr/share/applications/paced.desktop
+}

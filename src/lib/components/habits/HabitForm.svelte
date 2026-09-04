@@ -1,0 +1,103 @@
+<script lang="ts">
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Textarea } from '$lib/components/ui/textarea';
+	import IconSelector from '$lib/components/IconSelector.svelte';
+	import ColorSelector from '$lib/components/color-selector.svelte';
+	import HabitGoalInput from './HabitGoalInput.svelte';
+	import type { HabitsRecord as Habit } from '$lib/types';
+	import * as m from '$lib/paraglide/messages';
+	
+	// Props
+	const props = $props<{
+		habitData?: Habit;
+		onClose: () => void;
+		onSave: (habitData: Habit) => void;
+	}>();
+
+	// Form state using runes
+	let name = $state(props.habitData?.name || '');
+	let description = $state(props.habitData?.description || '');
+	let selectedIcon = $state(props.habitData?.icon || 'activity');
+	let selectedColor = $state(props.habitData?.color || '#3b82f6');
+
+	// Additional advanced options
+	let dailyCompletionGoal = $state(props.habitData?.dailyCompletionGoal || 1);
+	let weeklyCompletionGoal = $state(props.habitData?.weeklyCompletionGoal || 5);
+
+	// Handle form submission with preventDefault
+	function handleFormSubmit(event: Event) {
+		event.preventDefault();
+
+		const habitData: Habit = {
+			id: props.habitData?.id || '',
+			name,
+			description,
+			icon: selectedIcon,
+			color: selectedColor,
+			dailyCompletionGoal,
+			weeklyCompletionGoal,
+			archived: props.habitData?.archived || false,
+			orderIndex: props.habitData?.orderIndex || 0,
+			createdAt: props.habitData?.createdAt || new Date(),
+			isInverse: props.habitData?.isInverse || false,
+			startDate: props.habitData?.startDate || new Date(),
+			endDate: props.habitData?.endDate || null,
+			userId: props.habitData?.userId || '',
+			streak: props.habitData?.streak || 0,
+			lastCompletedAt: props.habitData?.lastCompletedAt || null,
+			updatedAt: props.habitData?.updatedAt || new Date()
+		};
+
+		props.onSave(habitData);
+	}
+
+	function handleIconSelect(icon: string) {
+		selectedIcon = icon;
+	}
+
+	function handleColorSelect(color: string) {
+		selectedColor = color;
+	}
+
+	// Set title based on whether we're editing or creating
+	const isEditing = $derived(!!props.habitData);
+</script>
+
+<form id="habit-form" onsubmit={handleFormSubmit} class="space-y-3">
+	<div class="space-y-1">
+		<label for="name" class="block text font-medium text-card-foreground">{m.habit_form_name_label()}</label>
+		<Input
+			id="name"
+			bind:value={name}
+			placeholder={m.habit_form_name_placeholder()}
+			class="bg-background border-input text-foreground placeholder:text-muted-foreground"
+			required
+		/>
+	</div>
+		<div class="space-y-1">
+		<p class="block text font-medium text-card-foreground">{m.habit_form_color_label()}</p>
+		<ColorSelector bind:selectedColor />
+	</div>
+		<HabitGoalInput
+		label={m.habit_form_daily_goal_label()}
+		value={dailyCompletionGoal}
+		min={1}
+		max={10}
+		color={selectedColor}
+		onValueChange={(val) => (dailyCompletionGoal = val)}
+	/>
+	<div class="space-y-1">
+		<p class="block text font-medium text-card-foreground">{m.habit_form_icon_label()}</p>
+		<IconSelector bind:selectedIcon onSelectIcon={handleIconSelect} />
+	</div>
+
+
+	<div class="pt-3">
+		<Button
+			variant="default"
+			type="submit"
+			class="h-10 w-full text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition-colors"
+			>{isEditing ? m.habit_form_save_changes() : m.habit_form_create_habit()}</Button>
+	</div>
+</form>

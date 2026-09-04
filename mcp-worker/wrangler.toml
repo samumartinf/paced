@@ -1,0 +1,24 @@
+name = "paced-mcp"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# POCKETBASE_URL is set as a secret: wrangler secret put POCKETBASE_URL
+
+# --- Custom domain options (choose one, uncomment when ready) ---
+#
+# Option A — subdomain (recommended, DNS CNAME only):
+#   Add in Cloudflare dashboard: Workers & Pages > paced-mcp > Settings > Domains & Routes
+#   Or add a CNAME in DNS: mcp.paced.app → paced-mcp.<account>.workers.dev
+#
+# [[routes]]
+# pattern = "mcp.paced.app/*"
+# zone_name = "paced.app"
+#
+# Option B — path on main domain (requires paced.app DNS to be proxied through Cloudflare):
+#   Cloudflare routes /api/* to this Worker; everything else passes through to Vercel.
+#
+# [[routes]]
+# pattern = "paced.app/api/mcp*"
+# zone_name = "paced.app"
