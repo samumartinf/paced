@@ -83,15 +83,9 @@
 
 	// Load archived data on mount
 	$effect(() => {
-		tasksActions.fetchArchived()
-			.then(() => {
-				// Setup real-time subscriptions after successful data fetch
-				return tasksActions.setupRealTime();
-			})
-			.catch((err) => {
-				// Error is already handled in the store
-				console.error('fetchArchived error:', err);
-			});
+		tasksActions.fetchArchived().catch((err) => {
+			console.error('fetchArchived error:', err);
+		});
 	});
 
 	async function handleCreateTask(taskData: Task) {

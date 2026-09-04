@@ -5,7 +5,7 @@
 	import IconSelector from '$lib/components/IconSelector.svelte';
 	import ColorSelector from '$lib/components/color-selector.svelte';
 	import HabitGoalInput from './HabitGoalInput.svelte';
-	import type { HabitsRecord as Habit } from '$lib/types';
+	import { HabitsColorOptions, type HabitsRecord as Habit } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';
 	
 	// Props
@@ -19,7 +19,7 @@
 	let name = $state(props.habitData?.name || '');
 	let description = $state(props.habitData?.description || '');
 	let selectedIcon = $state(props.habitData?.icon || 'activity');
-	let selectedColor = $state(props.habitData?.color || '#3b82f6');
+	let selectedColor = $state(props.habitData?.color || HabitsColorOptions.blue);
 
 	// Additional advanced options
 	let dailyCompletionGoal = $state(props.habitData?.dailyCompletionGoal || 1);

@@ -104,9 +104,9 @@
 			case 'high':
 				return 'text-orange-400';
 			case 'medium':
-				return 'text-gray-400';
+				return 'text-yellow-400';
 			case 'low':
-				return 'text-blue-400';
+				return '';
 			default:
 				return 'text-gray-400';
 		}
