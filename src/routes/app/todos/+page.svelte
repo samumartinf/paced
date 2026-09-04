@@ -115,16 +115,9 @@
 
 	// Load data and filters on mount
 	$effect(() => {
-		tasksActions
-			.fetchAll()
-			.then(() => {
-				// Setup real-time subscriptions after successful data fetch
-				return tasksActions.setupRealTime();
-			})
-			.catch((err) => {
-				// Error is already handled in the store
-				console.error('fetchAll error:', err);
-			});
+		tasksActions.fetchAll().catch((err) => {
+			console.error('fetchAll error:', err);
+		});
 	});
 
 	// Load filters from localStorage on mount

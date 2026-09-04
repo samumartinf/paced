@@ -1,4 +1,5 @@
 test-results
+.playwright-screenshots
 node_modules
 
 # Output
@@ -34,3 +35,7 @@ packaging/aur/paced-bin/pkg/
 packaging/aur/paced-bin/src/
 packaging/aur/paced-bin/*.pkg.tar.zst
 packaging/aur/paced-bin/*.deb
+
+# Local scratch checkouts
+.branch-clone/
+.wt-offline/

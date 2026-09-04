@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { getLocalDateString } from './date-utils';
 import {
 	formatDueDate,
 	toPocketBaseDate,
@@ -109,6 +110,19 @@ describe('getLocalDateFromUTC', () => {
 		const utcString = '2024-12-25T10:30:00.000Z';
 		const result = getLocalDateFromUTC(utcString, 0);
 		expect(result).toBe('2024-12-25');
+	});
+});
+
+describe('getLocalDateString', () => {
+	it('returns date in YYYY-MM-DD format', () => {
+		const result = getLocalDateString();
+		expect(result).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+	});
+
+	it('returns today date', () => {
+		const result = getLocalDateString();
+		const expected = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+		expect(result).toBe(expected);
 	});
 });
 

@@ -3,11 +3,10 @@ import type { AuthRecord } from 'pocketbase';
 import { toast } from 'svelte-sonner';
 import type { UsersRecord as User } from '$lib/types';
 import { browser } from '$app/environment';
-import { tasksActions } from './tasks.svelte';
-
-
-
-
+import { bootstrap } from '$lib/db/bootstrap';
+import { syncEngine } from '$lib/db/sync-engine';
+import { startRTBridge, stopRTBridge } from '$lib/db/rt-bridge';
+import { db } from '$lib/db/schema';
 
 // Internal state using Svelte 5 runes
 let internalUser = $state<User | null>(null);
@@ -35,7 +34,7 @@ export function getIsInitialized(): boolean {
 // Helper function to convert PocketBase record to User type
 function convertToUser(record: AuthRecord | null): User | null {
 	if (!record) return null;
-	
+
 	return {
 		id: record.id,
 		email: record.email,
@@ -59,9 +58,9 @@ export const authActions = {
 		if (!browser) return;
 
 		internalIsLoading = true;
-		
+
 		// Initialize Tauri storage if available
-		
+
 		// Set initial user from Pocketbase auth store
 		const user = convertToUser(pb.authStore.record);
 		internalUser = user;
@@ -69,11 +68,34 @@ export const authActions = {
 		internalIsAuthenticated = pb.authStore.isValid;
 		isInitialized = true;
 
+		// Bootstrap Dexie local DB on first launch if authenticated
+		if (internalIsAuthenticated) {
+			await bootstrap();
+			syncEngine.start();
+			startRTBridge();
+		}
+
 		// Listen for auth changes and sync with storage
 		pb.authStore.onChange(async (token, model) => {
 			internalUser = convertToUser(model);
 			internalIsLoading = false;
 			internalIsAuthenticated = !!token;
+
+				if (internalIsAuthenticated) {
+				const user = internalUser;
+				const meta = await db.syncMeta.get('lastUserId');
+				const lastUserId = meta?.value;
+				if (lastUserId && lastUserId !== user?.id) {
+					await db.delete();
+					await db.open();
+				}
+				await bootstrap();
+				syncEngine.start();
+				startRTBridge();
+			} else {
+				syncEngine.stop();
+				stopRTBridge();
+			}
 		});
 	},
 
@@ -83,13 +105,12 @@ export const authActions = {
 			email = email.toLowerCase();
 			internalIsLoading = true;
 			const authData = await pb.collection('users').authWithPassword(email, password);
-			
+
 			// Update state
 			internalUser = authData.record;
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
-			
-			
+
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
@@ -104,26 +125,26 @@ export const authActions = {
 	register: async (email: string, password: string, username: string) => {
 		try {
 			internalIsLoading = true;
-			
+
 			const userData = {
 				email,
 				password,
 				passwordConfirm: password,
 				username
 			};
-			
+
 			await pb.collection('users').create(userData);
-			
+
 			// Auto-login after registration
 			const authData = await pb.collection('users').authWithPassword(email, password);
-			
+
 			// Update state
 			internalUser = authData.record;
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
 
 			toast.success('Registration successful');
-			
+
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
@@ -136,17 +157,19 @@ export const authActions = {
 
 	// Logout function
 	logout: async () => {
-		// Clean up real-time subscriptions before logout
-		tasksActions.cleanupRealTime();
-		
+		const currentUserId = internalUser?.id;
+		if (currentUserId) {
+			await db.syncMeta.put({ key: 'lastUserId', value: currentUserId });
+		}
+		syncEngine.stop();
+		stopRTBridge();
+
 		pb.authStore.clear();
-		
+
 		// Update state
 		internalUser = null;
 		internalIsAuthenticated = false;
 		internalIsLoading = false;
-
-		pb.authStore.clear();
 
 		toast.success('Logged out successfully');
 	},
@@ -189,7 +212,7 @@ export const authActions = {
 	loginWithGoogle: async () => {
 		try {
 			internalIsLoading = true;
-			
+
 			// Start Google OAuth flow
 			const authData = await pb.collection('users').authWithOAuth2({
 				provider: 'google',
@@ -198,14 +221,14 @@ export const authActions = {
 					emailVisibility: false
 				}
 			});
-			
-			// Update state  
+
+			// Update state
 			internalUser = authData.record;
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
-			
+
 			toast.success('Successfully signed in with Google');
-			
+
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
@@ -221,28 +244,29 @@ export const authActions = {
 		try {
 			email = email.toLowerCase();
 			let isNewUser = false;
-			
+
 			// Try to create user first (handles both new and existing users)
 			try {
 				// Generate a secure random password
-				const randomPassword = crypto.getRandomValues(new Uint8Array(32))
+				const randomPassword = crypto
+					.getRandomValues(new Uint8Array(32))
 					.reduce((acc, byte) => acc + byte.toString(16).padStart(2, '0'), '');
-				
+
 				await pb.collection('users').create({
 					email,
 					password: randomPassword,
 					passwordConfirm: randomPassword,
 					username: email.split('@')[0] // Use email prefix as username
 				});
-				
+
 				isNewUser = true;
 			} catch (createError: any) {
 				console.log('User creation result:', createError.response);
 				// Check if it's a "user already exists" error based on PocketBase format
-				const isUserExistsError = 
-					createError?.response?.data?.email?.message === "Value must be unique." ||
-					createError?.response?.data?.email?.code === "validation_not_unique";
-				
+				const isUserExistsError =
+					createError?.response?.data?.email?.message === 'Value must be unique.' ||
+					createError?.response?.data?.email?.code === 'validation_not_unique';
+
 				if (!isUserExistsError) {
 					// If it's not a "user exists" error, re-throw
 					console.error('Actual user creation error:', createError);
@@ -250,19 +274,24 @@ export const authActions = {
 				}
 				// Otherwise, user exists - continue to OTP request
 			}
-			
+
 			// Now request OTP (works for both new and existing users)
 			const otpRequest = await pb.collection('users').requestOTP(email);
-			
-			toast.success(isNewUser ? 'Account created! Verification code sent to your email' : 'Verification code sent to your email');
-			
-			return { 
-				success: true, 
-				otpId: otpRequest.otpId 
+
+			toast.success(
+				isNewUser
+					? 'Account created! Verification code sent to your email'
+					: 'Verification code sent to your email'
+			);
+
+			return {
+				success: true,
+				otpId: otpRequest.otpId
 			};
 		} catch (error) {
 			console.error('OTP request error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Failed to send verification code';
+			const errorMessage =
+				error instanceof Error ? error.message : 'Failed to send verification code';
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -272,16 +301,16 @@ export const authActions = {
 	loginWithOTP: async (otpId: string, otp: string) => {
 		try {
 			internalIsLoading = true;
-			
+
 			const authData = await pb.collection('users').authWithOTP(otpId, otp);
-			
+
 			// Update state
 			internalUser = authData.record;
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
-			
+
 			toast.success('Successfully signed in with verification code');
-			
+
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
@@ -391,14 +420,14 @@ export const authActions = {
 
 			internalIsLoading = true;
 			const authData = await pb.collection('users').authWithPassword(DEMO_EMAIL, DEMO_PASSWORD);
-			
+
 			// Update state
 			internalUser = authData.record;
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
-			
+
 			toast.success('Welcome to the demo!');
-			
+
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;

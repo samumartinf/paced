@@ -1,0 +1,242 @@
+import { pb } from '$lib/pocketbase';
+import { db } from '$lib/db/schema';
+import { syncQueue } from '$lib/db/sync-queue';
+import { replaceLocalId } from '$lib/db/data-layer';
+import { pbToHabit, pbToTask, pbToProject, pbToCompletion, recordToPBPayload } from '$lib/db/mappers';
+import { shouldApplyRemote } from '$lib/db/lww';
+import type { RecordTable } from '$lib/db/mappers';
+
+type TableName = 'habits' | 'tasks' | 'projects' | 'habit_completions';
+
+const TABLES: TableName[] = ['habits', 'tasks', 'projects', 'habit_completions'];
+
+export class SyncEngine {
+	private isSyncing = false;
+	private pullInterval: ReturnType<typeof setInterval> | null = null;
+	private readonly PULL_INTERVAL_MS = 30_000;
+	private readonly MAX_RETRIES = 5;
+	private handleOnline: (() => void) | null = null;
+	private handleVisibilityChange: (() => void) | null = null;
+
+	async drainOutbox(): Promise<void> {
+		if (this.isSyncing) return;
+		this.isSyncing = true;
+		try {
+			await syncQueue.requeueFailed(this.MAX_RETRIES);
+			const pending = await syncQueue.getPending();
+			for (const item of pending) {
+				await db.syncQueue.update(item.id!, { status: 'syncing' });
+				try {
+					const collection = pb.collection(item.table);
+					const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload);
+					switch (item.op) {
+						case 'create': {
+							const pbRecord = await collection.create(cleanPayload);
+							const serverId = pbRecord.id;
+							await replaceLocalId(item.table, item.recordId, serverId);
+							await syncQueue.markSynced(item.id!);
+							await this.markRecordSynced(item.table, serverId);
+							break;
+						}
+						case 'update':
+							await collection.update(item.recordId, cleanPayload);
+							await syncQueue.markSynced(item.id!);
+							await this.markRecordSynced(item.table, item.recordId);
+							break;
+						case 'delete':
+							await collection.delete(item.recordId);
+							await syncQueue.markSynced(item.id!);
+							await this.markRecordSynced(item.table, item.recordId);
+							break;
+					}
+				} catch (e: any) {
+					// 404 on delete means it's already gone — idempotent, mark synced
+					if (item.op === 'delete' && e?.status === 404) {
+						await syncQueue.markSynced(item.id!);
+					} else {
+						const errorMsg = e instanceof Error ? e.message : String(e);
+						await syncQueue.markFailed(item.id!, errorMsg);
+					}
+				}
+			}
+			await syncQueue.clearSynced();
+		} finally {
+			this.isSyncing = false;
+		}
+	}
+
+	private async markRecordSynced(table: TableName, recordId: string): Promise<void> {
+		const dexieTable = this.getDexieTable(table);
+		if (dexieTable) {
+			await dexieTable.update(recordId, { _synced: true });
+		}
+	}
+
+	private getDexieTable(table: TableName) {
+		switch (table) {
+			case 'habits':
+				return db.habits;
+			case 'tasks':
+				return db.tasks;
+			case 'projects':
+				return db.projects;
+			case 'habit_completions':
+				return db.habitCompletions;
+		}
+	}
+
+	async pullChanges(): Promise<void> {
+		const tokenRecord = await db.syncMeta.get('last_sync_token');
+		const token = tokenRecord?.value;
+
+		let maxTimestamp = 0;
+
+		for (const tableName of TABLES) {
+			try {
+				let records: Record<string, unknown>[];
+				if (token) {
+					try {
+						records = await pb.collection(tableName).getFullList({
+							filter: `updatedAt > "${token}"`,
+							requestKey: `pull_${tableName}`
+						});
+					} catch {
+						const all = await pb.collection(tableName).getFullList({
+							requestKey: `pull_all_${tableName}`
+						});
+						records = all.filter((r: any) => {
+							const ts = r.updatedAt || r.updated;
+							return ts && ts > token;
+						});
+					}
+				} else {
+					records = await pb.collection(tableName).getFullList({
+						requestKey: `pull_all_${tableName}`
+					});
+				}
+
+				if (records.length === 0) continue;
+
+				const dexieTable = this.getDexieTable(tableName);
+				if (!dexieTable) continue;
+
+				for (const record of records) {
+					const mapped = this.mapRecord(tableName, record);
+					const remoteTs = (mapped._updatedAt as number) || 0;
+					if (remoteTs > maxTimestamp) maxTimestamp = remoteTs;
+
+					const localRecord = await (dexieTable as any).get(mapped.id);
+					if (!shouldApplyRemote(localRecord, mapped)) continue;
+					await (dexieTable as any).put(mapped);
+				}
+			} catch (e) {
+				console.warn(`Pull changes failed for ${tableName}:`, e);
+			}
+		}
+
+		// Fetch tombstones — remote deletes propagated via the deletions collection
+		try {
+			const deletions = await pb.collection('deletions').getFullList({
+				filter: `created > "${token}"`,
+				requestKey: 'pull_deletions'
+			});
+
+			for (const tombstone of deletions) {
+				const tableName = tombstone.table as TableName;
+				const dexieTable = this.getDexieTable(tableName);
+				if (dexieTable) {
+					await dexieTable.delete(tombstone.recordId as string);
+				}
+				const created = tombstone.created as string;
+				if (created) {
+					const createdTs = new Date(created).getTime();
+					if (createdTs > maxTimestamp) maxTimestamp = createdTs;
+				}
+			}
+		} catch (e: any) {
+			if (e?.status === 404) {
+				console.warn('deletions collection not found — tombstones skipped (non-fatal)');
+			} else {
+				console.warn('Pull deletions failed:', e);
+			}
+		}
+
+		// Server-derived sync token: max timestamp seen across records and tombstones
+		if (maxTimestamp > 0) {
+			await db.syncMeta.put({ key: 'last_sync_token', value: new Date(maxTimestamp).toISOString() });
+		}
+	}
+
+	private mapRecord(table: TableName, record: Record<string, unknown>): Record<string, unknown> {
+		switch (table) {
+			case 'habits':
+				return pbToHabit(record) as unknown as Record<string, unknown>;
+			case 'tasks':
+				return pbToTask(record) as unknown as Record<string, unknown>;
+			case 'projects':
+				return pbToProject(record) as unknown as Record<string, unknown>;
+			case 'habit_completions':
+				return pbToCompletion(record) as unknown as Record<string, unknown>;
+		}
+	}
+
+	async sync(): Promise<void> {
+		if (typeof navigator !== 'undefined' && 'locks' in navigator) {
+			return navigator.locks.request('paced-sync', async () => {
+				await this.drainOutbox();
+				await this.pullChanges();
+			});
+		}
+		await this.drainOutbox();
+		await this.pullChanges();
+	}
+
+	start(): void {
+		this.handleOnline = () => {
+			this.sync();
+		};
+		window.addEventListener('online', this.handleOnline);
+
+		this.handleVisibilityChange = () => {
+			if (document.visibilityState === 'visible' && navigator.onLine) {
+				this.startPolling();
+				this.sync();
+			} else if (document.visibilityState === 'hidden') {
+				this.stopPolling();
+			}
+		};
+		document.addEventListener('visibilitychange', this.handleVisibilityChange);
+
+		this.startPolling();
+	}
+
+	stop(): void {
+		this.stopPolling();
+		if (this.handleOnline) {
+			window.removeEventListener('online', this.handleOnline);
+			this.handleOnline = null;
+		}
+		if (this.handleVisibilityChange) {
+			document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+			this.handleVisibilityChange = null;
+		}
+	}
+
+	private startPolling(): void {
+		if (this.pullInterval) return;
+		this.pullInterval = setInterval(() => {
+			if (navigator.onLine && document.visibilityState === 'visible') {
+				this.sync();
+			}
+		}, this.PULL_INTERVAL_MS);
+	}
+
+	private stopPolling(): void {
+		if (this.pullInterval) {
+			clearInterval(this.pullInterval);
+			this.pullInterval = null;
+		}
+	}
+}
+
+export const syncEngine = new SyncEngine();

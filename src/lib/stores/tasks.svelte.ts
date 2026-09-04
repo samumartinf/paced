@@ -1,19 +1,38 @@
 import type { TasksRecord as Task, ProjectsRecord as Project } from '$lib/types';
 import { toast } from 'svelte-sonner';
-import { pb } from '$lib/pocketbase';
 import { toPocketBaseDate } from '$lib/utils/utils';
 import { getUser } from '$lib/stores/auth-pocketbase.svelte';
 import { scheduleTaskReminder, scheduleAllReminders, cancelTaskReminder } from '$lib/utils/notifications';
 import { onTaskCompleted } from '$lib/utils/tip-nudge.svelte';
 import { tickRatingCheck } from '$lib/utils/rate-app-nudge.svelte';
+import { dataLayer } from '$lib/db/data-layer';
+import { liveQuery } from 'dexie';
+import { db } from '$lib/db/schema';
 
 let internalTasks = $state<Task[]>([]);
 let internalProjects = $state<Project[]>([]);
 let internalIsLoading = $state(false);
 let internalIsInitialLoading = $state(false);
 let internalError = $state<string | null>(null);
-let tasksUnsubscribe: (() => void) | null = null;
-let projectsUnsubscribe: (() => void) | null = null;
+
+// Subscribe to Dexie liveQuery for reactive UI updates when Dexie changes
+// (from RT bridge, pullChanges, or local writes)
+if (typeof indexedDB !== 'undefined') {
+	liveQuery(() => db.tasks.toArray()).subscribe({
+		next: (tasks) => {
+			const uid = getUser()?.id;
+			internalTasks = uid ? (tasks as unknown as Task[]).filter(t => t.userId === uid) : tasks as unknown as Task[];
+		},
+		error: (err) => console.error('liveQuery error (tasks):', err)
+	});
+	liveQuery(() => db.projects.toArray()).subscribe({
+		next: (projects) => {
+			const uid = getUser()?.id;
+			internalProjects = uid ? (projects as unknown as Project[]).filter(p => p.userId === uid) : projects as unknown as Project[];
+		},
+		error: (err) => console.error('liveQuery error (projects):', err)
+	});
+}
 
 // Getter functions to access state
 export function getTasks(): Task[] {
@@ -105,109 +124,8 @@ function handleError(error: any, action: string) {
   }
 }
 
-
-// Real-time subscription management
-async function setupRealTimeSubscriptions() {
-  const user = getUser();
-  if (!user?.id) return;
-
-  // Cleanup existing subscriptions
-  cleanupRealTimeSubscriptions();
-
-  try {
-    // Subscribe to tasks changes
-    // PocketBase enforces access rules server-side, so we receive only authorized records
-    tasksUnsubscribe = await pb.collection('tasks').subscribe('*', (e) => {
-      const isArchivedView = internalTasks.some(task => task.status === 'archived');
-      const recordIsArchived = e.record?.status === 'archived';
-      
-      // For active view, ignore archived records
-      if (!isArchivedView && recordIsArchived) return;
-      // For archived view, ignore non-archived records  
-      if (isArchivedView && !recordIsArchived) return;
-
-      if (e.action === 'create') {
-        // Add new task if not already present
-        // Check both by ID and by temporary optimistic tasks (title + userId + recent timestamp)
-        const newTask = e.record as Task;
-        const existingTask = internalTasks.find(task => 
-          task.id === newTask.id || 
-          (task.id.startsWith('temp-') && task.title === newTask.title && task.userId === newTask.userId)
-        );
-        
-        if (!existingTask) {
-          internalTasks = [...internalTasks, newTask];
-        } else if (existingTask.id.startsWith('temp-')) {
-          // Replace optimistic task with real task
-          internalTasks = internalTasks.map(task =>
-            task.id === existingTask.id ? newTask : task
-          );
-        }
-      } else if (e.action === 'update') {
-        // Update existing task
-        internalTasks = internalTasks.map(task =>
-          task.id === e.record.id ? e.record as Task : task
-        );
-      } else if (e.action === 'delete') {
-        // Remove deleted task
-        internalTasks = internalTasks.filter(task => task.id !== e.record.id);
-      }
-    });
-
-    // Subscribe to projects changes
-    // PocketBase enforces access rules server-side, so we receive only authorized records
-    projectsUnsubscribe = await pb.collection('projects').subscribe('*', (e) => {
-      if (e.action === 'create') {
-        // Add new project if not already present
-        // Check both by ID and by temporary optimistic projects (name + userId)
-        const newProject = e.record as Project;
-        const existingProject = internalProjects.find(project => 
-          project.id === newProject.id || 
-          (project.id.startsWith('temp-') && project.name === newProject.name && project.userId === newProject.userId)
-        );
-        
-        if (!existingProject) {
-          internalProjects = [...internalProjects, newProject];
-        } else if (existingProject.id.startsWith('temp-')) {
-          // Replace optimistic project with real project
-          internalProjects = internalProjects.map(project =>
-            project.id === existingProject.id ? newProject : project
-          );
-        }
-      } else if (e.action === 'update') {
-        // Update existing project
-        internalProjects = internalProjects.map(project =>
-          project.id === e.record.id ? e.record as Project : project
-        );
-      } else if (e.action === 'delete') {
-        // Remove deleted project
-        internalProjects = internalProjects.filter(project => project.id !== e.record.id);
-      }
-    });
-  } catch (error) {
-    console.error('Failed to setup real-time subscriptions:', error);
-  }
-}
-
-function cleanupRealTimeSubscriptions() {
-  if (tasksUnsubscribe) {
-    tasksUnsubscribe();
-    tasksUnsubscribe = null;
-  }
-  if (projectsUnsubscribe) {
-    projectsUnsubscribe();
-    projectsUnsubscribe = null;
-  }
-}
-
 // Actions to update the state and handle server communication
 export const tasksActions = {
-  // Setup real-time subscriptions (call this after successful authentication)
-  setupRealTime: setupRealTimeSubscriptions,
-  
-  // Cleanup subscriptions (call this on logout or component cleanup)
-  cleanupRealTime: cleanupRealTimeSubscriptions,
-
   // Fetch active tasks and projects (excluding archived)
   fetchAll: async () => {
     try {
@@ -220,31 +138,8 @@ export const tasksActions = {
         throw new Error('User not found');
       }
 
-      // Fetch projects first so we can use their IDs directly in the task filter
-      const projectsResult = await pb.collection('projects').getList(1, 50, {
-        filter: `userId = "${user.id}" || sharedWith ~ "${user.email}"`,
-        sort: '-createdAt'
-      });
-
-      const fetchedProjects = projectsResult.items;
-
-      // Build task filter: own tasks + ALL tasks in any accessible project
-      // (covers tasks created by collaborators in owned projects, and tasks in shared projects)
-      const accessibleProjectIds = fetchedProjects.map(p => `projectId = "${p.id}"`);
-
-      const projectFilter = accessibleProjectIds.length > 0
-        ? ` || (${accessibleProjectIds.join(' || ')})`
-        : '';
-
-      const taskFilter = `(userId = "${user.id}"${projectFilter}) && status != "archived"`;
-
-      const tasksResult = await pb.collection('tasks').getList(1, 100, {
-        filter: taskFilter,
-        sort: '-createdAt'
-      });
-
-      const fetchedTasks = tasksResult.items;
-
+      const fetchedProjects = await dataLayer.getProjects();
+      const fetchedTasks = await dataLayer.getTasks();
 
       if (!fetchedTasks || !Array.isArray(fetchedTasks)) {
         throw new Error('Invalid tasks response format');
@@ -254,9 +149,8 @@ export const tasksActions = {
         throw new Error('Invalid projects response format');
       }
 
-      // Deserialize dates in the fetched data
-      internalTasks = fetchedTasks;
-      internalProjects = fetchedProjects;
+      internalTasks = fetchedTasks as unknown as Task[];
+      internalProjects = fetchedProjects as unknown as Project[];
 
       // Schedule reminders for tasks with reminders enabled
       await scheduleAllReminders(fetchedTasks as Task[]);
@@ -284,26 +178,8 @@ export const tasksActions = {
         throw new Error('User not found');
       }
 
-      // Fetch projects first so we can use their IDs directly in the task filter
-      const projectsResult = await pb.collection('projects').getList(1, 50, {
-        filter: `userId = "${user.id}" || sharedWith ~ "${user.email}"`,
-        sort: '-createdAt'
-      });
-
-      const accessibleProjectIds = projectsResult.items.map(p => `projectId = "${p.id}"`);
-
-      const projectFilter = accessibleProjectIds.length > 0
-        ? ` || (${accessibleProjectIds.join(' || ')})`
-        : '';
-
-      // Fetch archived tasks from PocketBase (owned + all tasks in accessible projects)
-      const tasksResult = await pb.collection('tasks').getList(1, 100, {
-        filter: `(userId = "${user.id}"${projectFilter}) && status = "archived"`,
-        sort: '-createdAt'
-      });
-
-      const fetchedTasks = tasksResult.items;
-      const fetchedProjects = projectsResult.items;
+      const fetchedProjects = await dataLayer.getProjects();
+      const fetchedTasks = await dataLayer.getTasks('archived');
 
       if (!fetchedTasks || !Array.isArray(fetchedTasks)) {
         throw new Error('Invalid tasks response format');
@@ -313,9 +189,8 @@ export const tasksActions = {
         throw new Error('Invalid projects response format');
       }
 
-      // Deserialize dates in the fetched data
-      internalTasks = fetchedTasks;
-      internalProjects = fetchedProjects;
+      internalTasks = fetchedTasks as unknown as Task[];
+      internalProjects = fetchedProjects as unknown as Project[];
 
       return { tasks: fetchedTasks, projects: fetchedProjects };
     } catch (err) {
@@ -376,11 +251,11 @@ export const tasksActions = {
       internalIsLoading = true;
       internalError = null;
 
-      const newTask = await pb.collection('tasks').create(createTaskData);
+      const newTask = await dataLayer.createTask(createTaskData);
 
       // Replace optimistic task with real task
       internalTasks = internalTasks.map(task =>
-        task.id === optimisticTask.id ? newTask : task
+        task.id === optimisticTask.id ? newTask as unknown as Task : task
       );
 
       // Schedule reminder if enabled
@@ -431,8 +306,8 @@ export const tasksActions = {
         lastNotificationId: updatedTask.lastNotificationId || null,
       };
 
-      const task = await pb.collection('tasks').update(updatedTask.id, updateData);
-      const deserializedTask = task;
+      const task = await dataLayer.updateTask(updatedTask.id, updateData as unknown as Record<string, unknown>);
+      const deserializedTask = task as unknown as Task;
 
       // Replace optimistic update with server response
       internalTasks = internalTasks.map(t => t.id === deserializedTask.id ? deserializedTask : t);
@@ -479,7 +354,7 @@ export const tasksActions = {
       internalIsLoading = true;
       internalError = null;
 
-      await pb.collection('tasks').delete(taskId);
+      await dataLayer.deleteTask(taskId);
       // Task already removed optimistically, no need to update again
     } catch (err) {
       console.error('Failed to delete task:', err);
@@ -530,10 +405,7 @@ export const tasksActions = {
 
       // Archive all done tasks
       const archivePromises = doneTasks.map(task =>
-        pb.collection('tasks').update(task.id, {
-          status: 'archived',
-          updatedAt: toPocketBaseDate()
-        })
+        dataLayer.updateTask(task.id, { status: 'archived' })
       );
 
       await Promise.all(archivePromises);
@@ -590,8 +462,8 @@ export const tasksActions = {
       internalIsLoading = true;
       internalError = null;
 
-      const newProject = await pb.collection('projects').create(createProjectData);
-      const deserializedProject = newProject;
+      const newProject = await dataLayer.createProject(createProjectData);
+      const deserializedProject = newProject as unknown as Project;
 
       // Replace optimistic project with real project
       internalProjects = internalProjects.map(project =>
@@ -637,8 +509,8 @@ export const tasksActions = {
       internalIsLoading = true;
       internalError = null;
 
-      const project = await pb.collection('projects').update(updatedProject.id, updatedProject);
-      const deserializedProject = project;
+      const project = await dataLayer.updateProject(updatedProject.id, updatedProject as unknown as Record<string, unknown>);
+      const deserializedProject = project as unknown as Project;
 
       // Replace optimistic update with server response
       internalProjects = internalProjects.map(p => p.id === deserializedProject.id ? deserializedProject : p);
@@ -689,7 +561,7 @@ export const tasksActions = {
       internalIsLoading = true;
       internalError = null;
 
-      await pb.collection('projects').delete(projectId);
+      await dataLayer.deleteProject(projectId);
       // Project and tasks already updated optimistically, no need to update again
     } catch (err) {
       console.error('Failed to delete project:', err);
