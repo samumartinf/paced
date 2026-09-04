@@ -1,0 +1,261 @@
+<script lang="ts">
+	import HabitCard from './HabitCard.svelte';
+	import { Skeleton } from '$lib/components/ui/skeleton';
+	import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
+	import { createEventDispatcher } from 'svelte';
+	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
+	import { habitsActions } from '$lib/stores/habits.svelte';
+	import * as m from '$lib/paraglide/messages';
+
+	const props = $props<{
+		habits: Habit[];
+		completions: Record<string, HabitCompletion[]>;
+		isLoading?: boolean;
+		onopenCompletionsModal?: (event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) => void;
+	}>();
+
+	// Drag and drop state
+	let draggedHabit = $state<Habit | null>(null);
+	let draggedElement = $state<HTMLElement | null>(null);
+	let dragGhost = $state<HTMLElement | null>(null);
+	let dragHandlers = new Map<string, PointerDragHandler>();
+	let dropIndicatorIndex = $state<number | null>(null);
+
+	// Handle the event from HabitCard
+	function handleOpenCompletionsModal(event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) {
+		props.onopenCompletionsModal?.(event);
+	}
+
+	function createDragGhost(element: HTMLElement): HTMLElement {
+		const ghost = element.cloneNode(true) as HTMLElement;
+		ghost.style.position = 'fixed';
+		ghost.style.pointerEvents = 'none';
+		ghost.style.zIndex = '9999';
+		ghost.style.transform = 'rotate(2deg) scale(1.05)';
+		ghost.style.opacity = '0.9';
+		ghost.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 0.5)';
+		ghost.style.transition = 'none';
+		ghost.style.width = `${element.offsetWidth}px`;
+		ghost.style.backgroundColor = 'var(--card)';
+		ghost.style.borderRadius = '1rem';
+		ghost.style.border = '2px solid var(--primary)';
+		document.body.appendChild(ghost);
+		return ghost;
+	}
+
+	function updateGhostPosition(ghost: HTMLElement, clientX: number, clientY: number) {
+		const rect = ghost.getBoundingClientRect();
+		ghost.style.left = `${clientX - rect.width / 2}px`;
+		ghost.style.top = `${clientY - rect.height / 2}px`;
+	}
+
+	function removeDragGhost() {
+		if (dragGhost) {
+			try {
+				if (dragGhost.parentNode) {
+					dragGhost.parentNode.removeChild(dragGhost);
+				}
+			} catch (error) {
+				console.warn('Error removing drag ghost:', error);
+			} finally {
+				dragGhost = null;
+			}
+		}
+	}
+
+	function handleDragEnd() {
+		if (draggedElement) {
+			draggedElement.style.opacity = '';
+			draggedElement.style.transform = '';
+			draggedElement = null;
+		}
+		removeDragGhost();
+		draggedHabit = null;
+		dropIndicatorIndex = null;
+	}
+
+	// Unified drag setup — element is the drag handle, card is found via [data-habit-id]
+	function setupDrag(handleElement: HTMLElement) {
+		const card = findDropTarget(handleElement, '[data-habit-id]') as HTMLElement | null;
+		if (!card) return;
+
+		const habitId = card.dataset.habitId;
+		if (!habitId) return;
+
+		const habit = props.habits.find(h => h.id === habitId);
+		if (!habit) return;
+
+		cleanupDrag(habitId);
+
+		dragHandlers.set(habitId, new PointerDragHandler(handleElement, {
+			threshold: 15,
+			delay: 300,
+			onDragStart: () => {
+				removeDragGhost();
+				draggedHabit = habit;
+				draggedElement = card;
+				card.style.opacity = '0.3';
+				card.style.transform = 'scale(0.95)';
+				dragGhost = createDragGhost(card);
+			},
+			onDragMove: (clientX: number, clientY: number) => {
+				if (dragGhost) {
+					updateGhostPosition(dragGhost, clientX, clientY);
+				}
+
+				const targetElement = getElementAtPoint(clientX, clientY);
+				const dropTarget = findDropTarget(targetElement, '[data-habit-id]');
+
+				if (dropTarget && dropTarget !== card) {
+					const targetHabitId = (dropTarget as HTMLElement).dataset.habitId;
+					const targetIndex = props.habits.findIndex(h => h.id === targetHabitId);
+					if (targetIndex !== -1) {
+						dropIndicatorIndex = targetIndex;
+					}
+				}
+			},
+			onDragEnd: () => {
+				if (draggedHabit && dropIndicatorIndex !== null) {
+					const draggedIndex = props.habits.findIndex(h => h.id === draggedHabit!.id);
+					if (draggedIndex !== -1 && draggedIndex !== dropIndicatorIndex) {
+						reorderHabits(draggedIndex, dropIndicatorIndex);
+					}
+				}
+				handleDragEnd();
+			}
+		}));
+	}
+
+	function cleanupDrag(habitId?: string) {
+		if (habitId) {
+			const handler = dragHandlers.get(habitId);
+			if (handler) {
+				handler.destroy();
+				dragHandlers.delete(habitId);
+			}
+		} else {
+			dragHandlers.forEach(handler => handler.destroy());
+			dragHandlers.clear();
+		}
+	}
+
+	// Cleanup on unmount
+	$effect(() => {
+		const handleVisibilityChange = () => {
+			if (document.hidden) {
+				handleDragEnd();
+			}
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+
+		return () => {
+			cleanupDrag();
+			removeDragGhost();
+
+			if (draggedElement) {
+				draggedElement.style.opacity = '';
+				draggedElement.style.transform = '';
+			}
+			draggedElement = null;
+			draggedHabit = null;
+
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+		};
+	});
+
+	// Reorder habits and update orderIndex
+	async function reorderHabits(fromIndex: number, toIndex: number) {
+		const reordered = [...props.habits];
+		const [movedHabit] = reordered.splice(fromIndex, 1);
+		reordered.splice(toIndex, 0, movedHabit);
+
+		// Update orderIndex for all affected habits
+		const updates = reordered.map((habit, index) => ({
+			...habit,
+			orderIndex: index
+		}));
+
+		// Batch update order indices
+		await habitsActions.updateHabitOrders(updates);
+	}
+</script>
+
+<div class="h-full overflow-hidden">
+	<div class="mx-auto max-w-4xl px-1 py-2 sm:px-4 h-full overflow-y-scroll scrollbar-hide">
+		{#if props.isLoading}
+			<!-- Skeleton loading state -->
+			<div class="space-y-4 pb-20">
+				{#each Array(3) as _, i (i)}
+					<div class="bg-card border border-border/50 rounded-lg p-6">
+						<!-- Header Row: Icon + Title + Streak -->
+						<div class="flex items-center justify-between mb-4">
+							<div class="flex items-center gap-3">
+								<Skeleton class="w-10 h-10 rounded-lg" />
+								<div class="space-y-2">
+									<Skeleton class="h-5 w-32" />
+									<Skeleton class="h-3 w-24" />
+								</div>
+							</div>
+							<div class="flex items-center gap-2">
+								<Skeleton class="w-6 h-6" />
+								<Skeleton class="w-8 h-4" />
+							</div>
+						</div>
+
+						<!-- Progress Arc Skeleton -->
+						<div class="flex justify-center mb-4">
+							<Skeleton class="w-32 h-16 rounded-full" />
+						</div>
+
+						<!-- Action Buttons -->
+						<div class="flex items-center justify-center gap-2">
+							<Skeleton class="w-20 h-8 rounded-md" />
+							<Skeleton class="w-20 h-8 rounded-md" />
+						</div>
+					</div>
+				{/each}
+			</div>
+		{:else if props.habits.length === 0}
+			<div class="rounded-lg p-8 text-center bg-card border border-border/50">
+				<p class="mb-4 text-muted-foreground">{m.habits_no_habits_found()}</p>
+			</div>
+		{:else}
+			<div class="space-y-4 pb-20">
+				{#each props.habits as habit, index (habit.id)}
+					<div
+						style="--delay: {index * 150}ms"
+						class="animate-slide-in opacity-0 {dropIndicatorIndex === index ? 'border-t-2 border-primary pt-2' : ''}"
+					>
+						<HabitCard
+							{habit}
+							completions={props.completions[habit.id] ?? []}
+							isDragging={draggedHabit?.id === habit.id}
+							onDragSetup={setupDrag}
+							onDragCleanup={cleanupDrag}
+							onopenCompletionsModal={handleOpenCompletionsModal}
+						/>
+					</div>
+				{/each}
+			</div>
+		{/if}
+	</div>
+</div>
+
+<style>
+	@keyframes slide-in {
+		0% {
+			opacity: 0;
+			transform: translateX(100px);
+		}
+		100% {
+			opacity: 1;
+			transform: translateX(0);
+		}
+	}
+
+	.animate-slide-in {
+		animation: slide-in 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+		animation-delay: var(--delay);
+	}
+</style>

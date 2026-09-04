@@ -1,0 +1,36 @@
+test-results
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/.svelte-kit
+/build
+/src-tauri/gen/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+*storybook.log
+
+# Internal agent planning artifacts
+.hermes/
+
+# Arch packaging build artifacts
+packaging/aur/paced-bin/pkg/
+packaging/aur/paced-bin/src/
+packaging/aur/paced-bin/*.pkg.tar.zst
+packaging/aur/paced-bin/*.deb
