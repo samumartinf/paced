@@ -45,9 +45,9 @@ describe('Integrity Checker', () => {
 			habits: [{ id: 'h1', name: 'Read', userId: 'u1', _synced: true, _updatedAt: 100 }]
 		});
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi.fn().mockResolvedValue(
-				name === 'habits' ? [{ id: 'h1', name: 'Read', userId: 'u1' }] : []
-			)
+			getFullList: vi
+				.fn()
+				.mockResolvedValue(name === 'habits' ? [{ id: 'h1', name: 'Read', userId: 'u1' }] : [])
 		}));
 
 		const result = await integrityCheck();
@@ -70,9 +70,9 @@ describe('Integrity Checker', () => {
 	it('detects remote_only records', async () => {
 		mockAllTables();
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi.fn().mockResolvedValue(
-				name === 'habits' ? [{ id: 'r1', name: 'Remote', userId: 'u1' }] : []
-			)
+			getFullList: vi
+				.fn()
+				.mockResolvedValue(name === 'habits' ? [{ id: 'r1', name: 'Remote', userId: 'u1' }] : [])
 		}));
 
 		const result = await integrityCheck();
@@ -87,9 +87,11 @@ describe('Integrity Checker', () => {
 			habits: [{ id: 'h1', name: 'Local Name', userId: 'u1', _synced: true, _updatedAt: 100 }]
 		});
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi.fn().mockResolvedValue(
-				name === 'habits' ? [{ id: 'h1', name: 'Remote Name', userId: 'u1' }] : []
-			)
+			getFullList: vi
+				.fn()
+				.mockResolvedValue(
+					name === 'habits' ? [{ id: 'h1', name: 'Remote Name', userId: 'u1' }] : []
+				)
 		}));
 
 		const result = await integrityCheck();
@@ -111,11 +113,13 @@ describe('Integrity Checker', () => {
 			habits: [{ id: 'h1', name: 'Same', userId: 'u1', _synced: true, _updatedAt: 100 }]
 		});
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi.fn().mockResolvedValue(
-				name === 'habits'
-					? [{ id: 'h1', name: 'Same', userId: 'u1', updatedAt: '2024-01-15T00:00:00Z' }]
-					: []
-			)
+			getFullList: vi
+				.fn()
+				.mockResolvedValue(
+					name === 'habits'
+						? [{ id: 'h1', name: 'Same', userId: 'u1', updatedAt: '2024-01-15T00:00:00Z' }]
+						: []
+				)
 		}));
 
 		const result = await integrityCheck();

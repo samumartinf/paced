@@ -235,8 +235,8 @@ describe('Tasks Store', () => {
 
 				const result = await tasksActions.createProject(mockProject);
 
-			expect(result).toEqual(mockProject);
-			expect(getProjects()).toContainEqual(mockProject);
+				expect(result).toEqual(mockProject);
+				expect(getProjects()).toContainEqual(mockProject);
 			});
 		});
 
@@ -270,7 +270,7 @@ describe('Tasks Store', () => {
 				expect(getProjects()).toHaveLength(0);
 
 				const tasks = getTasks();
-				const task = tasks.find(t => t.id === projectTask.id);
+				const task = tasks.find((t) => t.id === projectTask.id);
 				expect(task?.projectId).toBeUndefined();
 			});
 		});

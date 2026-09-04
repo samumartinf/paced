@@ -150,7 +150,7 @@ describe('groupCompletionsByDay', () => {
 		] as HabitCompletion[];
 
 		const result = groupCompletionsByDay(completions);
-		
+
 		expect(Object.keys(result)).toHaveLength(2);
 		expect(result['2024-12-25']).toHaveLength(2);
 		expect(result['2024-12-26']).toHaveLength(1);

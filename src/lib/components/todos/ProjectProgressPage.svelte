@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { 
-		TasksRecord as Task, 
-		ProjectsRecord as Project, 
-		HabitsRecord as Habit, 
-		HabitCompletionsRecord as HabitCompletion 
+	import type {
+		TasksRecord as Task,
+		ProjectsRecord as Project,
+		HabitsRecord as Habit,
+		HabitCompletionsRecord as HabitCompletion
 	} from '$lib/types';
 	import { HabitsColorOptions } from '$lib/types';
 	import { asIso } from '$lib/types/helpers';
@@ -31,10 +31,7 @@
 	onMount(async () => {
 		try {
 			// Fetch both tasks/projects and habits/completions in parallel
-			await Promise.all([
-				tasksActions.fetchAll(),
-				habitsActions.fetchAll()
-			]);
+			await Promise.all([tasksActions.fetchAll(), habitsActions.fetchAll()]);
 		} catch (err) {
 			console.error('Failed to fetch project progress data:', err);
 		}
@@ -75,7 +72,7 @@
 	$effect(() => {
 		// Formula: (containerWidth - padding) / (cellWidth + gap)
 		const cellWidth = 12; // h-3 w-3 = 12px
-		const gap = 4; // gap-1 = 4px  
+		const gap = 4; // gap-1 = 4px
 		const padding = 40; // Account for day labels and padding
 
 		const maxWeeks = 52; // Maximum number of weeks to show
@@ -144,88 +141,93 @@
 	function aggregateProjectActivities(): ProjectActivityData[] {
 		const dateRange = generateDateRange(startDate(), today);
 
-		const projectActivities = projects.map(project => {
-			const projectTasks = tasks.filter(task => task.projectId === project.id);
-			const projectHabits = habits.filter(habit => habit.projectId === project.id);
-			const dailyActivities: Record<string, DailyActivity> = {};
-			let totalEffortTokens = 0;
-			let totalHabitCompletions = 0;
+		const projectActivities = projects
+			.map((project) => {
+				const projectTasks = tasks.filter((task) => task.projectId === project.id);
+				const projectHabits = habits.filter((habit) => habit.projectId === project.id);
+				const dailyActivities: Record<string, DailyActivity> = {};
+				let totalEffortTokens = 0;
+				let totalHabitCompletions = 0;
 
-			// Initialize all dates with empty activity
-			dateRange.forEach(dateString => {
-				dailyActivities[dateString] = {
-					date: new Date(dateString),
-					dateString,
-					effortTokens: 0,
-					habitCompletions: 0,
-					totalActivity: 0,
-					isToday: dateString === todayString
-				};
-			});
+				// Initialize all dates with empty activity
+				dateRange.forEach((dateString) => {
+					dailyActivities[dateString] = {
+						date: new Date(dateString),
+						dateString,
+						effortTokens: 0,
+						habitCompletions: 0,
+						totalActivity: 0,
+						isToday: dateString === todayString
+					};
+				});
 
-			// Aggregate effort tokens from tasks
-			projectTasks.forEach(task => {
-				if (task.effortCount && task.effortCount > 0) {
-					// For now, we'll assume all effort was added on the task's updated date
-					// TODO: In a real implementation, you'd want to track effort additions per day
-					if (task.updatedAt) {
-						const taskDate = getDateString(new Date(task.updatedAt));
-						if (dailyActivities[taskDate]) {
-							dailyActivities[taskDate].effortTokens += task.effortCount;
-							totalEffortTokens += task.effortCount;
-						}
-					}
-				}
-			});
-
-			// Aggregate habit completions
-			projectHabits.forEach(habit => {
-				const completions = habitCompletions[habit.id] || [];
-				completions.forEach(completion => {
-					if (completion.localDate) {
-						const completionDate = new Date(completion.localDate);
-						const completionDateString = getDateString(completionDate);
-						if (dailyActivities[completionDateString]) {
-							dailyActivities[completionDateString].habitCompletions += completion.completionCount || 1;
-							totalHabitCompletions += completion.completionCount || 1;
+				// Aggregate effort tokens from tasks
+				projectTasks.forEach((task) => {
+					if (task.effortCount && task.effortCount > 0) {
+						// For now, we'll assume all effort was added on the task's updated date
+						// TODO: In a real implementation, you'd want to track effort additions per day
+						if (task.updatedAt) {
+							const taskDate = getDateString(new Date(task.updatedAt));
+							if (dailyActivities[taskDate]) {
+								dailyActivities[taskDate].effortTokens += task.effortCount;
+								totalEffortTokens += task.effortCount;
+							}
 						}
 					}
 				});
-			});
 
-			// Calculate total activity scores and update records
-			Object.keys(dailyActivities).forEach(dateString => {
-				const activity = dailyActivities[dateString];
-				// Weight effort tokens and habit completions equally
-				activity.totalActivity = activity.effortTokens + activity.habitCompletions;
-			});
+				// Aggregate habit completions
+				projectHabits.forEach((habit) => {
+					const completions = habitCompletions[habit.id] || [];
+					completions.forEach((completion) => {
+						if (completion.localDate) {
+							const completionDate = new Date(completion.localDate);
+							const completionDateString = getDateString(completionDate);
+							if (dailyActivities[completionDateString]) {
+								dailyActivities[completionDateString].habitCompletions +=
+									completion.completionCount || 1;
+								totalHabitCompletions += completion.completionCount || 1;
+							}
+						}
+					});
+				});
 
-			// Calculate streaks and active days
-			const activeDays = Object.values(dailyActivities).filter(activity => activity.totalActivity > 0).length;
-			const totalActivity = totalEffortTokens + totalHabitCompletions;
-			const { currentStreak, maxStreak } = calculateActivityStreaks(dailyActivities, dateRange);
+				// Calculate total activity scores and update records
+				Object.keys(dailyActivities).forEach((dateString) => {
+					const activity = dailyActivities[dateString];
+					// Weight effort tokens and habit completions equally
+					activity.totalActivity = activity.effortTokens + activity.habitCompletions;
+				});
 
-			return {
-				project,
-				projectHabits,
-				dailyActivities,
-				totalEffortTokens,
-				totalHabitCompletions,
-				totalActivity,
-				activeDays,
-				currentStreak,
-				maxStreak
-			};
-		}).filter(data => data.totalActivity > 0); // Only show projects with activity
+				// Calculate streaks and active days
+				const activeDays = Object.values(dailyActivities).filter(
+					(activity) => activity.totalActivity > 0
+				).length;
+				const totalActivity = totalEffortTokens + totalHabitCompletions;
+				const { currentStreak, maxStreak } = calculateActivityStreaks(dailyActivities, dateRange);
+
+				return {
+					project,
+					projectHabits,
+					dailyActivities,
+					totalEffortTokens,
+					totalHabitCompletions,
+					totalActivity,
+					activeDays,
+					currentStreak,
+					maxStreak
+				};
+			})
+			.filter((data) => data.totalActivity > 0); // Only show projects with activity
 
 		// Also add unlinked habits as a separate "General Habits" project if any exist
-		const unlinkedHabits = habits.filter(habit => !habit.projectId);
+		const unlinkedHabits = habits.filter((habit) => !habit.projectId);
 		if (unlinkedHabits.length > 0) {
 			const dailyActivities: Record<string, DailyActivity> = {};
 			let totalHabitCompletions = 0;
 
 			// Initialize all dates with empty activity
-			dateRange.forEach(dateString => {
+			dateRange.forEach((dateString) => {
 				dailyActivities[dateString] = {
 					date: new Date(dateString),
 					dateString,
@@ -237,14 +239,15 @@
 			});
 
 			// Aggregate unlinked habit completions
-			unlinkedHabits.forEach(habit => {
+			unlinkedHabits.forEach((habit) => {
 				const completions = habitCompletions[habit.id] || [];
-				completions.forEach(completion => {
+				completions.forEach((completion) => {
 					if (completion.localDate) {
 						const completionDate = new Date(completion.localDate);
 						const completionDateString = getDateString(completionDate);
 						if (dailyActivities[completionDateString]) {
-							dailyActivities[completionDateString].habitCompletions += completion.completionCount || 1;
+							dailyActivities[completionDateString].habitCompletions +=
+								completion.completionCount || 1;
 							totalHabitCompletions += completion.completionCount || 1;
 						}
 					}
@@ -252,13 +255,15 @@
 			});
 
 			// Calculate total activity scores
-			Object.keys(dailyActivities).forEach(dateString => {
+			Object.keys(dailyActivities).forEach((dateString) => {
 				const activity = dailyActivities[dateString];
 				activity.totalActivity = activity.habitCompletions;
 			});
 
 			// Calculate streaks and active days
-			const activeDays = Object.values(dailyActivities).filter(activity => activity.totalActivity > 0).length;
+			const activeDays = Object.values(dailyActivities).filter(
+				(activity) => activity.totalActivity > 0
+			).length;
 			const { currentStreak, maxStreak } = calculateActivityStreaks(dailyActivities, dateRange);
 
 			if (totalHabitCompletions > 0) {
@@ -287,7 +292,10 @@
 		return projectActivities;
 	}
 
-	function calculateActivityStreaks(dailyActivities: Record<string, DailyActivity>, dateRange: string[]): { currentStreak: number; maxStreak: number } {
+	function calculateActivityStreaks(
+		dailyActivities: Record<string, DailyActivity>,
+		dateRange: string[]
+	): { currentStreak: number; maxStreak: number } {
 		let currentStreak = 0;
 		let maxStreak = 0;
 		let tempStreak = 0;
@@ -303,7 +311,7 @@
 		}
 
 		// Calculate max streak
-		dateRange.forEach(date => {
+		dateRange.forEach((date) => {
 			if (dailyActivities[date] && dailyActivities[date].totalActivity > 0) {
 				tempStreak++;
 				maxStreak = Math.max(maxStreak, tempStreak);
@@ -331,7 +339,7 @@
 		const colorIntensityMap: Record<HabitsColorOptions, Record<number, string>> = {
 			[HabitsColorOptions.green]: {
 				1: 'bg-green-200',
-				2: 'bg-green-300', 
+				2: 'bg-green-300',
 				3: 'bg-green-400',
 				4: 'bg-green-500',
 				5: 'bg-green-600'
@@ -339,7 +347,7 @@
 			[HabitsColorOptions.blue]: {
 				1: 'bg-blue-200',
 				2: 'bg-blue-300',
-				3: 'bg-blue-400', 
+				3: 'bg-blue-400',
 				4: 'bg-blue-500',
 				5: 'bg-blue-600'
 			},
@@ -347,7 +355,7 @@
 				1: 'bg-purple-200',
 				2: 'bg-purple-300',
 				3: 'bg-purple-400',
-				4: 'bg-purple-500', 
+				4: 'bg-purple-500',
 				5: 'bg-purple-600'
 			},
 			[HabitsColorOptions.red]: {
@@ -366,7 +374,7 @@
 			},
 			[HabitsColorOptions.yellow]: {
 				1: 'bg-yellow-200',
-				2: 'bg-yellow-300', 
+				2: 'bg-yellow-300',
 				3: 'bg-yellow-400',
 				4: 'bg-yellow-500',
 				5: 'bg-yellow-600'
@@ -480,7 +488,7 @@
 
 		const activityLevel = Math.min(totalActivity, 5);
 		const colorMap = colorIntensityMap[projectColor];
-		
+
 		if (!colorMap) {
 			console.warn('No color map found for:', projectColor);
 			return 'bg-gray-400 hover:opacity-80';
@@ -488,7 +496,7 @@
 
 		const colorClass = colorMap[activityLevel] || colorMap[1];
 		console.log('Final color class:', colorClass);
-		
+
 		return colorClass + ' hover:opacity-80';
 	}
 
@@ -516,14 +524,16 @@
 				const currentDateString = getDateString(currentDate);
 				const activity = dailyActivities[currentDateString];
 
-				week.push(activity || {
-					date: new Date(currentDate),
-					dateString: currentDateString,
-					effortTokens: 0,
-					habitCompletions: 0,
-					totalActivity: 0,
-					isToday: currentDateString === todayString
-				});
+				week.push(
+					activity || {
+						date: new Date(currentDate),
+						dateString: currentDateString,
+						effortTokens: 0,
+						habitCompletions: 0,
+						totalActivity: 0,
+						isToday: currentDateString === todayString
+					}
+				);
 
 				// Move to next day
 				currentDate.setDate(currentDate.getDate() + 1);
@@ -537,22 +547,30 @@
 
 	// Computed data
 	const projectActivityData = $derived(aggregateProjectActivities());
-	const totalActivityAllProjects = $derived(projectActivityData.reduce((sum, data) => sum + data.totalActivity, 0));
-	const totalEffortTokensAllProjects = $derived(projectActivityData.reduce((sum, data) => sum + data.totalEffortTokens, 0));
-	const totalHabitCompletionsAllProjects = $derived(projectActivityData.reduce((sum, data) => sum + data.totalHabitCompletions, 0));
+	const totalActivityAllProjects = $derived(
+		projectActivityData.reduce((sum, data) => sum + data.totalActivity, 0)
+	);
+	const totalEffortTokensAllProjects = $derived(
+		projectActivityData.reduce((sum, data) => sum + data.totalEffortTokens, 0)
+	);
+	const totalHabitCompletionsAllProjects = $derived(
+		projectActivityData.reduce((sum, data) => sum + data.totalHabitCompletions, 0)
+	);
 	const mostActiveProject = $derived(
-		projectActivityData.length > 0 ? projectActivityData.reduce((prev, current) =>
-			(current.totalActivity > prev.totalActivity) ? current : prev
-		) : null
+		projectActivityData.length > 0
+			? projectActivityData.reduce((prev, current) =>
+					current.totalActivity > prev.totalActivity ? current : prev
+				)
+			: null
 	);
 </script>
 
 <div class="h-full overflow-y-auto">
-	<div class="p-4 space-y-4">
+	<div class="space-y-4 p-4">
 		<!-- Header -->
 		<div class="text-center">
 			<h1 class="text-xl font-bold text-foreground">Project Progress</h1>
-			<p class="text-sm text-muted-foreground mb-3">Daily activity across your projects</p>
+			<p class="mb-3 text-sm text-muted-foreground">Daily activity across your projects</p>
 			<div class="flex justify-center gap-6 text-sm">
 				<div class="flex items-center gap-1">
 					<Zap class="h-4 w-4 text-yellow-500" />
@@ -567,95 +585,102 @@
 			</div>
 		</div>
 
-	<!-- Project Grids -->
-	{#if projectActivityData.length === 0}
-		<div class="flex flex-col items-center justify-center py-16 text-center">
-			<Target class="h-12 w-12 text-muted-foreground mb-4" />
-			<h3 class="text-lg font-medium text-foreground mb-2">No project activity data yet</h3>
-			<p class="text-muted-foreground">Start adding effort tokens to your tasks and completing habits linked to projects to see your progress here!</p>
-		</div>
-	{:else}
-		{#each projectActivityData as { project, projectHabits, dailyActivities, totalEffortTokens, totalHabitCompletions, totalActivity, activeDays, currentStreak, maxStreak }}
-			{@const weeks = generateWeeklyGrid(dailyActivities)}
-			<div class="rounded-lg border border-border bg-card p-4">
-				<!-- Project Header -->
-				<div class="flex items-center justify-between mb-4">
-					<div class="flex items-center gap-3">
-						<Layers class="h-5 w-5 {getTextColorClass(project.color as HabitsColorOptions)}" />
-						<div>
-							<h3 class="font-medium text-foreground">{project.name}</h3>
-							{#if projectHabits.length > 0}
-								<div class="text-xs text-muted-foreground">
-									{projectHabits.map(h => h.name).join(', ')}
-								</div>
-							{/if}
+		<!-- Project Grids -->
+		{#if projectActivityData.length === 0}
+			<div class="flex flex-col items-center justify-center py-16 text-center">
+				<Target class="mb-4 h-12 w-12 text-muted-foreground" />
+				<h3 class="mb-2 text-lg font-medium text-foreground">No project activity data yet</h3>
+				<p class="text-muted-foreground">
+					Start adding effort tokens to your tasks and completing habits linked to projects to see
+					your progress here!
+				</p>
+			</div>
+		{:else}
+			{#each projectActivityData as { project, projectHabits, dailyActivities, totalEffortTokens, totalHabitCompletions, totalActivity, activeDays, currentStreak, maxStreak }}
+				{@const weeks = generateWeeklyGrid(dailyActivities)}
+				<div class="rounded-lg border border-border bg-card p-4">
+					<!-- Project Header -->
+					<div class="mb-4 flex items-center justify-between">
+						<div class="flex items-center gap-3">
+							<Layers class="h-5 w-5 {getTextColorClass(project.color as HabitsColorOptions)}" />
+							<div>
+								<h3 class="font-medium text-foreground">{project.name}</h3>
+								{#if projectHabits.length > 0}
+									<div class="text-xs text-muted-foreground">
+										{projectHabits.map((h) => h.name).join(', ')}
+									</div>
+								{/if}
+							</div>
+						</div>
+						<div class="flex items-center gap-4 text-sm">
+							<div class="text-center">
+								<div class="font-medium">{totalActivity}</div>
+								<div class="text-xs text-muted-foreground">total</div>
+							</div>
+							<div class="text-center">
+								<div class="font-medium">{currentStreak}🔥</div>
+								<div class="text-xs text-muted-foreground">streak</div>
+							</div>
 						</div>
 					</div>
-					<div class="flex items-center gap-4 text-sm">
-						<div class="text-center">
-							<div class="font-medium">{totalActivity}</div>
-							<div class="text-xs text-muted-foreground">total</div>
-						</div>
-						<div class="text-center">
-							<div class="font-medium">{currentStreak}🔥</div>
-							<div class="text-xs text-muted-foreground">streak</div>
-						</div>
-					</div>
-				</div>
 
-				<!-- Activity Grid -->
-				<div class="w-full" id="project-progress-container">
-					<div class="relative flex overflow-hidden text-xs">
-						<!-- Day labels column -->
-						<div class="flex shrink-0 flex-col justify-between py-2 pr-2">
-							{#each ['Mon', 'Wed', 'Fri'] as day}
-								<div class="mt-2 h-[10px] text-[9px] text-muted-foreground">{day}</div>
-							{/each}
-						</div>
-
-						<!-- Grid -->
-						<div class="w-full flex-1 overflow-hidden">
-							<!-- Month labels -->
-							<div class="mb-1 flex">
-								{#each weeks as week}
-									{#if week.length > 0}
-										{@const firstDay = week[0]}
-										{@const isFirstWeekOfMonth = firstDay && firstDay.date.getDate() <= 7}
-										{#if isFirstWeekOfMonth}
-											<div class="relative mr-[3px] w-[10px] shrink-0 text-[9px] text-muted-foreground">
-												{firstDay.date.toLocaleDateString('en-US', { month: 'short' })}
-											</div>
-										{:else}
-											<div class="mr-[3px] w-[10px] shrink-0"></div>
-										{/if}
-									{/if}
+					<!-- Activity Grid -->
+					<div class="w-full" id="project-progress-container">
+						<div class="relative flex overflow-hidden text-xs">
+							<!-- Day labels column -->
+							<div class="flex shrink-0 flex-col justify-between py-2 pr-2">
+								{#each ['Mon', 'Wed', 'Fri'] as day}
+									<div class="mt-2 h-[10px] text-[9px] text-muted-foreground">{day}</div>
 								{/each}
 							</div>
 
-							<!-- Days grid -->
-							<div class="flex overflow-hidden">
-								<div class="grid grid-rows-7 gap-[3px]">
-									{#each [0, 1, 2, 3, 4, 5, 6] as dayIndex}
-										<div class="grid auto-cols-fr grid-flow-col gap-[3px]">
-											{#each weeks as week}
-												{#if week[dayIndex]}
-													{@const day = week[dayIndex]}
-													<div
-														class="h-[10px] w-[10px] shrink-0 rounded-[2px] transition-colors {getActivityColorClass(day.totalActivity, project.color as HabitsColorOptions)} {day.isToday ? 'border border-white/40' : ''}"
-														title="{day.date.toLocaleDateString()}: {day.effortTokens} effort + {day.habitCompletions} habits = {day.totalActivity} total"
-													>
-													</div>
-												{/if}
-											{/each}
-										</div>
+							<!-- Grid -->
+							<div class="w-full flex-1 overflow-hidden">
+								<!-- Month labels -->
+								<div class="mb-1 flex">
+									{#each weeks as week}
+										{#if week.length > 0}
+											{@const firstDay = week[0]}
+											{@const isFirstWeekOfMonth = firstDay && firstDay.date.getDate() <= 7}
+											{#if isFirstWeekOfMonth}
+												<div
+													class="relative mr-[3px] w-[10px] shrink-0 text-[9px] text-muted-foreground"
+												>
+													{firstDay.date.toLocaleDateString('en-US', { month: 'short' })}
+												</div>
+											{:else}
+												<div class="mr-[3px] w-[10px] shrink-0"></div>
+											{/if}
+										{/if}
 									{/each}
+								</div>
+
+								<!-- Days grid -->
+								<div class="flex overflow-hidden">
+									<div class="grid grid-rows-7 gap-[3px]">
+										{#each [0, 1, 2, 3, 4, 5, 6] as dayIndex}
+											<div class="grid auto-cols-fr grid-flow-col gap-[3px]">
+												{#each weeks as week}
+													{#if week[dayIndex]}
+														{@const day = week[dayIndex]}
+														<div
+															class="h-[10px] w-[10px] shrink-0 rounded-[2px] transition-colors {getActivityColorClass(
+																day.totalActivity,
+																project.color as HabitsColorOptions
+															)} {day.isToday ? 'border border-white/40' : ''}"
+															title="{day.date.toLocaleDateString()}: {day.effortTokens} effort + {day.habitCompletions} habits = {day.totalActivity} total"
+														></div>
+													{/if}
+												{/each}
+											</div>
+										{/each}
+									</div>
 								</div>
 							</div>
 						</div>
 					</div>
 				</div>
-			</div>
-		{/each}
-	{/if}
+			{/each}
+		{/if}
 	</div>
 </div>

@@ -20,11 +20,17 @@
 	}
 </script>
 
-<nav class="border-b border-zinc-300 dark:border-zinc-700" style="padding-top: max(0px, env(safe-area-inset-top));">
+<nav
+	class="border-b border-zinc-300 dark:border-zinc-700"
+	style="padding-top: max(0px, env(safe-area-inset-top));"
+>
 	<div class="container mx-auto flex h-16 max-w-7xl items-center px-4 sm:h-14 sm:px-6">
 		<div class="mr-3 flex items-center sm:mr-4">
 			{#if getIsAuthenticated()}
-				<a href="/app/dashboard" class="flex items-center text-lg font-semibold text-gray-900 dark:text-white">
+				<a
+					href="/app/dashboard"
+					class="flex items-center text-lg font-semibold text-gray-900 dark:text-white"
+				>
 					<Logo size="md" variant="simplified" />
 					<span
 						class="ml-2 block bg-gradient-to-r from-purple-700 via-purple-500 to-blue-500 bg-clip-text text-transparent"

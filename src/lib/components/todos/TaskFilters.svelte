@@ -57,7 +57,7 @@
 			{ value: TasksPriorityOptions.urgent, label: m.todos_priority_urgent() },
 			{ value: TasksPriorityOptions.high, label: m.todos_priority_high() },
 			{ value: TasksPriorityOptions.medium, label: m.todos_priority_medium() },
-			{ value: TasksPriorityOptions.low, label: m.todos_priority_low() },
+			{ value: TasksPriorityOptions.low, label: m.todos_priority_low() }
 		];
 	}
 

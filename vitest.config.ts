@@ -15,11 +15,7 @@ export default defineConfig({
 		coverage: {
 			reporter: ['text', 'json', 'html'],
 			include: ['src/**/*.{js,ts,svelte}'],
-			exclude: [
-				'src/**/*.{test,spec}.{js,ts}',
-				'src/**/*.stories.{js,ts}',
-				'src/lib/types.ts',
-			]
+			exclude: ['src/**/*.{test,spec}.{js,ts}', 'src/**/*.stories.{js,ts}', 'src/lib/types.ts']
 		}
 	}
 });

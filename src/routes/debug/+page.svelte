@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { getLocalTimeZone, today } from '@internationalized/date';
 	import HabitCompletionCalendar from '$lib/components/habits/HabitCompletionCalendar.svelte';
-	import { habitsActions, getCompletions, getHabits, getIsInitialLoading } from '$lib/stores/habits.svelte';
-
+	import {
+		habitsActions,
+		getCompletions,
+		getHabits,
+		getIsInitialLoading
+	} from '$lib/stores/habits.svelte';
 
 	habitsActions.fetchAll();
-	let habits = $derived(getHabits())
+	let habits = $derived(getHabits());
 	let completions = $derived(getCompletions());
 	let isLoading = $derived(getIsInitialLoading());
 	let value = $state(today(getLocalTimeZone()));
@@ -13,24 +17,20 @@
 	// Get first available habit for demo purposes
 	const selectedHabit = $derived(habits[0]);
 	// Filter completions for the selected habit
-	const habitCompletions = $derived(
-		selectedHabit 
-			? completions[selectedHabit.id]
-			: []
-	);
+	const habitCompletions = $derived(selectedHabit ? completions[selectedHabit.id] : []);
 
 	// Filter completions for the selected date
 	const selectedDateCompletions = $derived(() => {
 		if (!value || !selectedHabit || !habitCompletions) return [];
-		
+
 		const dateString = `${value.year}-${String(value.month).padStart(2, '0')}-${String(value.day).padStart(2, '0')}`;
 		return habitCompletions.filter((completion: any) => {
 			if (!completion.localDate) return false;
-			
+
 			// Use the same approach as other components to avoid timezone issues
 			const completionDate = new Date(completion.localDate);
 			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-			
+
 			return completionDateString === dateString;
 		});
 	});
@@ -48,31 +48,36 @@
 				<p class="text-muted-foreground">Viewing: {selectedHabit.name}</p>
 				<p class="text-sm text-muted-foreground">{habitCompletions.length} completions</p>
 			</div>
-			
-			<HabitCompletionCalendar 
+
+			<HabitCompletionCalendar
 				habit={selectedHabit}
 				completions={habitCompletions}
 				bind:value
-				class="border rounded-lg"
+				class="rounded-lg border"
 			/>
-			
+
 			<div class="text-center text-sm text-muted-foreground">
 				Dots represent habit completions. Multiple dots = multiple completions that day.
 			</div>
 
 			{#if value}
 				{@const selectedCompletions = selectedDateCompletions()}
-				<div class="mt-4 p-4 border rounded-lg bg-muted/50">
-					<h3 class="font-semibold mb-2">
-						Selected Date: {value.year}-{String(value.month).padStart(2, '0')}-{String(value.day).padStart(2, '0')}
+				<div class="mt-4 rounded-lg border bg-muted/50 p-4">
+					<h3 class="mb-2 font-semibold">
+						Selected Date: {value.year}-{String(value.month).padStart(2, '0')}-{String(
+							value.day
+						).padStart(2, '0')}
 					</h3>
 					{#if selectedCompletions.length > 0}
-						<p class="text-sm mb-2">{selectedCompletions.length} completion{selectedCompletions.length === 1 ? '' : 's'} on this date:</p>
+						<p class="mb-2 text-sm">
+							{selectedCompletions.length} completion{selectedCompletions.length === 1 ? '' : 's'} on
+							this date:
+						</p>
 						<ul class="space-y-1">
 							{#each selectedCompletions as completion}
-								<li class="text-sm bg-background p-2 rounded border">
+								<li class="rounded border bg-background p-2 text-sm">
 									<div class="font-medium">Count: {completion.completionCount || 1}</div>
-									<div class="text-muted-foreground text-xs">
+									<div class="text-xs text-muted-foreground">
 										Completed: {new Date(completion.completedAt).toLocaleString()}
 									</div>
 								</li>

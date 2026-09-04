@@ -15,10 +15,10 @@
 		if (!networkStore.isOnline && !hasShownOfflineToast) {
 			// Show offline toast
 			toast.error("You're offline", {
-				description: "Some features may be limited. No data will be saved.",
+				description: 'Some features may be limited. No data will be saved.',
 				action: {
-					label: "Dismiss",
-					onClick: () => console.log("Offline toast dismissed")
+					label: 'Dismiss',
+					onClick: () => console.log('Offline toast dismissed')
 				},
 				duration: 5000 // Show for 5 seconds
 			});
@@ -39,10 +39,10 @@
 
 	async function handleBackOnline() {
 		const stats = getSyncStats();
-		
+
 		if (stats.queuedActions > 0) {
 			// Show syncing toast
-			toast.loading("Syncing offline changes...", {
+			toast.loading('Syncing offline changes...', {
 				description: `${stats.queuedActions} actions queued`,
 				duration: 5000
 			});
@@ -53,19 +53,19 @@
 				isSync = false;
 
 				if (result.success > 0) {
-					toast.success("Back online!", {
+					toast.success('Back online!', {
 						description: `Synced ${result.success} offline changes successfully.`,
 						action: {
-							label: "Refresh",
+							label: 'Refresh',
 							onClick: () => window.location.reload()
 						},
 						duration: 5000
 					});
 				} else {
-					toast.warning("Back online!", {
+					toast.warning('Back online!', {
 						description: "Some changes couldn't be synced. Check your connection.",
 						action: {
-							label: "Refresh",
+							label: 'Refresh',
 							onClick: () => window.location.reload()
 						},
 						duration: 5000
@@ -73,10 +73,10 @@
 				}
 			} catch (error) {
 				isSync = false;
-				toast.error("Sync failed", {
+				toast.error('Sync failed', {
 					description: "Couldn't sync offline changes. They'll be retried later.",
 					action: {
-						label: "Refresh",
+						label: 'Refresh',
 						onClick: () => window.location.reload()
 					},
 					duration: 5000
@@ -84,10 +84,10 @@
 			}
 		} else {
 			// No actions to sync
-			toast.success("Back online!", {
-				description: "All features are now available.",
+			toast.success('Back online!', {
+				description: 'All features are now available.',
 				action: {
-					label: "Refresh",
+					label: 'Refresh',
 					onClick: () => window.location.reload()
 				},
 				duration: 5000
@@ -108,16 +108,16 @@
 <!-- Offline Badge (persistent indicator) -->
 {#if !networkStore.isOnline}
 	<div class="fixed bottom-4 left-4 z-40" transition:fly={{ y: 20, duration: 300 }}>
-		<Badge variant="destructive" class="gap-2 py-2 px-3 shadow-lg">
+		<Badge variant="destructive" class="gap-2 px-3 py-2 shadow-lg">
 			<WifiOff class="h-3 w-3" />
 			Offline
 		</Badge>
 	</div>
 {:else if isSync}
 	<div class="fixed bottom-4 left-4 z-40" transition:fly={{ y: 20, duration: 300 }}>
-		<Badge variant="secondary" class="gap-2 py-2 px-3 shadow-lg">
+		<Badge variant="secondary" class="gap-2 px-3 py-2 shadow-lg">
 			<Wifi class="h-3 w-3 animate-pulse" />
 			Syncing...
 		</Badge>
 	</div>
-{/if} 
+{/if}

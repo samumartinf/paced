@@ -46,10 +46,18 @@ describe('syncQueue', () => {
 
 		it('auto-increments ids', async () => {
 			const id1 = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'update', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2
 			});
 			expect(id2).toBe(id1 + 1);
 		});
@@ -58,13 +66,25 @@ describe('syncQueue', () => {
 	describe('getPending', () => {
 		it('returns pending items ordered by timestamp', async () => {
 			await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 3000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 3000
 			});
 			await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 1000
 			});
 			await syncQueue.enqueue({
-				op: 'create', table: 'projects', recordId: 'p1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 2000
 			});
 
 			const pending = await syncQueue.getPending();
@@ -77,13 +97,25 @@ describe('syncQueue', () => {
 
 		it('does not return synced or failed items', async () => {
 			await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 			await syncQueue.enqueue({
-				op: 'create', table: 'projects', recordId: 'p1', payload: {}, timestamp: 3000
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
 			});
 
 			await syncQueue.markSynced(id2);
@@ -102,7 +134,11 @@ describe('syncQueue', () => {
 	describe('markSynced', () => {
 		it('marks an item as synced', async () => {
 			const id = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 
 			await syncQueue.markSynced(id);
@@ -115,7 +151,11 @@ describe('syncQueue', () => {
 	describe('markFailed', () => {
 		it('marks an item as failed, increments retries, sets error', async () => {
 			const id = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 
 			await syncQueue.markFailed(id, 'Network error');
@@ -128,7 +168,11 @@ describe('syncQueue', () => {
 
 		it('increments retries on repeated failures', async () => {
 			const id = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 
 			await syncQueue.markFailed(id, 'Error 1');
@@ -147,13 +191,25 @@ describe('syncQueue', () => {
 	describe('getStats', () => {
 		it('returns counts of pending, synced, and failed items', async () => {
 			const id1 = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 			const id3 = await syncQueue.enqueue({
-				op: 'create', table: 'projects', recordId: 'p1', payload: {}, timestamp: 3000
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
 			});
 
 			await syncQueue.markSynced(id1);
@@ -172,13 +228,25 @@ describe('syncQueue', () => {
 	describe('clearSynced', () => {
 		it('removes all synced items from the queue', async () => {
 			await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 			await syncQueue.enqueue({
-				op: 'create', table: 'projects', recordId: 'p1', payload: {}, timestamp: 3000
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
 			});
 
 			await syncQueue.markSynced(id2);
@@ -191,7 +259,11 @@ describe('syncQueue', () => {
 
 		it('does nothing when no synced items exist', async () => {
 			await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 
 			await syncQueue.clearSynced();
@@ -204,13 +276,25 @@ describe('syncQueue', () => {
 	describe('requeueFailed', () => {
 		it('respects maxRetries limit', async () => {
 			const id1 = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 			const id3 = await syncQueue.enqueue({
-				op: 'create', table: 'projects', recordId: 'p1', payload: {}, timestamp: 3000
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
 			});
 
 			await syncQueue.markFailed(id1, 'err');
@@ -229,15 +313,23 @@ describe('syncQueue', () => {
 			const item3 = await db.syncQueue.get(id3);
 			expect(item1?.status).toBe('pending'); // retries 0 < 3
 			expect(item2?.status).toBe('pending'); // retries 1 < 3
-			expect(item3?.status).toBe('failed');  // retries 5 >= 3, stays failed
+			expect(item3?.status).toBe('failed'); // retries 5 >= 3, stays failed
 		});
 
 		it('resets failed items back to pending', async () => {
 			const id1 = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 
 			await syncQueue.markFailed(id1, 'error');
@@ -254,10 +346,18 @@ describe('syncQueue', () => {
 
 		it('does not affect non-failed items', async () => {
 			const id1 = await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 			const id2 = await syncQueue.enqueue({
-				op: 'create', table: 'tasks', recordId: 't1', payload: {}, timestamp: 2000
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
 			});
 
 			await syncQueue.markFailed(id1, 'error');
@@ -270,7 +370,11 @@ describe('syncQueue', () => {
 
 		it('does nothing when no failed items exist', async () => {
 			await syncQueue.enqueue({
-				op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
 			});
 
 			await syncQueue.requeueFailed();

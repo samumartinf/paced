@@ -49,12 +49,12 @@ omarchy-pkg-install paced-bin
 
 Grab the latest installer from [Releases](https://github.com/samumartinf/paced/releases/latest):
 
-| Platform | File |
-| --- | --- |
-| Windows | `paced_*_x64-setup.exe` / `.msi` |
-| macOS (Apple Silicon) | `paced_*_aarch64.dmg` |
-| macOS (Intel) | `paced_*_x64.dmg` |
-| Linux | `paced_*_amd64.deb` / `.AppImage` / `.rpm` |
+| Platform              | File                                       |
+| --------------------- | ------------------------------------------ |
+| Windows               | `paced_*_x64-setup.exe` / `.msi`           |
+| macOS (Apple Silicon) | `paced_*_aarch64.dmg`                      |
+| macOS (Intel)         | `paced_*_x64.dmg`                          |
+| Linux                 | `paced_*_amd64.deb` / `.AppImage` / `.rpm` |
 
 ### PWA
 

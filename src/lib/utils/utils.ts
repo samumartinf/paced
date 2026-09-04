@@ -74,7 +74,7 @@ export function formatDueDate(date: Date | string | undefined | null, task: Task
 
 // Pocketbase dates
 export function toPocketBaseDate(date: Date = new Date()): IsoAutoDateString {
-  return date.toISOString().replace('T', ' ') as IsoAutoDateString;
+	return date.toISOString().replace('T', ' ') as IsoAutoDateString;
 }
 
 // Icon Helper
@@ -163,38 +163,44 @@ export function groupCompletionsByDay(
 
 // Priority
 export function getPriorityIcon(priority: Task['priority']) {
-		switch (priority) {
-			case 'urgent':
-				return ChevronsUp;
-			case 'high':
-				return ChevronUp;
-			case 'medium':
-				return Equal;
-			case 'low':
-				return ChevronDown;
-			default:
-				return ChevronsDown;
-		}
+	switch (priority) {
+		case 'urgent':
+			return ChevronsUp;
+		case 'high':
+			return ChevronUp;
+		case 'medium':
+			return Equal;
+		case 'low':
+			return ChevronDown;
+		default:
+			return ChevronsDown;
 	}
+}
 
 export function getPriorityColor(priority: Task['priority']) {
-		switch (priority) {
-			case 'urgent':
-				return 'text-red-400';
-			case 'high':
-				return 'text-orange-400';
-			case 'medium':
-				return 'text-yellow-400';
-			case 'low':
-				return '';
-			default:
-				return 'text-gray-400';
-		}
+	switch (priority) {
+		case 'urgent':
+			return 'text-red-400';
+		case 'high':
+			return 'text-orange-400';
+		case 'medium':
+			return 'text-yellow-400';
+		case 'low':
+			return '';
+		default:
+			return 'text-gray-400';
 	}
+}
 
 // Sizes
 export function getSizes(): Array<{ value: Task['size'] }> {
-	return [{ value: TasksSizeOptions.XS }, { value: TasksSizeOptions.S }, { value: TasksSizeOptions.M }, { value: TasksSizeOptions.L }, { value: TasksSizeOptions.XL }];
+	return [
+		{ value: TasksSizeOptions.XS },
+		{ value: TasksSizeOptions.S },
+		{ value: TasksSizeOptions.M },
+		{ value: TasksSizeOptions.L },
+		{ value: TasksSizeOptions.XL }
+	];
 }
 
 export function getSizeColor(size: Task['size']) {

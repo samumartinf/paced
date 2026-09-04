@@ -40,14 +40,14 @@ All writes go to Dexie first. UI reads from Dexie. PocketBase is a sync target.
 
 ## Decision Log
 
-| # | Decision | Choice | Rationale |
-|---|----------|--------|-----------|
-| 1 | Sync strategy | Token-based LWW | Consensus across Todoist/TickTick; CRDT is overkill for single-user habits |
-| 2 | Local storage | Dexie.js (IndexedDB) | Works identically in PWA, Tauri webview, desktop browser. Single code path. |
-| 3 | Write pattern | Write-local-first | One code path. Online/offline identical from UI perspective. |
-| 4 | Sync triggers | Push on reconnect + periodic pull (30s) + PocketBase RT → Dexie | Shared edits arrive fast. RT is a key UX differentiator. |
-| 5 | Migration | Shadow mode (dual-write) | Safest. Dual-write for confidence, then cut over. Rollback is one boolean. |
-| 6 | Sync queue | Ordered operation log | Easy to reason about, debug, and retry individual ops. |
+| #   | Decision      | Choice                                                          | Rationale                                                                   |
+| --- | ------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1   | Sync strategy | Token-based LWW                                                 | Consensus across Todoist/TickTick; CRDT is overkill for single-user habits  |
+| 2   | Local storage | Dexie.js (IndexedDB)                                            | Works identically in PWA, Tauri webview, desktop browser. Single code path. |
+| 3   | Write pattern | Write-local-first                                               | One code path. Online/offline identical from UI perspective.                |
+| 4   | Sync triggers | Push on reconnect + periodic pull (30s) + PocketBase RT → Dexie | Shared edits arrive fast. RT is a key UX differentiator.                    |
+| 5   | Migration     | Shadow mode (dual-write)                                        | Safest. Dual-write for confidence, then cut over. Rollback is one boolean.  |
+| 6   | Sync queue    | Ordered operation log                                           | Easy to reason about, debug, and retry individual ops.                      |
 
 ---
 
@@ -57,73 +57,73 @@ All writes go to Dexie first. UI reads from Dexie. PocketBase is a sync target.
 // All tables mirror PocketBase collections, plus sync metadata
 
 interface HabitRecord {
-  id: string;              // PocketBase ID (UUID)
-  userId: string;
-  name: string;
-  icon: string;
-  color: string;
-  dailyCompletionGoal: number;
-  weeklyCompletionGoal: number;
-  description: string;
-  isInverse: boolean;
-  archived: boolean;
-  // Sync metadata
-  _synced: boolean;        // true when server has this version
-  _updatedAt: number;      // local timestamp for conflict resolution
+	id: string; // PocketBase ID (UUID)
+	userId: string;
+	name: string;
+	icon: string;
+	color: string;
+	dailyCompletionGoal: number;
+	weeklyCompletionGoal: number;
+	description: string;
+	isInverse: boolean;
+	archived: boolean;
+	// Sync metadata
+	_synced: boolean; // true when server has this version
+	_updatedAt: number; // local timestamp for conflict resolution
 }
 
 interface TaskRecord {
-  id: string;
-  userId: string;
-  title: string;
-  description: string;
-  status: 'todo' | 'in-progress' | 'done' | 'archived';
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  size: 'XS' | 'S' | 'M' | 'L' | 'XL';
-  projectId: string | null;
-  dueDate: string | null;
-  reminderDateTime: string | null;
-  reminderEnabled: boolean;
-  _synced: boolean;
-  _updatedAt: number;
+	id: string;
+	userId: string;
+	title: string;
+	description: string;
+	status: 'todo' | 'in-progress' | 'done' | 'archived';
+	priority: 'low' | 'medium' | 'high' | 'urgent';
+	size: 'XS' | 'S' | 'M' | 'L' | 'XL';
+	projectId: string | null;
+	dueDate: string | null;
+	reminderDateTime: string | null;
+	reminderEnabled: boolean;
+	_synced: boolean;
+	_updatedAt: number;
 }
 
 interface ProjectRecord {
-  id: string;
-  userId: string;
-  name: string;
-  description: string;
-  color: string;
-  status: string;
-  _synced: boolean;
-  _updatedAt: number;
+	id: string;
+	userId: string;
+	name: string;
+	description: string;
+	color: string;
+	status: string;
+	_synced: boolean;
+	_updatedAt: number;
 }
 
 interface HabitCompletionRecord {
-  id: string;
-  habitId: string;
-  userId: string;
-  localDate: string;       // "YYYY-MM-DD"
-  count: number;
-  _synced: boolean;
-  _updatedAt: number;
+	id: string;
+	habitId: string;
+	userId: string;
+	localDate: string; // "YYYY-MM-DD"
+	count: number;
+	_synced: boolean;
+	_updatedAt: number;
 }
 
 interface SyncQueueItem {
-  id?: number;             // auto-increment
-  op: 'create' | 'update' | 'delete';
-  table: 'habits' | 'tasks' | 'projects' | 'habit_completions';
-  recordId: string;
-  payload: Record<string, unknown>;  // full record for create, partial for update
-  timestamp: number;
-  retries: number;
-  status: 'pending' | 'syncing' | 'synced' | 'failed';
-  error?: string;
+	id?: number; // auto-increment
+	op: 'create' | 'update' | 'delete';
+	table: 'habits' | 'tasks' | 'projects' | 'habit_completions';
+	recordId: string;
+	payload: Record<string, unknown>; // full record for create, partial for update
+	timestamp: number;
+	retries: number;
+	status: 'pending' | 'syncing' | 'synced' | 'failed';
+	error?: string;
 }
 
 interface SyncMeta {
-  key: string;             // 'last_sync_token'
-  value: string;
+	key: string; // 'last_sync_token'
+	value: string;
 }
 ```
 
@@ -179,17 +179,17 @@ dataLayer.integrityCheck(): Promise<Diffs[]>
 
 ```typescript
 class SyncEngine {
-  // Process all pending queue items in order
-  async drainOutbox(): Promise<void>
-  
-  // Pull changes from server since last token
-  async pullChanges(): Promise<void>
-  
-  // Full sync cycle
-  async sync(): Promise<void> {
-    await this.drainOutbox();   // push local changes
-    await this.pullChanges();   // pull remote changes
-  }
+	// Process all pending queue items in order
+	async drainOutbox(): Promise<void>;
+
+	// Pull changes from server since last token
+	async pullChanges(): Promise<void>;
+
+	// Full sync cycle
+	async sync(): Promise<void> {
+		await this.drainOutbox(); // push local changes
+		await this.pullChanges(); // pull remote changes
+	}
 }
 ```
 
@@ -230,58 +230,58 @@ For each pending queue item (sorted by timestamp):
 
 ### Phase 1A: Foundation (~1 week)
 
-| Task | Description |
-|------|-------------|
-| T1 | Install Dexie.js: `pnpm add dexie` |
-| T2 | Create `src/lib/db/schema.ts` — Dexie DB definition with all tables |
-| T3 | Create `src/lib/db/bootstrap.ts` — pull all PocketBase data into Dexie |
-| T4 | Add bootstrap call to app init (after auth) |
-| T5 | Create `src/lib/data-layer.ts` — read ops, delegate to Dexie |
+| Task | Description                                                            |
+| ---- | ---------------------------------------------------------------------- |
+| T1   | Install Dexie.js: `pnpm add dexie`                                     |
+| T2   | Create `src/lib/db/schema.ts` — Dexie DB definition with all tables    |
+| T3   | Create `src/lib/db/bootstrap.ts` — pull all PocketBase data into Dexie |
+| T4   | Add bootstrap call to app init (after auth)                            |
+| T5   | Create `src/lib/data-layer.ts` — read ops, delegate to Dexie           |
 
 ### Phase 1B: Dual-Write Wrapper (~3 days)
 
-| Task | Description |
-|------|-------------|
-| T6 | Add write ops to data layer: write to Dexie + PB simultaneously |
-| T7 | Update `habits.svelte.ts` to use `dataLayer` for all reads and writes |
-| T8 | Update `tasks.svelte.ts` to use `dataLayer` for all reads and writes |
-| T9 | Update UI components if they call PocketBase directly (audit for escapes) |
+| Task | Description                                                               |
+| ---- | ------------------------------------------------------------------------- |
+| T6   | Add write ops to data layer: write to Dexie + PB simultaneously           |
+| T7   | Update `habits.svelte.ts` to use `dataLayer` for all reads and writes     |
+| T8   | Update `tasks.svelte.ts` to use `dataLayer` for all reads and writes      |
+| T9   | Update UI components if they call PocketBase directly (audit for escapes) |
 
 ### Phase 1C: Sync Queue (~3 days)
 
-| Task | Description |
-|------|-------------|
-| T10 | Create `src/lib/db/sync-queue.ts` — enqueue/dequeue/replay operations |
-| T11 | Wire data layer writes to also enqueue sync ops |
-| T12 | Create `src/lib/sync-engine.ts` — outbox drain + pull |
-| T13 | Wire connectivity + visibility listeners to sync engine |
+| Task | Description                                                           |
+| ---- | --------------------------------------------------------------------- |
+| T10  | Create `src/lib/db/sync-queue.ts` — enqueue/dequeue/replay operations |
+| T11  | Wire data layer writes to also enqueue sync ops                       |
+| T12  | Create `src/lib/sync-engine.ts` — outbox drain + pull                 |
+| T13  | Wire connectivity + visibility listeners to sync engine               |
 
 ### Phase 1D: RT Bridge (~2 days)
 
-| Task | Description |
-|------|-------------|
-| T14 | PocketBase SSE subscription → Dexie upsert (real-time stay alive) |
-| T15 | Ensure RT updates don't create duplicate sync queue entries |
+| Task | Description                                                       |
+| ---- | ----------------------------------------------------------------- |
+| T14  | PocketBase SSE subscription → Dexie upsert (real-time stay alive) |
+| T15  | Ensure RT updates don't create duplicate sync queue entries       |
 
 ### Phase 1E: Integrity & Safety (~2 days)
 
-| Task | Description |
-|------|-------------|
-| T16 | Build `dataLayer.integrityCheck()` — diff Dexie vs PocketBase |
-| T17 | Create `sync_integrity_logs` PocketBase collection |
-| T18 | Build `/app/debug/sync` page showing discrepancies + queue status |
-| T19 | Add `USE_DEXIE_READS` feature flag for instant rollback |
+| Task | Description                                                       |
+| ---- | ----------------------------------------------------------------- |
+| T16  | Build `dataLayer.integrityCheck()` — diff Dexie vs PocketBase     |
+| T17  | Create `sync_integrity_logs` PocketBase collection                |
+| T18  | Build `/app/debug/sync` page showing discrepancies + queue status |
+| T19  | Add `USE_DEXIE_READS` feature flag for instant rollback           |
 
 ---
 
 ## Phase 2: Cutover (after Phase 1 validated)
 
-| Task | Description |
-|------|-------------|
-| T20 | Remove direct PocketBase writes from data layer |
-| T21 | Writes now: Dexie → sync queue → background sync → PocketBase |
-| T22 | Keep integrity checker running for 1 more week |
-| T23 | After confidence: remove integrity checker, remove feature flag |
+| Task | Description                                                     |
+| ---- | --------------------------------------------------------------- |
+| T20  | Remove direct PocketBase writes from data layer                 |
+| T21  | Writes now: Dexie → sync queue → background sync → PocketBase   |
+| T22  | Keep integrity checker running for 1 more week                  |
+| T23  | After confidence: remove integrity checker, remove feature flag |
 
 ---
 
@@ -296,6 +296,7 @@ Every store action gets a test following TDD:
 5. **Offline simulation tests** — disconnect, mutate, reconnect, verify sync
 
 Test commands:
+
 ```bash
 pnpm test:unit -- src/lib/db/
 pnpm test:unit -- src/lib/stores/
@@ -306,6 +307,7 @@ pnpm test:unit -- src/lib/stores/
 ## Rollback Plan
 
 If anything goes wrong:
+
 1. Set `USE_DEXIE_READS = false` in data layer
 2. App reverts to PocketBase reads/writes
 3. Dexie data is preserved (not deleted) for diagnostics

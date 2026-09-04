@@ -4,7 +4,10 @@
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import HabitIcon from './HabitIcon.svelte';
 	import { Pencil, Check, Calendar } from '@lucide/svelte';
-	import type { HabitCompletionsRecord as HabitCompletion, HabitsRecord as Habit } from '$lib/types';
+	import type {
+		HabitCompletionsRecord as HabitCompletion,
+		HabitsRecord as Habit
+	} from '$lib/types';
 	import { asIso } from '$lib/types/helpers';
 	import HabitSheet from './HabitSheet.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
@@ -19,7 +22,9 @@
 		isDragging?: boolean;
 		onDragSetup?: (element: HTMLElement) => void;
 		onDragCleanup?: (habitId?: string) => void;
-		onopenCompletionsModal?: (event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) => void;
+		onopenCompletionsModal?: (
+			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+		) => void;
 	}
 
 	// Props
@@ -30,14 +35,16 @@
 		isDragging?: boolean;
 		onDragSetup?: (element: HTMLElement) => void;
 		onDragCleanup?: (habitId?: string) => void;
-		onopenCompletionsModal?: (event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) => void;
+		onopenCompletionsModal?: (
+			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+		) => void;
 	}>();
 
 	// Consolidated state management
 	let completions = $state<HabitCompletion[]>(props.completions);
 	let isUpdating = $state(false);
 	let cardElement: HTMLElement;
-	let dragHandleElement: HTMLElement;
+	let dragHandleElement = $state<HTMLElement | undefined>(undefined);
 
 	// Derived values
 	let habit = $derived(props.habit);
@@ -75,10 +82,10 @@
 
 		return completions.filter((completion) => {
 			if (!completion.localDate) return false;
-			
+
 			const completionDate = new Date(completion.localDate);
 			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-			
+
 			return completionDateString === todayString;
 		}).length;
 	}
@@ -123,14 +130,12 @@
 		// Get today's date and format as YYYY-MM-DD
 		const today = new Date();
 		const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-		const hasTodayCompletion = sortedCompletions.some(
-			(c) => {
-				if (!c.localDate) return false;
-				const completionDate = new Date(c.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateString === todayString;
-			}
-		);
+		const hasTodayCompletion = sortedCompletions.some((c) => {
+			if (!c.localDate) return false;
+			const completionDate = new Date(c.localDate);
+			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
+			return completionDateString === todayString;
+		});
 
 		// If no completion today, we check the latest completion
 		if (!hasTodayCompletion && sortedCompletions.length > 0) {
@@ -196,9 +201,11 @@
 
 	// Open completions modal
 	function openCompletionsModal() {
-		props.onopenCompletionsModal?.(new CustomEvent('openCompletionsModal', {
-			detail: { habit, completions }
-		}));
+		props.onopenCompletionsModal?.(
+			new CustomEvent('openCompletionsModal', {
+				detail: { habit, completions }
+			})
+		);
 	}
 
 	// --- Fix weekly progress logic ---
@@ -228,20 +235,18 @@
 
 	async function handleArcComplete() {
 		if (isUpdating) return;
-		if( '__TAURI__' in window) {
+		if ('__TAURI__' in window) {
 			await impactFeedback('medium');
 		}
 
 		const now = new Date();
 		const todayString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-		const todayCompletions = completions.filter(
-			(c) => {
-				if (!c.localDate) return false;
-				const completionDate = new Date(c.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateString === todayString;
-			}
-		);
+		const todayCompletions = completions.filter((c) => {
+			if (!c.localDate) return false;
+			const completionDate = new Date(c.localDate);
+			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
+			return completionDateString === todayString;
+		});
 
 		// Optimistically update UI
 		if (todayCompletions.length < habit.dailyCompletionGoal) {
@@ -258,14 +263,12 @@
 			};
 			completions = [...completions, newCompletion];
 		} else {
-			completions = completions.filter(
-				(completion) => {
-					if (!completion.localDate) return true;
-					const completionDate = new Date(completion.localDate);
-					const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-					return completionDateString !== todayString;
-				}
-			);
+			completions = completions.filter((completion) => {
+				if (!completion.localDate) return true;
+				const completionDate = new Date(completion.localDate);
+				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
+				return completionDateString !== todayString;
+			});
 		}
 
 		try {
@@ -304,7 +307,7 @@
 				<!-- Drag handle: icon + name -->
 				<div
 					bind:this={dragHandleElement}
-					class="flex min-w-0 flex-1 items-center gap-2 cursor-grab active:cursor-grabbing rounded-lg p-1 -m-1"
+					class="-m-1 flex min-w-0 flex-1 cursor-grab items-center gap-2 rounded-lg p-1 active:cursor-grabbing"
 				>
 					<div
 						class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full text-2xl transition-colors {fullyCompletedToday
@@ -324,17 +327,16 @@
 					variant="ghost"
 					size="icon"
 					onclick={openCompletionsModal}
-					class="ml-1 bg-muted text-muted-foreground hover:bg-muted hover:text-foreground sm:ml-2 h-8 w-8 sm:h-10 sm:w-10"
+					class="ml-1 h-8 w-8 bg-muted text-muted-foreground hover:bg-muted hover:text-foreground sm:ml-2 sm:h-10 sm:w-10"
 				>
 					<Calendar class="h-3 w-3 sm:h-4 sm:w-4" />
-				
 				</Button>
 				<Button
 					aria-label="Edit habit"
 					variant="ghost"
 					size="icon"
 					onclick={openDetailSheet}
-					class="ml-1 bg-muted text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 sm:h-10 sm:w-10"
+					class="ml-1 h-8 w-8 bg-muted text-muted-foreground hover:bg-muted hover:text-foreground sm:h-10 sm:w-10"
 				>
 					<Pencil class="h-3 w-3 sm:h-4 sm:w-4" />
 				</Button>
@@ -349,7 +351,7 @@
 						/>
 					</div>
 				{:else}
-					<div class="my-3 flex justify-center ml-1">
+					<div class="my-3 ml-1 flex justify-center">
 						<button
 							onclick={handleArcComplete}
 							class="rounded-full p-2 transition-all duration-500 ease-in-out {fullyCompletedToday

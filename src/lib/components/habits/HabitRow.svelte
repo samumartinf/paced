@@ -2,13 +2,16 @@
 	import HabitIcon from './HabitIcon.svelte';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import { Check } from '@lucide/svelte';
-	import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
+	import type {
+		HabitsRecord as Habit,
+		HabitCompletionsRecord as HabitCompletion
+	} from '$lib/types';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
 
 	let {
 		habit,
-		completions = [],
+		completions = []
 	}: {
 		habit: Habit;
 		completions: HabitCompletion[];
@@ -24,11 +27,16 @@
 	let dailyCompletions = $derived.by(() => {
 		const today = new Date();
 		const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-		return internalCompletions.filter((c) => {
-			if (!c.localDate) return false;
-			const d = new Date(c.localDate);
-			return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` === ts;
-		}).reduce((sum, c) => sum + (c.completionCount || 1), 0);
+		return internalCompletions
+			.filter((c) => {
+				if (!c.localDate) return false;
+				const d = new Date(c.localDate);
+				return (
+					`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` ===
+					ts
+				);
+			})
+			.reduce((sum, c) => sum + (c.completionCount || 1), 0);
 	});
 
 	let goal = $derived(habit.dailyCompletionGoal || 1);
@@ -43,24 +51,30 @@
 
 		// Optimistic update
 		if (!wasComplete) {
-			internalCompletions = [...internalCompletions, {
-				id: `temp-${Date.now()}`,
-				habitId: habit.id,
-				localDate: now.toISOString(),
-				completionCount: 1,
-				completedAt: now.toISOString(),
-				createdAt: now.toISOString(),
-				updatedAt: now.toISOString(),
-				userId: habit.userId,
-				timezoneOffsetInMinutes: now.getTimezoneOffset(),
-			} as HabitCompletion];
+			internalCompletions = [
+				...internalCompletions,
+				{
+					id: `temp-${Date.now()}`,
+					habitId: habit.id,
+					localDate: now.toISOString(),
+					completionCount: 1,
+					completedAt: now.toISOString(),
+					createdAt: now.toISOString(),
+					updatedAt: now.toISOString(),
+					userId: habit.userId,
+					timezoneOffsetInMinutes: now.getTimezoneOffset()
+				} as HabitCompletion
+			];
 		} else {
 			const today = new Date();
 			const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 			internalCompletions = internalCompletions.filter((c) => {
 				if (!c.localDate) return true;
 				const d = new Date(c.localDate);
-				return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` !== ts;
+				return (
+					`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` !==
+					ts
+				);
 			});
 		}
 
@@ -85,7 +99,9 @@
 >
 	<!-- Icon -->
 	<div
-		class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 {fullyCompleted ? 'text-white' : 'bg-muted'}"
+		class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 {fullyCompleted
+			? 'text-white'
+			: 'bg-muted'}"
 		style={fullyCompleted ? `background-color: ${getColorRGB(habit.color)}` : ''}
 	>
 		<HabitIcon icon={habit.icon || 'Activity'} size="md" />
@@ -94,7 +110,7 @@
 	<!-- Name -->
 	<div class="min-w-0 flex-1">
 		<span
-			class="text-sm font-medium text-card-foreground truncate block"
+			class="block truncate text-sm font-medium text-card-foreground"
 			class:line-through={fullyCompleted}
 			class:opacity-60={fullyCompleted}
 		>
@@ -112,10 +128,16 @@
 		/>
 	{:else}
 		<div
-			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 {fullyCompleted ? '' : 'bg-muted'}"
+			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 {fullyCompleted
+				? ''
+				: 'bg-muted'}"
 			style={fullyCompleted ? `background-color: ${getColorRGB(habit.color)}` : ''}
 		>
-			<Check class="h-5 w-5 transition-colors duration-300 {fullyCompleted ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'}" />
+			<Check
+				class="h-5 w-5 transition-colors duration-300 {fullyCompleted
+					? 'text-white'
+					: 'text-muted-foreground group-hover:text-foreground'}"
+			/>
 		</div>
 	{/if}
 </button>

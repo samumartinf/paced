@@ -1,3 +1,9 @@
+<script module lang="ts">
+	// Debug tooling touches IndexedDB/localStorage — never server-render.
+	export const prerender = true;
+	export const ssr = false;
+</script>
+
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
@@ -9,9 +15,6 @@
 	import { db } from '$lib/db/schema';
 	import type { IntegrityDiff } from '$lib/db/integrity';
 	import type { SyncQueueItem } from '$lib/db/schema';
-
-	export const prerender = true;
-	export const ssr = false;
 
 	let integrityResult = $state<{
 		passed: boolean;
@@ -104,7 +107,7 @@
 		</Card.Content>
 		{#if statusMessage}
 			<Card.Footer>
-				<p class="text-muted-foreground text-sm">{statusMessage}</p>
+				<p class="text-sm text-muted-foreground">{statusMessage}</p>
 			</Card.Footer>
 		{/if}
 	</Card.Root>
@@ -115,10 +118,7 @@
 			<Card.Header>
 				<Card.Title>
 					Integrity Check
-					<Badge
-						variant={integrityResult.passed ? 'default' : 'destructive'}
-						class="ml-2"
-					>
+					<Badge variant={integrityResult.passed ? 'default' : 'destructive'} class="ml-2">
 						{integrityResult.passed ? 'PASSED' : 'FAILED'}
 					</Badge>
 				</Card.Title>
@@ -131,9 +131,7 @@
 					<p class="mb-2 font-medium">{integrityResult.diffs.length} diff(s) found:</p>
 					<div class="space-y-2">
 						{#each integrityResult.diffs as diff}
-							<div
-								class="bg-muted text-muted-foreground rounded border p-3 text-xs font-mono"
-							>
+							<div class="rounded border bg-muted p-3 font-mono text-xs text-muted-foreground">
 								<div>
 									<Badge
 										variant={diff.type === 'local_only'
@@ -176,15 +174,15 @@
 			<Card.Content>
 				<div class="flex gap-4">
 					<div class="flex items-center gap-2">
-						<span class="text-muted-foreground text-sm">Pending:</span>
+						<span class="text-sm text-muted-foreground">Pending:</span>
 						<Badge variant="secondary">{stats.pending}</Badge>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="text-muted-foreground text-sm">Synced:</span>
+						<span class="text-sm text-muted-foreground">Synced:</span>
 						<Badge>{stats.synced}</Badge>
 					</div>
 					<div class="flex items-center gap-2">
-						<span class="text-muted-foreground text-sm">Failed:</span>
+						<span class="text-sm text-muted-foreground">Failed:</span>
 						<Badge variant="destructive">{stats.failed}</Badge>
 					</div>
 				</div>
@@ -199,12 +197,12 @@
 		</Card.Header>
 		<Card.Content>
 			{#if queueItems.length === 0}
-				<p class="text-muted-foreground text-sm">No items in queue</p>
+				<p class="text-sm text-muted-foreground">No items in queue</p>
 			{:else}
 				<div class="space-y-1">
 					{#each queueItems as item}
 						<div
-							class="bg-muted text-muted-foreground flex items-center gap-2 rounded border px-3 py-2 text-xs font-mono"
+							class="flex items-center gap-2 rounded border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground"
 						>
 							<Badge
 								variant={item.status === 'synced'
@@ -219,7 +217,7 @@
 							<span class="font-semibold">{item.table}</span>
 							<span class="truncate">#{item.recordId.slice(0, 8)}</span>
 							{#if item.error}
-								<span class="text-destructive ml-auto truncate" title={item.error}>
+								<span class="ml-auto truncate text-destructive" title={item.error}>
 									{item.error.slice(0, 30)}
 								</span>
 							{/if}

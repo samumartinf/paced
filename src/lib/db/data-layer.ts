@@ -12,63 +12,76 @@ function mapPBToRecord<T>(record: Record<string, unknown>): T {
 
 function getDexieTable(table: string) {
 	switch (table) {
-		case 'habits': return db.habits;
-		case 'tasks': return db.tasks;
-		case 'projects': return db.projects;
-		case 'habit_completions': return db.habitCompletions;
-		default: throw new Error(`Unknown table: ${table}`);
+		case 'habits':
+			return db.habits;
+		case 'tasks':
+			return db.tasks;
+		case 'projects':
+			return db.projects;
+		case 'habit_completions':
+			return db.habitCompletions;
+		default:
+			throw new Error(`Unknown table: ${table}`);
 	}
 }
 
-export async function replaceLocalId(table: string, localId: string, serverId: string): Promise<void> {
-	await db.transaction('rw', [db.habits, db.tasks, db.projects, db.habitCompletions, db.syncQueue], async () => {
-		const dexieTable = getDexieTable(table);
-		const record = await dexieTable.get(localId);
-		if (!record) return;
-		await dexieTable.delete(localId);
-		await dexieTable.put({ ...record, id: serverId } as any);
+export async function replaceLocalId(
+	table: string,
+	localId: string,
+	serverId: string
+): Promise<void> {
+	await db.transaction(
+		'rw',
+		[db.habits, db.tasks, db.projects, db.habitCompletions, db.syncQueue],
+		async () => {
+			const dexieTable = getDexieTable(table);
+			const record = await dexieTable.get(localId);
+			if (!record) return;
+			await dexieTable.delete(localId);
+			await dexieTable.put({ ...record, id: serverId } as any);
 
-		if (table === 'habits') {
-			await db.habitCompletions.where('habitId').equals(localId).modify({ habitId: serverId });
-		} else if (table === 'projects') {
-			await db.habits.where('projectId').equals(localId).modify({ projectId: serverId });
-			await db.tasks.where('projectId').equals(localId).modify({ projectId: serverId });
+			if (table === 'habits') {
+				await db.habitCompletions.where('habitId').equals(localId).modify({ habitId: serverId });
+			} else if (table === 'projects') {
+				await db.habits.where('projectId').equals(localId).modify({ projectId: serverId });
+				await db.tasks.where('projectId').equals(localId).modify({ projectId: serverId });
+			}
+
+			const pendingItems = await db.syncQueue.where('status').equals('pending').toArray();
+			for (const item of pendingItems) {
+				const update: Record<string, unknown> = {};
+				let needsUpdate = false;
+
+				if (item.table === table && item.recordId === localId) {
+					update.recordId = serverId;
+					needsUpdate = true;
+				}
+
+				if (item.payload) {
+					const payload = { ...item.payload };
+					if (payload.id === localId) {
+						payload.id = serverId;
+						needsUpdate = true;
+					}
+					if (payload.habitId === localId) {
+						payload.habitId = serverId;
+						needsUpdate = true;
+					}
+					if (payload.projectId === localId) {
+						payload.projectId = serverId;
+						needsUpdate = true;
+					}
+					if (needsUpdate && payload !== item.payload) {
+						update.payload = payload;
+					}
+				}
+
+				if (needsUpdate) {
+					await db.syncQueue.update(item.id!, update as any);
+				}
+			}
 		}
-
-		const pendingItems = await db.syncQueue.where('status').equals('pending').toArray();
-		for (const item of pendingItems) {
-			const update: Record<string, unknown> = {};
-			let needsUpdate = false;
-
-			if (item.table === table && item.recordId === localId) {
-				update.recordId = serverId;
-				needsUpdate = true;
-			}
-
-			if (item.payload) {
-				const payload = { ...item.payload };
-				if (payload.id === localId) {
-					payload.id = serverId;
-					needsUpdate = true;
-				}
-				if (payload.habitId === localId) {
-					payload.habitId = serverId;
-					needsUpdate = true;
-				}
-				if (payload.projectId === localId) {
-					payload.projectId = serverId;
-					needsUpdate = true;
-				}
-				if (needsUpdate && payload !== item.payload) {
-					update.payload = payload;
-				}
-			}
-
-			if (needsUpdate) {
-				await db.syncQueue.update(item.id!, update as any);
-			}
-		}
-	});
+	);
 }
 
 export const dataLayer = {
@@ -201,7 +214,13 @@ export const dataLayer = {
 		const now = Date.now();
 		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as HabitRecord;
 		await db.habits.add(record);
-		const qid = await syncQueue.enqueue({ op: 'create', table: 'habits', recordId: localId, payload: record as unknown as Record<string, unknown>, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'create',
+			table: 'habits',
+			recordId: localId,
+			payload: record as unknown as Record<string, unknown>,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('habits').create(data as any);
 			const serverId = pbRecord.id;
@@ -218,7 +237,13 @@ export const dataLayer = {
 	async updateHabit(id: string, data: Record<string, unknown>): Promise<HabitRecord> {
 		const now = Date.now();
 		await db.habits.update(id, { ...data, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({ op: 'update', table: 'habits', recordId: id, payload: data, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'update',
+			table: 'habits',
+			recordId: id,
+			payload: data,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('habits').update(id, data);
 			await db.habits.update(id, { _synced: true });
@@ -234,7 +259,13 @@ export const dataLayer = {
 		const completions = await db.habitCompletions.where('habitId').equals(id).toArray();
 		for (const comp of completions) {
 			await db.habitCompletions.delete(comp.id);
-			const cqid = await syncQueue.enqueue({ op: 'delete', table: 'habit_completions', recordId: comp.id, payload: { id: comp.id }, timestamp: Date.now() });
+			const cqid = await syncQueue.enqueue({
+				op: 'delete',
+				table: 'habit_completions',
+				recordId: comp.id,
+				payload: { id: comp.id },
+				timestamp: Date.now()
+			});
 			try {
 				await pb.collection('habit_completions').delete(comp.id);
 				await syncQueue.markSynced(cqid);
@@ -244,7 +275,13 @@ export const dataLayer = {
 		}
 
 		await db.habits.delete(id);
-		const qid = await syncQueue.enqueue({ op: 'delete', table: 'habits', recordId: id, payload: { id }, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'delete',
+			table: 'habits',
+			recordId: id,
+			payload: { id },
+			timestamp: Date.now()
+		});
 		try {
 			await pb.collection('habits').delete(id);
 			await syncQueue.markSynced(qid);
@@ -253,7 +290,11 @@ export const dataLayer = {
 		}
 	},
 
-	async completeHabit(habitId: string, date: string, userId: string): Promise<HabitCompletionRecord> {
+	async completeHabit(
+		habitId: string,
+		date: string,
+		userId: string
+	): Promise<HabitCompletionRecord> {
 		const existing = await db.habitCompletions.where('habitId').equals(habitId).toArray();
 		const existingCompletion = existing.find((c) => {
 			const cd = c.localDate ? c.localDate.slice(0, 10) : '';
@@ -262,13 +303,29 @@ export const dataLayer = {
 
 		if (existingCompletion) {
 			const newCount = (existingCompletion.count || 0) + 1;
-			await db.habitCompletions.update(existingCompletion.id, { count: newCount, _synced: false, _updatedAt: Date.now() });
-			const qid = await syncQueue.enqueue({ op: 'update', table: 'habit_completions', recordId: existingCompletion.id, payload: { count: newCount }, timestamp: Date.now() });
+			await db.habitCompletions.update(existingCompletion.id, {
+				count: newCount,
+				_synced: false,
+				_updatedAt: Date.now()
+			});
+			const qid = await syncQueue.enqueue({
+				op: 'update',
+				table: 'habit_completions',
+				recordId: existingCompletion.id,
+				payload: { count: newCount },
+				timestamp: Date.now()
+			});
 			try {
-				const pbRecord = await pb.collection('habit_completions').update(existingCompletion.id, { completionCount: newCount });
+				const pbRecord = await pb
+					.collection('habit_completions')
+					.update(existingCompletion.id, { completionCount: newCount });
 				await db.habitCompletions.update(existingCompletion.id, { _synced: true });
 				await syncQueue.markSynced(qid);
-				return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as HabitCompletionRecord;
+				return {
+					...pbRecord,
+					_synced: true,
+					_updatedAt: Date.now()
+				} as unknown as HabitCompletionRecord;
 			} catch (e) {
 				console.error('[dataLayer.completeHabit] PocketBase update failed:', e);
 				return { ...existingCompletion, count: newCount, _synced: false } as HabitCompletionRecord;
@@ -276,9 +333,23 @@ export const dataLayer = {
 		} else {
 			const localId = crypto.randomUUID();
 			const now = Date.now();
-			const record = { id: localId, habitId, localDate: date, count: 1, userId, _synced: false, _updatedAt: now } as HabitCompletionRecord;
+			const record = {
+				id: localId,
+				habitId,
+				localDate: date,
+				count: 1,
+				userId,
+				_synced: false,
+				_updatedAt: now
+			} as HabitCompletionRecord;
 			await db.habitCompletions.add(record);
-			const qid = await syncQueue.enqueue({ op: 'create', table: 'habit_completions', recordId: localId, payload: record as unknown as Record<string, unknown>, timestamp: Date.now() });
+			const qid = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habit_completions',
+				recordId: localId,
+				payload: record as unknown as Record<string, unknown>,
+				timestamp: Date.now()
+			});
 			try {
 				const pbRecord = await pb.collection('habit_completions').create({
 					habitId,
@@ -292,7 +363,11 @@ export const dataLayer = {
 				await replaceLocalId('habit_completions', localId, serverId);
 				await db.habitCompletions.update(serverId, { _synced: true, _updatedAt: Date.now() });
 				await syncQueue.markSynced(qid);
-				return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as HabitCompletionRecord;
+				return {
+					...pbRecord,
+					_synced: true,
+					_updatedAt: Date.now()
+				} as unknown as HabitCompletionRecord;
 			} catch (e) {
 				console.error('[dataLayer.completeHabit] PocketBase create failed:', e);
 				return record;
@@ -302,7 +377,13 @@ export const dataLayer = {
 
 	async deleteCompletion(id: string): Promise<void> {
 		await db.habitCompletions.delete(id);
-		const qid = await syncQueue.enqueue({ op: 'delete', table: 'habit_completions', recordId: id, payload: { id }, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'delete',
+			table: 'habit_completions',
+			recordId: id,
+			payload: { id },
+			timestamp: Date.now()
+		});
 		try {
 			await pb.collection('habit_completions').delete(id);
 			await syncQueue.markSynced(qid);
@@ -319,13 +400,22 @@ export const dataLayer = {
 		});
 		for (const completion of toDelete) {
 			await db.habitCompletions.delete(completion.id);
-			const qid = await syncQueue.enqueue({ op: 'delete', table: 'habit_completions', recordId: completion.id, payload: { id: completion.id }, timestamp: Date.now() });
+			const qid = await syncQueue.enqueue({
+				op: 'delete',
+				table: 'habit_completions',
+				recordId: completion.id,
+				payload: { id: completion.id },
+				timestamp: Date.now()
+			});
 			try {
 				await pb.collection('habit_completions').delete(completion.id);
 				await syncQueue.markSynced(qid);
 			} catch (e: any) {
 				if (e?.status === 404) await syncQueue.markSynced(qid);
-				console.warn('[dataLayer.deleteDailyCompletions] PB delete failed (record may not exist on server):', e);
+				console.warn(
+					'[dataLayer.deleteDailyCompletions] PB delete failed (record may not exist on server):',
+					e
+				);
 			}
 		}
 	},
@@ -335,7 +425,13 @@ export const dataLayer = {
 		const now = Date.now();
 		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as TaskRecord;
 		await db.tasks.add(record);
-		const qid = await syncQueue.enqueue({ op: 'create', table: 'tasks', recordId: localId, payload: record as unknown as Record<string, unknown>, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'create',
+			table: 'tasks',
+			recordId: localId,
+			payload: record as unknown as Record<string, unknown>,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('tasks').create(data as any);
 			const serverId = pbRecord.id;
@@ -352,7 +448,13 @@ export const dataLayer = {
 	async updateTask(id: string, data: Record<string, unknown>): Promise<TaskRecord> {
 		const now = Date.now();
 		await db.tasks.update(id, { ...data, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({ op: 'update', table: 'tasks', recordId: id, payload: data, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'update',
+			table: 'tasks',
+			recordId: id,
+			payload: data,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('tasks').update(id, data);
 			await db.tasks.update(id, { _synced: true });
@@ -366,7 +468,13 @@ export const dataLayer = {
 
 	async deleteTask(id: string): Promise<void> {
 		await db.tasks.delete(id);
-		const qid = await syncQueue.enqueue({ op: 'delete', table: 'tasks', recordId: id, payload: { id }, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'delete',
+			table: 'tasks',
+			recordId: id,
+			payload: { id },
+			timestamp: Date.now()
+		});
 		try {
 			await pb.collection('tasks').delete(id);
 			await syncQueue.markSynced(qid);
@@ -380,7 +488,13 @@ export const dataLayer = {
 		const now = Date.now();
 		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as ProjectRecord;
 		await db.projects.add(record);
-		const qid = await syncQueue.enqueue({ op: 'create', table: 'projects', recordId: localId, payload: record as unknown as Record<string, unknown>, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'create',
+			table: 'projects',
+			recordId: localId,
+			payload: record as unknown as Record<string, unknown>,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('projects').create(data as any);
 			const serverId = pbRecord.id;
@@ -397,7 +511,13 @@ export const dataLayer = {
 	async updateProject(id: string, data: Record<string, unknown>): Promise<ProjectRecord> {
 		const now = Date.now();
 		await db.projects.update(id, { ...data, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({ op: 'update', table: 'projects', recordId: id, payload: data, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'update',
+			table: 'projects',
+			recordId: id,
+			payload: data,
+			timestamp: Date.now()
+		});
 		try {
 			const pbRecord = await pb.collection('projects').update(id, data);
 			await db.projects.update(id, { _synced: true });
@@ -411,7 +531,13 @@ export const dataLayer = {
 
 	async deleteProject(id: string): Promise<void> {
 		await db.projects.delete(id);
-		const qid = await syncQueue.enqueue({ op: 'delete', table: 'projects', recordId: id, payload: { id }, timestamp: Date.now() });
+		const qid = await syncQueue.enqueue({
+			op: 'delete',
+			table: 'projects',
+			recordId: id,
+			payload: { id },
+			timestamp: Date.now()
+		});
 		try {
 			await pb.collection('projects').delete(id);
 			await syncQueue.markSynced(qid);

@@ -10,17 +10,21 @@ This guide explains how to migrate your existing CSV data to PocketBase.
 ## Files Required
 
 ### users.csv
+
 Should contain columns: `id`, `username`, `email`, `password_hash`, `created_at`, `updated_at`
 
-### projects.csv  
+### projects.csv
+
 Should contain columns: `id`, `name`, `description`, `status`, `start_date`, `end_date`, `user_id`, `created_at`, `updated_at`, `color`
 
 ### tasks.csv
+
 Should contain columns: `id`, `title`, `description`, `status`, `priority`, `project_id`, `labels`, `due_date`, `user_id`, `created_at`, `updated_at`, `size`
 
 ## Running the Migration
 
 1. **Install dependencies** (if not already done):
+
    ```bash
    npm install
    ```
@@ -43,8 +47,9 @@ Should contain columns: `id`, `title`, `description`, `status`, `priority`, `pro
 ## Expected Output
 
 The script will show:
+
 - ✅ Successfully migrated projects and tasks
-- ⚠️ Skipped items (duplicates, users not found, or missing project references)  
+- ⚠️ Skipped items (duplicates, users not found, or missing project references)
 - ❌ Failed items (with error details)
 - 📊 Detailed migration summaries for both projects and tasks
 
@@ -60,23 +65,28 @@ The script will show:
 ## Troubleshooting
 
 ### "User not found in PocketBase"
+
 - This means the user from your CSV doesn't exist in your PocketBase instance
 - Make sure users are created in PocketBase first, or add them manually
 
 ### "Project/Task already exists"
+
 - This is normal - the script prevents duplicates
 - If you need to update an existing item, delete it in PocketBase admin first
 
 ### "Project not found for task"
+
 - This means the task references a project_id that couldn't be found or wasn't migrated
 - The task will be created without a project association
 - You can manually assign it to a project in PocketBase admin later
 
 ### "Failed to authenticate"
+
 - Check that your admin token in the script is valid
 - Tokens expire, you may need to generate a new one
 
 ### Module Import Errors
+
 - Make sure all dependencies are installed with `npm install`
 - Ensure TypeScript and tsx are properly configured
 

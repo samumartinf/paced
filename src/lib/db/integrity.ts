@@ -38,9 +38,7 @@ function getDexieTable(table: TableName) {
 	}
 }
 
-function normalizeRecord(
-	record: Record<string, unknown>
-): Record<string, unknown> {
+function normalizeRecord(record: Record<string, unknown>): Record<string, unknown> {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(record)) {
 		if (!META_FIELDS.has(key)) {
@@ -62,7 +60,10 @@ export async function integrityCheck(): Promise<{
 		const dexieTable = getDexieTable(table);
 		const [localRecords, remoteRecords] = await Promise.all([
 			dexieTable.toArray(),
-			pb.collection(table).getFullList().catch(() => [] as Record<string, unknown>[])
+			pb
+				.collection(table)
+				.getFullList()
+				.catch(() => [] as Record<string, unknown>[])
 		]);
 
 		const localMap = new Map(
@@ -113,13 +114,11 @@ export async function integrityCheck(): Promise<{
 	}
 
 	try {
-		await pb
-			.collection('sync_integrity_logs')
-			.create({
-				diffs,
-				checkedAt,
-				userId: (pb.authStore.record as Record<string, unknown> | null)?.id
-			});
+		await pb.collection('sync_integrity_logs').create({
+			diffs,
+			checkedAt,
+			userId: (pb.authStore.record as Record<string, unknown> | null)?.id
+		});
 	} catch {
 		console.log(
 			'Integrity check: sync_integrity_logs collection not available, results logged to console'

@@ -51,14 +51,17 @@ vi.mock('$app/stores', () => ({
 
 // Mock paraglide messages
 vi.mock('$lib/paraglide/messages', () => {
-	const messages = new Proxy({}, {
-		get: (target, prop) => {
-			if (typeof prop === 'string') {
-				return () => `Message: ${prop}`;
+	const messages = new Proxy(
+		{},
+		{
+			get: (target, prop) => {
+				if (typeof prop === 'string') {
+					return () => `Message: ${prop}`;
+				}
+				return () => 'Mock message';
 			}
-			return () => 'Mock message';
 		}
-	});
+	);
 	return messages;
 });
 
@@ -66,10 +69,10 @@ vi.mock('$lib/paraglide/messages', () => {
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
 	observe: vi.fn(),
 	unobserve: vi.fn(),
-	disconnect: vi.fn(),
+	disconnect: vi.fn()
 }));
 
-global.matchMedia = vi.fn().mockImplementation(query => ({
+global.matchMedia = vi.fn().mockImplementation((query) => ({
 	matches: false,
 	media: query,
 	onchange: null,
@@ -77,12 +80,12 @@ global.matchMedia = vi.fn().mockImplementation(query => ({
 	removeListener: vi.fn(),
 	addEventListener: vi.fn(),
 	removeEventListener: vi.fn(),
-	dispatchEvent: vi.fn(),
+	dispatchEvent: vi.fn()
 }));
 
 // Mock IntersectionObserver
 global.IntersectionObserver = vi.fn().mockImplementation(() => ({
 	observe: vi.fn(),
 	unobserve: vi.fn(),
-	disconnect: vi.fn(),
+	disconnect: vi.fn()
 }));

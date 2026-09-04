@@ -1,246 +1,270 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paced - Offline</title>
-    <style>
-        :root {
-            --radius: 0.625rem;
-            --background: 9 9 11;
-            --foreground: 250 250 250;
-            --card: 24 24 27;
-            --card-foreground: 250 250 250;
-            --popover: 24 24 27;
-            --popover-foreground: 250 250 250;
-            --primary: 250 250 250;
-            --primary-foreground: 9 9 11;
-            --secondary: 39 39 42;
-            --secondary-foreground: 250 250 250;
-            --muted: 39 39 42;
-            --muted-foreground: 161 161 170;
-            --accent: 64 64 68;
-            --accent-foreground: 250 250 250;
-            --destructive: 220 38 38;
-            --destructive-foreground: 250 250 250;
-            --border: 39 39 42;
-            --input: 39 39 42;
-            --ring: 147 197 253;
-            --sidebar: 24 24 27;
-            --sidebar-foreground: 250 250 250;
-            --sidebar-primary: 34 197 94;
-            --sidebar-primary-foreground: 250 250 250;
-            --sidebar-accent: 39 39 42;
-            --sidebar-accent-foreground: 250 250 250;
-            --sidebar-border: 39 39 42;
-            --sidebar-ring: 147 197 253;
-        }
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Paced - Offline</title>
+		<style>
+			:root {
+				--radius: 0.625rem;
+				--background: 9 9 11;
+				--foreground: 250 250 250;
+				--card: 24 24 27;
+				--card-foreground: 250 250 250;
+				--popover: 24 24 27;
+				--popover-foreground: 250 250 250;
+				--primary: 250 250 250;
+				--primary-foreground: 9 9 11;
+				--secondary: 39 39 42;
+				--secondary-foreground: 250 250 250;
+				--muted: 39 39 42;
+				--muted-foreground: 161 161 170;
+				--accent: 64 64 68;
+				--accent-foreground: 250 250 250;
+				--destructive: 220 38 38;
+				--destructive-foreground: 250 250 250;
+				--border: 39 39 42;
+				--input: 39 39 42;
+				--ring: 147 197 253;
+				--sidebar: 24 24 27;
+				--sidebar-foreground: 250 250 250;
+				--sidebar-primary: 34 197 94;
+				--sidebar-primary-foreground: 250 250 250;
+				--sidebar-accent: 39 39 42;
+				--sidebar-accent-foreground: 250 250 250;
+				--sidebar-border: 39 39 42;
+				--sidebar-ring: 147 197 253;
+			}
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: rgb(var(--background));
-            color: rgb(var(--foreground));
-            height: 100vh;
-            overflow: hidden;
-            position: fixed;
-            width: 100%;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-            -webkit-touch-callout: none;
-            -webkit-tap-highlight-color: transparent;
-        }
+			body {
+				font-family:
+					-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+				background-color: rgb(var(--background));
+				color: rgb(var(--foreground));
+				height: 100vh;
+				overflow: hidden;
+				position: fixed;
+				width: 100%;
+				-webkit-user-select: none;
+				-moz-user-select: none;
+				-ms-user-select: none;
+				user-select: none;
+				-webkit-touch-callout: none;
+				-webkit-tap-highlight-color: transparent;
+			}
 
-        .container {
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
+			.container {
+				height: 100vh;
+				display: flex;
+				flex-direction: column;
+			}
 
-        .navbar {
-            border-bottom: 1px solid rgb(var(--border));
-            padding: 0 1rem;
-        }
+			.navbar {
+				border-bottom: 1px solid rgb(var(--border));
+				padding: 0 1rem;
+			}
 
-        .navbar-content {
-            max-width: 72rem;
-            margin: 0 auto;
-            display: flex;
-            height: 3.5rem;
-            align-items: center;
-            padding: 0 1rem;
-        }
+			.navbar-content {
+				max-width: 72rem;
+				margin: 0 auto;
+				display: flex;
+				height: 3.5rem;
+				align-items: center;
+				padding: 0 1rem;
+			}
 
-        .logo-container {
-            display: flex;
-            align-items: center;
-            margin-right: 0.75rem;
-        }
+			.logo-container {
+				display: flex;
+				align-items: center;
+				margin-right: 0.75rem;
+			}
 
-        .logo {
-            width: 1.75rem;
-            height: 1.75rem;
-            border-radius: 0.5rem;
-        }
+			.logo {
+				width: 1.75rem;
+				height: 1.75rem;
+				border-radius: 0.5rem;
+			}
 
-        .brand-text {
-            margin-left: 0.5rem;
-            font-size: 1.125rem;
-            font-weight: 600;
-            background: linear-gradient(to right, rgb(147, 51, 234), rgb(168, 85, 247), rgb(59, 130, 246));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
+			.brand-text {
+				margin-left: 0.5rem;
+				font-size: 1.125rem;
+				font-weight: 600;
+				background: linear-gradient(
+					to right,
+					rgb(147, 51, 234),
+					rgb(168, 85, 247),
+					rgb(59, 130, 246)
+				);
+				-webkit-background-clip: text;
+				background-clip: text;
+				color: transparent;
+			}
 
-        .main-content {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem;
-            min-height: 0;
-            overflow: hidden;
-        }
+			.main-content {
+				flex: 1;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 2rem;
+				min-height: 0;
+				overflow: hidden;
+			}
 
-        .offline-card {
-            background-color: rgb(var(--card));
-            border: 1px solid rgb(var(--border));
-            border-radius: var(--radius);
-            padding: 2rem;
-            max-width: 24rem;
-            width: 100%;
-            text-align: center;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
+			.offline-card {
+				background-color: rgb(var(--card));
+				border: 1px solid rgb(var(--border));
+				border-radius: var(--radius);
+				padding: 2rem;
+				max-width: 24rem;
+				width: 100%;
+				text-align: center;
+				box-shadow:
+					0 4px 6px -1px rgba(0, 0, 0, 0.1),
+					0 2px 4px -1px rgba(0, 0, 0, 0.06);
+			}
 
-        .offline-icon {
-            width: 4rem;
-            height: 4rem;
-            margin: 0 auto 1.5rem;
-            background: linear-gradient(135deg, rgb(239, 68, 68), rgb(220, 38, 38));
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-        }
+			.offline-icon {
+				width: 4rem;
+				height: 4rem;
+				margin: 0 auto 1.5rem;
+				background: linear-gradient(135deg, rgb(239, 68, 68), rgb(220, 38, 38));
+				border-radius: 50%;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				color: white;
+			}
 
-        .offline-icon svg {
-            width: 2rem;
-            height: 2rem;
-        }
+			.offline-icon svg {
+				width: 2rem;
+				height: 2rem;
+			}
 
-        .offline-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-            color: rgb(var(--card-foreground));
-        }
+			.offline-title {
+				font-size: 1.5rem;
+				font-weight: 600;
+				margin-bottom: 0.5rem;
+				color: rgb(var(--card-foreground));
+			}
 
-        .offline-description {
-            color: rgb(var(--muted-foreground));
-            margin-bottom: 1.5rem;
-            line-height: 1.5;
-        }
+			.offline-description {
+				color: rgb(var(--muted-foreground));
+				margin-bottom: 1.5rem;
+				line-height: 1.5;
+			}
 
-        .retry-button {
-            background-color: rgb(var(--primary));
-            color: rgb(var(--primary-foreground));
-            border: none;
-            border-radius: var(--radius);
-            padding: 0.5rem 1rem;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+			.retry-button {
+				background-color: rgb(var(--primary));
+				color: rgb(var(--primary-foreground));
+				border: none;
+				border-radius: var(--radius);
+				padding: 0.5rem 1rem;
+				font-size: 0.875rem;
+				font-weight: 500;
+				cursor: pointer;
+				transition: all 0.2s ease;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+			}
 
-        .retry-button:hover {
-            background-color: rgb(var(--accent));
-        }
+			.retry-button:hover {
+				background-color: rgb(var(--accent));
+			}
 
-        .retry-button:active {
-            transform: scale(0.98);
-        }
+			.retry-button:active {
+				transform: scale(0.98);
+			}
 
-        .status-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.25rem 0.75rem;
-            background-color: rgb(var(--destructive));
-            color: rgb(var(--destructive-foreground));
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            margin-bottom: 1rem;
-        }
+			.status-indicator {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				padding: 0.25rem 0.75rem;
+				background-color: rgb(var(--destructive));
+				color: rgb(var(--destructive-foreground));
+				border-radius: 9999px;
+				font-size: 0.75rem;
+				font-weight: 500;
+				margin-bottom: 1rem;
+			}
 
-        @media (max-width: 640px) {
-            .navbar-content {
-                height: 3.5rem;
-                padding: 0 0.75rem;
-            }
-            
-            .offline-card {
-                padding: 1.5rem;
-                margin: 0 1rem;
-            }
-            
-            .offline-title {
-                font-size: 1.25rem;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <nav class="navbar">
-            <div class="navbar-content">
-                <div class="logo-container">
-                    <span class="brand-text">Paced</span>
-                </div>
-            </div>
-        </nav>
-        
-        <main class="main-content">
-            <div class="offline-card">
-                <div class="offline-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18.364 18.364A9 9 0 1 1 5.636 5.636a9 9 0 0 1 12.728 12.728z"></path>
-                        <path d="M12 8v4"></path>
-                        <path d="M12 16h.01"></path>
-                    </svg>
-                </div>
-                
-                <h1 class="offline-title">You're offline</h1>
-                <p class="offline-description">
-                    It looks like you've lost your internet connection. 
-                    Some features may not be available until you're back online.
-                </p>
-                
-                <button class="retry-button" onclick="window.location.reload()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-                        <path d="M21 3v5h-5"></path>
-                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
-                        <path d="M3 21v-5h5"></path>
-                    </svg>
-                    Try Again
-                </button>
-            </div>
-        </main>
-    </div>
-</body>
-</html> 
+			@media (max-width: 640px) {
+				.navbar-content {
+					height: 3.5rem;
+					padding: 0 0.75rem;
+				}
+
+				.offline-card {
+					padding: 1.5rem;
+					margin: 0 1rem;
+				}
+
+				.offline-title {
+					font-size: 1.25rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<nav class="navbar">
+				<div class="navbar-content">
+					<div class="logo-container">
+						<span class="brand-text">Paced</span>
+					</div>
+				</div>
+			</nav>
+
+			<main class="main-content">
+				<div class="offline-card">
+					<div class="offline-icon">
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M18.364 18.364A9 9 0 1 1 5.636 5.636a9 9 0 0 1 12.728 12.728z"></path>
+							<path d="M12 8v4"></path>
+							<path d="M12 16h.01"></path>
+						</svg>
+					</div>
+
+					<h1 class="offline-title">You're offline</h1>
+					<p class="offline-description">
+						It looks like you've lost your internet connection. Some features may not be available
+						until you're back online.
+					</p>
+
+					<button class="retry-button" onclick="window.location.reload()">
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+							<path d="M21 3v5h-5"></path>
+							<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+							<path d="M3 21v-5h5"></path>
+						</svg>
+						Try Again
+					</button>
+				</div>
+			</main>
+		</div>
+	</body>
+</html>

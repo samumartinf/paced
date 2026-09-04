@@ -10,7 +10,8 @@ const meta: Meta<TaskFilters> = {
 		layout: 'centered',
 		docs: {
 			description: {
-				component: 'Filter component for tasks that allows filtering by project, priority, and size with clear all functionality.'
+				component:
+					'Filter component for tasks that allows filtering by project, priority, and size with clear all functionality.'
 			}
 		}
 	},
@@ -32,7 +33,7 @@ const mockProjects: Project[] = [
 		updatedAt: '2024-12-25 10:00:00.000Z'
 	},
 	{
-		id: '2', 
+		id: '2',
 		name: 'Mobile App',
 		description: 'React Native app',
 		color: 'green',

@@ -13,4 +13,4 @@
 	<title>Offline Debug - Paced</title>
 </svelte:head>
 
-<OfflineDebug /> 
+<OfflineDebug />

@@ -25,7 +25,7 @@
 
 	// Detect dark mode from document class if theme prop is not provided
 	let isDarkMode = $state(false);
-	
+
 	// Function to check dark mode
 	function checkDarkMode() {
 		if (theme) {
@@ -52,12 +52,12 @@
 			const observer = new MutationObserver(() => {
 				isDarkMode = checkDarkMode();
 			});
-			
+
 			observer.observe(document.documentElement, {
 				attributes: true,
 				attributeFilter: ['class']
 			});
-			
+
 			return () => observer.disconnect();
 		}
 	});
@@ -94,7 +94,7 @@
 			<div
 				class="absolute -bottom-4 left-1/2 -translate-x-1/2 translate-y-1/2 transform text-lg text-gray-500 dark:text-gray-400"
 			>
-                {message}
+				{message}
 			</div>
 		</div>
 	{:else}

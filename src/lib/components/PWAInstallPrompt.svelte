@@ -1,18 +1,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '$lib/components/ui/card';
+	import {
+		Card,
+		CardContent,
+		CardDescription,
+		CardHeader,
+		CardTitle
+	} from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
-	import { 
-		Download, 
-		X, 
-		Smartphone, 
-		Monitor, 
-		Tablet,
-		Info
-	} from '@lucide/svelte';
+	import { Download, X, Smartphone, Monitor, Tablet, Info } from '@lucide/svelte';
 
-	const { variant = 'banner', showOnDelay = 5000, dismissible = true } = $props<{
+	const {
+		variant = 'banner',
+		showOnDelay = 5000,
+		dismissible = true
+	} = $props<{
 		variant?: 'banner' | 'modal' | 'toast';
 		showOnDelay?: number;
 		dismissible?: boolean;
@@ -27,7 +30,7 @@
 	onMount(() => {
 		// Detect user agent for platform-specific messaging
 		userAgent = navigator.userAgent;
-		
+
 		// Check if PWA is already installed
 		if (window.matchMedia('(display-mode: standalone)').matches) {
 			isInstalled = true;
@@ -39,7 +42,7 @@
 			e.preventDefault();
 			deferredPrompt = e;
 			isInstallable = true;
-			
+
 			// Show prompt after delay
 			setTimeout(() => {
 				if (isInstallable && !isInstalled) {
@@ -121,26 +124,26 @@
 
 {#if showPrompt && isInstallable && !isInstalled}
 	{#if variant === 'banner'}
-		<div class="fixed bottom-0 left-0 right-0 z-50 bg-background border-t shadow-lg">
+		<div class="fixed bottom-0 left-0 right-0 z-50 border-t bg-background shadow-lg">
 			<div class="container mx-auto px-4 py-4">
 				<div class="flex items-center justify-between gap-4">
 					<div class="flex items-center gap-3">
-						<div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-							<PlatformIcon class="w-5 h-5 text-primary" />
+						<div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+							<PlatformIcon class="h-5 w-5 text-primary" />
 						</div>
 						<div>
-							<p class="font-medium text-sm">{getInstallMessage()}</p>
+							<p class="text-sm font-medium">{getInstallMessage()}</p>
 							<p class="text-xs text-muted-foreground">Get faster access and offline support</p>
 						</div>
 					</div>
 					<div class="flex items-center gap-2">
 						<Button size="sm" variant="outline" onclick={installPWA}>
-							<Download class="w-4 h-4 mr-1" />
+							<Download class="mr-1 h-4 w-4" />
 							Install
 						</Button>
 						{#if dismissible}
 							<Button size="sm" variant="ghost" onclick={dismissPrompt}>
-								<X class="w-4 h-4" />
+								<X class="h-4 w-4" />
 							</Button>
 						{/if}
 					</div>
@@ -148,11 +151,13 @@
 			</div>
 		</div>
 	{:else if variant === 'modal'}
-		<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
+		<div
+			class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+		>
 			<Card class="w-full max-w-md">
 				<CardHeader>
 					<CardTitle class="flex items-center gap-2">
-						<PlatformIcon class="w-5 h-5" />
+						<PlatformIcon class="h-5 w-5" />
 						Install Paced
 					</CardTitle>
 					<CardDescription>
@@ -167,7 +172,7 @@
 							</Badge>
 							<span class="text-sm text-muted-foreground">Detected platform</span>
 						</div>
-						<ul class="text-sm text-muted-foreground space-y-1">
+						<ul class="space-y-1 text-sm text-muted-foreground">
 							<li>• Faster access from your home screen</li>
 							<li>• Works offline</li>
 							<li>• Native app experience</li>
@@ -176,13 +181,11 @@
 					</div>
 					<div class="flex gap-2">
 						<Button onclick={installPWA} class="flex-1">
-							<Download class="w-4 h-4 mr-2" />
+							<Download class="mr-2 h-4 w-4" />
 							Install Now
 						</Button>
 						{#if dismissible}
-							<Button variant="outline" onclick={dismissPrompt}>
-								Maybe Later
-							</Button>
+							<Button variant="outline" onclick={dismissPrompt}>Maybe Later</Button>
 						{/if}
 					</div>
 				</CardContent>
@@ -193,19 +196,21 @@
 			<Card class="w-80 shadow-lg">
 				<CardContent class="pt-4">
 					<div class="flex items-start gap-3">
-						<div class="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-							<PlatformIcon class="w-4 h-4 text-primary" />
+						<div
+							class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/10"
+						>
+							<PlatformIcon class="h-4 w-4 text-primary" />
 						</div>
-						<div class="flex-1 min-w-0">
-							<p class="font-medium text-sm">{getInstallMessage()}</p>
-							<div class="flex items-center gap-2 mt-2">
+						<div class="min-w-0 flex-1">
+							<p class="text-sm font-medium">{getInstallMessage()}</p>
+							<div class="mt-2 flex items-center gap-2">
 								<Button size="sm" onclick={installPWA}>
-									<Download class="w-3 h-3 mr-1" />
+									<Download class="mr-1 h-3 w-3" />
 									Install
 								</Button>
 								{#if dismissible}
 									<Button size="sm" variant="ghost" onclick={dismissPrompt}>
-										<X class="w-3 h-3" />
+										<X class="h-3 w-3" />
 									</Button>
 								{/if}
 							</div>
@@ -215,4 +220,4 @@
 			</Card>
 		</div>
 	{/if}
-{/if} 
+{/if}

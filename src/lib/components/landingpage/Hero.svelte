@@ -13,16 +13,29 @@
 	});
 </script>
 
-<section class="relative min-h-screen overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50">
+<section
+	class="relative min-h-screen overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"
+>
 	<!-- Decorative background elements -->
-	<div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.15),transparent_50%)]"></div>
-	<div class="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.15),transparent_50%)]"></div>
+	<div
+		class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.15),transparent_50%)]"
+	></div>
+	<div
+		class="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.15),transparent_50%)]"
+	></div>
 	<!-- Subtle grid pattern for depth -->
-	<div class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:4rem_4rem] dark:bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)]"></div>
+	<div
+		class="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:4rem_4rem] dark:bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)]"
+	></div>
 
-	<div class="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 items-center gap-8 px-6 py-12 lg:grid-cols-2 lg:gap-12">
+	<div
+		class="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 items-center gap-8 px-6 py-12 lg:grid-cols-2 lg:gap-12"
+	>
 		<!-- Left side - Content -->
-		<div class="flex flex-col pt-5 justify-center space-y-8 text-center lg:text-left" style="padding-bottom: env(safe-area-inset-bottom); padding-top: env(safe-area-inset-top)">
+		<div
+			class="flex flex-col justify-center space-y-8 pt-5 text-center lg:text-left"
+			style="padding-bottom: env(safe-area-inset-bottom); padding-top: env(safe-area-inset-top)"
+		>
 			<!-- Logo and Title -->
 			{#if mounted}
 				<div in:fly={{ y: 50, duration: 800, delay: 100 }}>
@@ -47,7 +60,9 @@
 			<!-- Description -->
 			{#if mounted}
 				<div in:fly={{ y: 50, duration: 800, delay: 300 }}>
-					<p class="mx-auto max-w-xl text-lg leading-relaxed text-gray-600 dark:text-gray-300 lg:mx-0">
+					<p
+						class="mx-auto max-w-xl text-lg leading-relaxed text-gray-600 dark:text-gray-300 lg:mx-0"
+					>
 						{m.landing_hero_description()}
 					</p>
 				</div>

@@ -100,7 +100,11 @@
 	function addEmail() {
 		const email = emailInputValue.trim().toLowerCase();
 		if (!email) return;
-		if (!email.includes('@') || email.split('@').length !== 2 || !email.split('@')[1].includes('.')) {
+		if (
+			!email.includes('@') ||
+			email.split('@').length !== 2 ||
+			!email.split('@')[1].includes('.')
+		) {
 			emailError = m.project_modal_share_invalid_email();
 			return;
 		}
@@ -145,7 +149,7 @@
 					userId: getUser()?.id || '',
 					sharedWith: sharedEmails,
 					createdAt: asIso(new Date().toISOString()),
-					updatedAt: asIso(new Date().toISOString()),
+					updatedAt: asIso(new Date().toISOString())
 				});
 			}
 
@@ -211,8 +215,8 @@
 		></div>
 
 		<!-- Modal -->
-		<div 
-			class="relative w-full max-w-md rounded-xl bg-card border border-border shadow-2xl"
+		<div
+			class="relative w-full max-w-md rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center bottom;"
@@ -226,7 +230,7 @@
 							bind:this={nameTextareaRef}
 							bind:value={name}
 							placeholder={m.project_modal_name_placeholder()}
-							class="w-full min-h-[28px] max-h-[120px] resize-none border-0 bg-transparent text-lg font-medium text-card-foreground outline-none placeholder:text-muted-foreground leading-tight"
+							class="max-h-[120px] min-h-[28px] w-full resize-none border-0 bg-transparent text-lg font-medium leading-tight text-card-foreground outline-none placeholder:text-muted-foreground"
 							rows="1"
 							required
 							oninput={(e) => {
@@ -237,7 +241,7 @@
 							}}
 						></textarea>
 					</div>
-					<div class="flex items-center gap-2 ml-4">
+					<div class="ml-4 flex items-center gap-2">
 						{#if isEditing}
 							<!-- Delete Button with Confirmation -->
 							<div class="relative">
@@ -253,12 +257,14 @@
 
 								{#if showDeleteConfirm}
 									<div
-										class="absolute top-full z-[70] right-0 mb-2 min-w-[200px] rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-3"
+										class="absolute right-0 top-full z-[70] mb-2 min-w-[200px] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg"
 										in:scale={{ duration: 200, start: 0.95 }}
 										out:scale={{ duration: 120, start: 0.95 }}
 									>
-										<p class="text-sm text-foreground mb-3">{m.project_modal_delete_confirm()}</p>
-										<p class="text-xs text-muted-foreground mb-3">{m.project_modal_delete_warning()}</p>
+										<p class="mb-3 text-sm text-foreground">{m.project_modal_delete_confirm()}</p>
+										<p class="mb-3 text-xs text-muted-foreground">
+											{m.project_modal_delete_warning()}
+										</p>
 										<div class="flex gap-2">
 											<Button
 												type="button"
@@ -287,7 +293,7 @@
 							type="button"
 							aria-label="Close modal"
 							onclick={closeModal}
-							class="rounded-full p-1 text-muted-foreground hover:text-foreground transition-colors"
+							class="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
 						>
 							<X class="h-5 w-5" />
 						</button>
@@ -297,7 +303,7 @@
 				<!-- Description -->
 				<div class="px-6">
 					<TaskDescription
-						description={description}
+						{description}
 						placeholder={m.project_modal_description_placeholder()}
 						onUpdate={(newDescription) => {
 							description = newDescription;
@@ -308,23 +314,25 @@
 				<!-- Color Selector -->
 				<div class="px-6 pb-3">
 					<div class="space-y-2">
-						<span class="text-sm font-medium text-muted-foreground">{m.project_modal_color_label()}</span>
-						<ColorSelector 
-							bind:selectedColor={color}
-						/>
+						<span class="text-sm font-medium text-muted-foreground"
+							>{m.project_modal_color_label()}</span
+						>
+						<ColorSelector bind:selectedColor={color} />
 					</div>
 				</div>
 
 				<!-- Share Section -->
 				<div class="px-6 pb-3">
 					<div class="space-y-2">
-						<span class="text-sm font-medium text-muted-foreground">{m.project_modal_share_label()}</span>
+						<span class="text-sm font-medium text-muted-foreground"
+							>{m.project_modal_share_label()}</span
+						>
 						<div class="flex gap-2">
 							<input
 								type="email"
 								bind:value={emailInputValue}
 								placeholder={m.project_modal_share_email_placeholder()}
-								class="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+								class="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
 								onkeydown={(e) => {
 									if (e.key === 'Enter') {
 										e.preventDefault();
@@ -335,7 +343,7 @@
 							<button
 								type="button"
 								onclick={addEmail}
-								class="rounded-md bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground hover:bg-secondary/80 transition-colors"
+								class="rounded-md bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
 							>
 								{m.project_modal_share_add()}
 							</button>
@@ -346,13 +354,15 @@
 						{#if sharedEmails.length > 0}
 							<div class="flex flex-wrap gap-1.5 pt-1">
 								{#each sharedEmails as email}
-									<div class="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground">
+									<div
+										class="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground"
+									>
 										<span>{email}</span>
 										<button
 											type="button"
 											onclick={() => removeEmail(email)}
 											aria-label={m.project_modal_share_remove_email()}
-											class="ml-0.5 rounded-full text-muted-foreground hover:text-foreground transition-colors"
+											class="ml-0.5 rounded-full text-muted-foreground transition-colors hover:text-foreground"
 										>
 											<X class="h-3 w-3" />
 										</button>
@@ -364,7 +374,7 @@
 				</div>
 
 				<!-- Action Button -->
-				<div class="flex justify-end px-6 py-4 border-t border-border">
+				<div class="flex justify-end border-t border-border px-6 py-4">
 					<button
 						type="submit"
 						class="rounded-full bg-primary px-6 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"

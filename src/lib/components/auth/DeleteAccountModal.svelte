@@ -12,7 +12,7 @@
 	let confirmationText = $state('');
 	let isDeleting = $state(false);
 	let confirmationInputRef = $state<HTMLInputElement | undefined>(undefined);
-	
+
 	const user = $derived(getUser());
 	const isLoading = $derived(getIsLoading());
 	const CONFIRMATION_TEXT = 'DELETE MY ACCOUNT';
@@ -60,10 +60,10 @@
 		if (!isConfirmed || isDeleting) return;
 
 		isDeleting = true;
-		
+
 		try {
 			const result = await authActions.deleteAccount();
-			
+
 			if (result.success) {
 				closeModal();
 				await goto('/', { replaceState: true });
@@ -80,7 +80,7 @@
 </script>
 
 {#if open}
-	<div 
+	<div
 		class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[10vh] sm:items-center sm:pt-4"
 		in:fade={{ duration: 200, easing: quintOut }}
 		out:fade={{ duration: 150, easing: quintOut }}
@@ -103,8 +103,8 @@
 		></div>
 
 		<!-- Modal -->
-		<div 
-			class="relative w-full max-w-md rounded-xl bg-card border border-border shadow-2xl"
+		<div
+			class="relative w-full max-w-md rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center bottom;"
@@ -121,19 +121,20 @@
 						type="button"
 						aria-label="Close modal"
 						onclick={closeModal}
-						class="rounded-full p-1 text-muted-foreground hover:text-foreground transition-colors"
+						class="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
 					>
 						<X class="h-5 w-5" />
 					</button>
 				</div>
 
 				<!-- Content -->
-				<div class="px-6 space-y-4">
+				<div class="space-y-4 px-6">
 					<p class="text-card-foreground">
-						This action cannot be undone. This will permanently delete your account and all of your data including:
+						This action cannot be undone. This will permanently delete your account and all of your
+						data including:
 					</p>
 
-					<div class="rounded-lg bg-destructive/10 p-4 border border-destructive/20">
+					<div class="rounded-lg border border-destructive/20 bg-destructive/10 p-4">
 						<ul class="space-y-1 text-sm text-foreground">
 							<li>• All your habits and completion history</li>
 							<li>• All your tasks and projects</li>
@@ -144,7 +145,8 @@
 
 					{#if user?.email}
 						<div class="text-sm text-muted-foreground">
-							<strong>Account:</strong> {user.email}
+							<strong>Account:</strong>
+							{user.email}
 						</div>
 					{/if}
 
@@ -157,30 +159,32 @@
 							id="confirmation"
 							bind:value={confirmationText}
 							placeholder="Type to confirm deletion"
-							class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+							class="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring"
 							disabled={isDeleting || isLoading}
 						/>
 					</div>
 				</div>
 
 				<!-- Footer -->
-				<div class="flex flex-col sm:flex-row gap-2 px-6 py-4 border-t border-border">
+				<div class="flex flex-col gap-2 border-t border-border px-6 py-4 sm:flex-row">
 					<Button
 						type="button"
 						variant="outline"
 						disabled={isDeleting || isLoading}
 						onclick={closeModal}
-						class="order-2 sm:order-1 flex-1 sm:flex-none"
+						class="order-2 flex-1 sm:order-1 sm:flex-none"
 					>
 						Cancel
 					</Button>
 					<button
 						type="submit"
 						disabled={!isConfirmed || isDeleting || isLoading}
-						class="order-1 sm:order-2 flex-1 sm:flex-none rounded-lg bg-destructive px-6 py-2 text-sm font-medium text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+						class="order-1 flex flex-1 items-center justify-center rounded-lg bg-destructive px-6 py-2 text-sm font-medium text-destructive-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:order-2 sm:flex-none"
 					>
 						{#if isDeleting}
-							<div class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"></div>
+							<div
+								class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+							></div>
 							Deleting...
 						{:else}
 							<Trash2 class="mr-2 h-4 w-4" />

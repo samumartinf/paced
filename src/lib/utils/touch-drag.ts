@@ -1,6 +1,4 @@
-import {
-	impactFeedback
-} from '@tauri-apps/plugin-haptics';
+import { impactFeedback } from '@tauri-apps/plugin-haptics';
 
 interface PointerDragOptions {
 	onDragStart?: (clientX: number, clientY: number) => void;

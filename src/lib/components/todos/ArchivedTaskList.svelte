@@ -210,7 +210,7 @@
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 
 		return () => {
-			dragHandlers.forEach(handler => handler.destroy());
+			dragHandlers.forEach((handler) => handler.destroy());
 			dragHandlers.clear();
 			removeDragGhost();
 
@@ -226,9 +226,9 @@
 	});
 </script>
 
-<div class="flex flex-col h-full w-full">
+<div class="flex h-full w-full flex-col">
 	<!-- Content -->
-	<div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden w-full touch-scroll scrollbar-hide">
+	<div class="touch-scroll scrollbar-hide min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
 		{#if tasks.length > 0 || (hasActiveFilters && tasks.length === 0)}
 			{#each timePeriodConfig as period (period.key)}
 				{@const periodTasks = period.tasks()}
@@ -236,13 +236,15 @@
 					<!-- Time Period Section -->
 					<div class="mb-6">
 						<!-- Period Header -->
-						<div class="sticky top-0 backdrop-blur-sm z-10 mb-3">
+						<div class="sticky top-0 z-10 mb-3 backdrop-blur-sm">
 							<div class="flex items-center gap-3 px-4 py-2">
-								<div class="w-2 h-2 rounded-full {period.color.replace('text-', 'bg-')}"></div>
+								<div class="h-2 w-2 rounded-full {period.color.replace('text-', 'bg-')}"></div>
 								<h2 class="text-lg font-semibold {period.color}">
 									{period.title}
 								</h2>
-								<span class="text-xs {period.color} {period.bgColor} px-2 py-1 rounded-full font-medium">
+								<span
+									class="text-xs {period.color} {period.bgColor} rounded-full px-2 py-1 font-medium"
+								>
 									{periodTasks.length}
 								</span>
 							</div>
@@ -256,18 +258,18 @@
 								{#each Array(2) as _, i (i)}
 									<div class="px-2 py-2">
 										<div class="flex items-center gap-4">
-											<Skeleton class="w-5 h-5 rounded-full" />
-											<Skeleton class="w-5 h-5" />
+											<Skeleton class="h-5 w-5 rounded-full" />
+											<Skeleton class="h-5 w-5" />
 											<div class="flex-1 space-y-2">
 												<Skeleton class="h-4 w-3/4" />
 												<Skeleton class="h-3 w-1/2" />
 											</div>
 											<div class="flex gap-2">
-												<Skeleton class="w-4 h-4" />
-												<Skeleton class="w-4 h-4" />
+												<Skeleton class="h-4 w-4" />
+												<Skeleton class="h-4 w-4" />
 											</div>
-											<Skeleton class="w-12 h-4" />
-											<Skeleton class="w-4 h-4" />
+											<Skeleton class="h-4 w-12" />
+											<Skeleton class="h-4 w-4" />
 										</div>
 									</div>
 								{/each}
@@ -280,8 +282,8 @@
 										isDragging={draggedTask?.id === task.id}
 										onTaskClick={() => onTaskClick?.(task)}
 										onTaskStatusChange={onTaskMove}
-										onTaskUpdate={onTaskUpdate}
-										onTaskDelete={onTaskDelete}
+										{onTaskUpdate}
+										{onTaskDelete}
 										onDragSetup={(element) => setupDrag(element, task)}
 										onDragCleanup={() => cleanupDrag(task.id)}
 									/>
@@ -295,12 +297,16 @@
 
 		<!-- Empty State -->
 		{#if !isLoading && tasks.length === 0 && !hasActiveFilters}
-			<div class="flex flex-col items-center justify-center h-full min-h-96 text-center px-4">
-				<div class="w-16 h-16 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center mb-4">
-					<Archive class="w-8 h-8 text-gray-400" />
+			<div class="flex h-full min-h-96 flex-col items-center justify-center px-4 text-center">
+				<div
+					class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-zinc-800"
+				>
+					<Archive class="h-8 w-8 text-gray-400" />
 				</div>
-				<h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No archived tasks</h3>
-				<p class="text-gray-500 dark:text-gray-400 max-w-sm">
+				<h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+					No archived tasks
+				</h3>
+				<p class="max-w-sm text-gray-500 dark:text-gray-400">
 					Tasks that you archive will appear here, organized by when they were last updated.
 				</p>
 			</div>
@@ -308,12 +314,16 @@
 
 		<!-- Filtered Empty State -->
 		{#if !isLoading && tasks.length === 0 && hasActiveFilters}
-			<div class="flex flex-col items-center justify-center h-full min-h-96 text-center px-4">
-				<div class="w-16 h-16 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center mb-4">
-					<Archive class="w-8 h-8 text-gray-400" />
+			<div class="flex h-full min-h-96 flex-col items-center justify-center px-4 text-center">
+				<div
+					class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-zinc-800"
+				>
+					<Archive class="h-8 w-8 text-gray-400" />
 				</div>
-				<h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No matching archived tasks</h3>
-				<p class="text-gray-500 dark:text-gray-400 max-w-sm">
+				<h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
+					No matching archived tasks
+				</h3>
+				<p class="max-w-sm text-gray-500 dark:text-gray-400">
 					Try adjusting your filters to see more archived tasks.
 				</p>
 			</div>

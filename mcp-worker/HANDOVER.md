@@ -73,16 +73,16 @@ mcp-worker/
 
 ## Exposed MCP Tools
 
-| Tool | Description |
-|------|-------------|
-| `list_habits` | List all habits (optionally including archived) |
-| `get_today_progress` | Today's habit completion status vs goals |
-| `complete_habit` | Mark a habit complete (increments existing or creates new completion) |
-| `list_tasks` | List tasks, filterable by status / project / priority |
-| `create_task` | Create a new task |
-| `update_task` | Update status, priority, size, title, or description |
-| `list_projects` | List all projects |
-| `get_project_tasks` | List tasks scoped to a specific project |
+| Tool                 | Description                                                           |
+| -------------------- | --------------------------------------------------------------------- |
+| `list_habits`        | List all habits (optionally including archived)                       |
+| `get_today_progress` | Today's habit completion status vs goals                              |
+| `complete_habit`     | Mark a habit complete (increments existing or creates new completion) |
+| `list_tasks`         | List tasks, filterable by status / project / priority                 |
+| `create_task`        | Create a new task                                                     |
+| `update_task`        | Update status, priority, size, title, or description                  |
+| `list_projects`      | List all projects                                                     |
+| `get_project_tasks`  | List tasks scoped to a specific project                               |
 
 ---
 
@@ -157,6 +157,7 @@ Clean separation. The MCP server lives on its own subdomain.
 3. If DNS is elsewhere: add a CNAME `mcp` → `paced-mcp.<account>.workers.dev`, then add the route in `wrangler.toml`.
 
 Uncomment in `wrangler.toml`:
+
 ```toml
 [[routes]]
 pattern = "mcp.paced.app/*"
@@ -170,6 +171,7 @@ Better for a unified API surface. Requires `paced.app` to be proxied through Clo
 If `paced.app` is currently pointing directly at Vercel, you'd add Cloudflare as a proxy in front — Cloudflare routes `/api/mcp*` to this Worker and everything else passes through to Vercel's origin IP.
 
 Uncomment in `wrangler.toml`:
+
 ```toml
 [[routes]]
 pattern = "paced.app/api/mcp*"

@@ -125,7 +125,7 @@ const {
 
 	return {
 		mockDb: {
-			transaction: vi.fn((_mode: string, _tables: any[], fn: Function) => fn()),
+			transaction: vi.fn((_mode: string, _tables: any[], fn: () => void) => fn()),
 			habits: makeTable(habits),
 			tasks: makeTable(new Map()),
 			projects: makeTable(new Map()),
@@ -628,9 +628,7 @@ describe('Offline E2E simulation', () => {
 			expect(userBData[0].name).toBe('UserB Habit');
 			expect(userBData[0].userId).toBe('u2');
 
-			const hasUserA = Array.from(habitsStore.values()).some(
-				(h: any) => h.userId === 'u1'
-			);
+			const hasUserA = Array.from(habitsStore.values()).some((h: any) => h.userId === 'u1');
 			expect(hasUserA).toBe(false);
 		});
 	});

@@ -2,7 +2,13 @@ import { pb } from '$lib/pocketbase';
 import { db } from '$lib/db/schema';
 import { syncQueue } from '$lib/db/sync-queue';
 import { replaceLocalId } from '$lib/db/data-layer';
-import { pbToHabit, pbToTask, pbToProject, pbToCompletion, recordToPBPayload } from '$lib/db/mappers';
+import {
+	pbToHabit,
+	pbToTask,
+	pbToProject,
+	pbToCompletion,
+	recordToPBPayload
+} from '$lib/db/mappers';
 import { shouldApplyRemote } from '$lib/db/lww';
 import type { RecordTable } from '$lib/db/mappers';
 
@@ -168,7 +174,10 @@ export class SyncEngine {
 
 		// Server-derived sync token: max timestamp seen across records and tombstones
 		if (maxTimestamp > 0) {
-			await db.syncMeta.put({ key: 'last_sync_token', value: new Date(maxTimestamp).toISOString() });
+			await db.syncMeta.put({
+				key: 'last_sync_token',
+				value: new Date(maxTimestamp).toISOString()
+			});
 		}
 	}
 

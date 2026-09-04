@@ -34,10 +34,17 @@
 	});
 </script>
 
-<footer bind:this={sectionElement} class="relative overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 px-6 py-16 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50">
+<footer
+	bind:this={sectionElement}
+	class="relative overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 px-6 py-16 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"
+>
 	<!-- Subtle background accents -->
-	<div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.12),transparent_50%)]"></div>
-	<div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.12),transparent_50%)]"></div>
+	<div
+		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.12),transparent_50%)]"
+	></div>
+	<div
+		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.12),transparent_50%)]"
+	></div>
 
 	<div class="relative mx-auto max-w-4xl text-center">
 		<!-- Logo -->

@@ -17,7 +17,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
 	clearScreen: false, //prevent vite from obscuring rust errors
 	define: {
-		__APP_VERSION__: JSON.stringify(pkg.version),
+		__APP_VERSION__: JSON.stringify(pkg.version)
 	},
 	server: {
 		port: 5173,
@@ -27,7 +27,7 @@ export default defineConfig({
 			? {
 					protocol: 'ws',
 					host,
-					port: 5174 
+					port: 5174
 				}
 			: undefined,
 		watch: {
@@ -39,7 +39,7 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			strategy: ['localStorage', 'cookie', 'preferredLanguage', 'baseLocale'],
+			strategy: ['localStorage', 'cookie', 'preferredLanguage', 'baseLocale']
 		}),
 		sveltekit()
 	],

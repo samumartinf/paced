@@ -133,7 +133,7 @@
 >
 	<div class="flex h-full max-h-full w-full max-w-lg flex-col">
 		<!-- Skip button -->
-		<div class="flex h-8 flex-shrik-0 mb-8 flex justify-end">
+		<div class="flex-shrik-0 mb-8 flex h-8 justify-end">
 			<Button
 				variant="ghost"
 				size="sm"
@@ -245,11 +245,10 @@
 
 												<!-- Priority signal -->
 												<div class="flex w-5 flex-shrink-0 items-center">
-													<svelte:component
-														this={getPriorityIcon(task.priority)}
-														size={18}
-														class={getPriorityColor(task.priority)}
-													/>
+													{#if task.priority}
+														{@const PriorityIcon = getPriorityIcon(task.priority)}
+														<PriorityIcon size={18} class={getPriorityColor(task.priority)} />
+													{/if}
 												</div>
 
 												<!-- Task title -->

@@ -16,21 +16,21 @@
 const TRACKED_TABLES = ['habits', 'tasks', 'projects', 'habit_completions'];
 
 onRecordAfterDelete((e) => {
-  const collection = e.collection;
-  if (!TRACKED_TABLES.includes(collection.name)) return;
+	const collection = e.collection;
+	if (!TRACKED_TABLES.includes(collection.name)) return;
 
-  try {
-    const dao = $app.dao();
-    const deletionsCollection = dao.findCollectionByNameOrId('deletions');
+	try {
+		const dao = $app.dao();
+		const deletionsCollection = dao.findCollectionByNameOrId('deletions');
 
-    const tombstone = new Record(deletionsCollection, {
-      recordId: e.record.id,
-      table: collection.name,
-      userId: e.record.get('userId'),
-    });
+		const tombstone = new Record(deletionsCollection, {
+			recordId: e.record.id,
+			table: collection.name,
+			userId: e.record.get('userId')
+		});
 
-    dao.saveRecord(tombstone);
-  } catch (err) {
-    console.error('Failed to write deletion tombstone:', err);
-  }
+		dao.saveRecord(tombstone);
+	} catch (err) {
+		console.error('Failed to write deletion tombstone:', err);
+	}
 });

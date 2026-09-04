@@ -111,7 +111,7 @@
 				<!-- iPhone mockup - Featured on mobile -->
 				<div class="flex flex-col items-center gap-5">
 					<div class="">
-						<IphoneMock view="task" message=" "/>
+						<IphoneMock view="task" message=" " />
 					</div>
 					<p class="text-lg text-gray-500 dark:text-gray-400">iPhone</p>
 				</div>

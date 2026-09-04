@@ -122,7 +122,7 @@
 			<button
 				type="button"
 				onclick={handleClick}
-				class="relative overflow-hidden flex {sizeConfig.containerClass} cursor-pointer select-none items-center justify-center rounded-full transition-all duration-200 {effortBgColor} {effortColor}"
+				class="relative flex overflow-hidden {sizeConfig.containerClass} cursor-pointer select-none items-center justify-center rounded-full transition-all duration-200 {effortBgColor} {effortColor}"
 				aria-label={effortCount > 0 ? `${effortCount} effort tokens` : 'Add effort token'}
 			>
 				{#if displayContent === 'plus'}
@@ -130,7 +130,7 @@
 				{:else}
 					{#key animationKey}
 						<span
-							class="font-semibold tabular-nums leading-none absolute inset-0 flex items-center justify-center"
+							class="absolute inset-0 flex items-center justify-center font-semibold tabular-nums leading-none"
 							in:fly={{ y: isIncreasing ? 10 : -10, duration: 200, delay: 50 }}
 							out:fly={{ y: isIncreasing ? -10 : 10, duration: 200 }}
 						>

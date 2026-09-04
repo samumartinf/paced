@@ -51,7 +51,9 @@
 						</div>
 						<div>
 							<h2 class="font-semibold">{m.settings_connect_ai()}</h2>
-							<p class="text-sm text-muted-foreground">Let your AI assistant help manage your habits and tasks</p>
+							<p class="text-sm text-muted-foreground">
+								Let your AI assistant help manage your habits and tasks
+							</p>
 						</div>
 					</div>
 					<ArrowRight class="h-5 w-5 text-muted-foreground" />
@@ -60,24 +62,29 @@
 
 			<!-- Data section -->
 			<div class="rounded-xl border border-border bg-card p-5 shadow-sm">
-				<div class="flex items-center gap-3 mb-4">
+				<div class="mb-4 flex items-center gap-3">
 					<div class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/10">
 						<Database class="h-5 w-5 text-amber-500" />
 					</div>
 					<div>
 						<h2 class="font-semibold">Local Data</h2>
-						<p class="text-sm text-muted-foreground">Manage your offline data. Your server data is never affected.</p>
+						<p class="text-sm text-muted-foreground">
+							Manage your offline data. Your server data is never affected.
+						</p>
 					</div>
 				</div>
 
 				{#if showResetConfirm}
-					<div class="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4">
-						<div class="flex items-start gap-2 mb-3">
-							<AlertTriangle class="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+					<div
+						class="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30"
+					>
+						<div class="mb-3 flex items-start gap-2">
+							<AlertTriangle class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
 							<div>
 								<p class="font-medium text-amber-900 dark:text-amber-100">Reset all local data?</p>
-								<p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
-									This deletes your offline database and pulls fresh data from the server. Any unsynced changes will be lost.
+								<p class="mt-1 text-sm text-amber-700 dark:text-amber-300">
+									This deletes your offline database and pulls fresh data from the server. Any
+									unsynced changes will be lost.
 								</p>
 							</div>
 						</div>
@@ -90,7 +97,7 @@
 								{resetting ? 'Resetting...' : 'Yes, reset'}
 							</button>
 							<button
-								onclick={() => showResetConfirm = false}
+								onclick={() => (showResetConfirm = false)}
 								disabled={resetting}
 								class="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
 							>
@@ -100,8 +107,8 @@
 					</div>
 				{:else}
 					<button
-						onclick={() => showResetConfirm = true}
-						class="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+						onclick={() => (showResetConfirm = true)}
+						class="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 					>
 						Reset Local Data
 					</button>

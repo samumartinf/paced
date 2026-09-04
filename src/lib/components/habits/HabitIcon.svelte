@@ -34,4 +34,4 @@
 	);
 </script>
 
-<svelte:component this={IconComponent} class={`${iconSize} ${className}`} />
+<IconComponent class={`${iconSize} ${className}`} />
