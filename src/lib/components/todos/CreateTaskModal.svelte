@@ -32,7 +32,7 @@
 			{ value: TasksPriorityOptions.urgent, label: m.todos_priority_urgent() },
 			{ value: TasksPriorityOptions.high, label: m.todos_priority_high() },
 			{ value: TasksPriorityOptions.medium, label: m.todos_priority_medium() },
-			{ value: TasksPriorityOptions.low, label: m.todos_priority_low() },
+			{ value: TasksPriorityOptions.low, label: m.todos_priority_low() }
 		];
 	}
 
@@ -88,7 +88,7 @@
 	let showDeleteConfirm = $state(false);
 
 	// Reference to the title textarea for programmatic focus
-	let titleTextareaRef: HTMLTextAreaElement | undefined;
+	let titleTextareaRef = $state<HTMLTextAreaElement | undefined>(undefined);
 	let descriptionTextareaRef: HTMLTextAreaElement | undefined;
 
 	// TipTap editor instance for toolbar
@@ -660,9 +660,7 @@
 											: ''}"
 									>
 										<svg
-											class="h-5 w-5 {reminderEnabled && dueDate
-												? 'text-amber-500'
-												: ''}"
+											class="h-5 w-5 {reminderEnabled && dueDate ? 'text-amber-500' : ''}"
 											fill="none"
 											stroke="currentColor"
 											viewBox="0 0 24 24"
@@ -769,9 +767,7 @@
 												>
 													<option value="same_day">{m.task_reminder_same_day()}</option>
 													<option value="day_before">{m.task_reminder_day_before()}</option>
-													<option value="week_before"
-														>{m.task_reminder_week_before()}</option
-													>
+													<option value="week_before">{m.task_reminder_week_before()}</option>
 												</select>
 											</div>
 										{:else if reminderEnabled && !dueDate}

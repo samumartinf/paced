@@ -1,7 +1,17 @@
 <script lang="ts">
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { LogOut, Settings, SunIcon, MoonIcon, Languages, User, Trash2, GraduationCap, Bot } from '@lucide/svelte';
+	import {
+		LogOut,
+		Settings,
+		SunIcon,
+		MoonIcon,
+		Languages,
+		User,
+		Trash2,
+		GraduationCap,
+		Bot
+	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { toggleMode } from 'mode-watcher';
 	import { getLocale, setLocale, locales } from '$lib/paraglide/runtime';
@@ -27,7 +37,6 @@
 		}
 	});
 
-
 	async function handleLogout() {
 		try {
 			await authActions.logout();
@@ -43,10 +52,13 @@
 	}
 
 	function getLanguageName(locale: string) {
-		switch(locale) {
-			case 'en': return 'English';
-			case 'es': return 'Español';
-			default: return locale;
+		switch (locale) {
+			case 'en':
+				return 'English';
+			case 'es':
+				return 'Español';
+			default:
+				return locale;
 		}
 	}
 
@@ -69,7 +81,7 @@
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content class="w-48 sm:w-56 border-none" align="end">
+	<DropdownMenu.Content class="w-48 border-none sm:w-56" align="end">
 		{#if currentUser?.email}
 			<div class="px-2 py-1.5 text-sm text-muted-foreground">
 				<div class="flex items-center">
@@ -92,9 +104,7 @@
 		<DropdownMenu.Group>
 			<DropdownMenu.Item onclick={toggleMode} class="flex items-center">
 				<div class="mr-2 flex h-4 w-4 items-center justify-center">
-					<SunIcon
-						class="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"
-					/>
+					<SunIcon class="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
 					<MoonIcon
 						class="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
 					/>
@@ -107,10 +117,10 @@
 					<Languages class="mr-2 h-4 w-4" />
 					{m.settings_language()}
 				</DropdownMenu.SubTrigger>
-				<DropdownMenu.SubContent class="w-20 sm:w-48 border-none">
+				<DropdownMenu.SubContent class="w-20 border-none sm:w-48">
 					{#each locales as locale}
-						<DropdownMenu.Item 
-							onclick={() => handleLanguageChange(locale)} 
+						<DropdownMenu.Item
+							onclick={() => handleLanguageChange(locale)}
 							class="flex items-center {getLocale() === locale ? 'bg-accent' : ''}"
 						>
 							{getLanguageName(locale)}
@@ -131,7 +141,10 @@
 		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Group>
-			<DropdownMenu.Item onclick={handleLogout} class="flex items-center text-red-600 dark:text-red-400">
+			<DropdownMenu.Item
+				onclick={handleLogout}
+				class="flex items-center text-red-600 dark:text-red-400"
+			>
 				<LogOut class="mr-2 h-4 w-4" />
 				{m.settings_logout()}
 				<DropdownMenu.Shortcut>⌘L</DropdownMenu.Shortcut>
@@ -139,8 +152,8 @@
 		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Group>
-			<DropdownMenu.Item 
-				onclick={() => showDeleteAccountModal = true} 
+			<DropdownMenu.Item
+				onclick={() => (showDeleteAccountModal = true)}
 				class="flex items-center text-destructive hover:text-destructive"
 			>
 				<Trash2 class="mr-2 h-4 w-4" />

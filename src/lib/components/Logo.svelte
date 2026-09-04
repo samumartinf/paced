@@ -5,11 +5,7 @@
 		variant?: 'default' | 'simplified';
 	}
 
-	let { 
-		size = 'md', 
-		class: className = '', 
-		variant = 'default'
-	}: Props = $props();
+	let { size = 'md', class: className = '', variant = 'default' }: Props = $props();
 
 	// Size mappings
 	const sizeClasses = {
@@ -41,14 +37,22 @@
 				<stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
 			</linearGradient>
 		</defs>
-		<path d="M16 6C10.48 6 6 10.48 6 16s4.48 10 10 10 10-4.48 10-10S21.52 6 16 6zm-2 15l-5-5 1.41-1.41L14 18.17l7.59-7.59L23 12l-9 9z"/>
+		<path
+			d="M16 6C10.48 6 6 10.48 6 16s4.48 10 10 10 10-4.48 10-10S21.52 6 16 6zm-2 15l-5-5 1.41-1.41L14 18.17l7.59-7.59L23 12l-9 9z"
+		/>
 	</svg>
 {:else}
 	<!-- Default version - full logo with gradient background -->
 	<!-- Best for hero sections and prominent branding areas -->
-	<div class="inline-flex items-center justify-center {bgSizeClasses[size]} rounded-2xl bg-gradient-to-br from-purple-500 to-blue-500 {className}">
-		<svg class="{sizeClasses[size]} text-white " viewBox="0 0 32 32" fill="currentColor">
-			<path d="M16 6C10.48 6 6 10.48 6 16s4.48 10 10 10 10-4.48 10-10S21.52 6 16 6zm-2 15l-5-5 1.41-1.41L14 18.17l7.59-7.59L23 12l-9 9z"/>
+	<div
+		class="inline-flex items-center justify-center {bgSizeClasses[
+			size
+		]} rounded-2xl bg-gradient-to-br from-purple-500 to-blue-500 {className}"
+	>
+		<svg class="{sizeClasses[size]} text-white" viewBox="0 0 32 32" fill="currentColor">
+			<path
+				d="M16 6C10.48 6 6 10.48 6 16s4.48 10 10 10 10-4.48 10-10S21.52 6 16 6zm-2 15l-5-5 1.41-1.41L14 18.17l7.59-7.59L23 12l-9 9z"
+			/>
 		</svg>
 	</div>
-{/if} 
+{/if}

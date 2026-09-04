@@ -13,7 +13,7 @@
 	let { children }: Props = $props();
 
 	// Check if we're on the landing page
-	let isAppSection = $derived(!page.url.pathname.startsWith('/app'))
+	let isAppSection = $derived(!page.url.pathname.startsWith('/app'));
 
 	onMount(() => {
 		if (browser) {
@@ -30,9 +30,9 @@
 	{/each}
 </div>
 
-{#if isAppSection }
+{#if isAppSection}
 	<!-- Landing page layout - minimal, no sidebar -->
-	<main class="flex-col h-screen min-h-screen w-full pt-0 bg-white dark:bg-slate-900">
+	<main class="h-screen min-h-screen w-full flex-col bg-white pt-0 dark:bg-slate-900">
 		{@render children()}
 	</main>
 {:else}

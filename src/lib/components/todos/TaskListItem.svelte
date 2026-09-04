@@ -105,6 +105,13 @@
 		? 'scale-95 opacity-50'
 		: ''}"
 	onclick={handleClick}
+	onkeydown={(e) => {
+		// Activate the row with keyboard, matching the click behavior
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			handleClick();
+		}
+	}}
 	role="button"
 	tabindex="0"
 >
@@ -150,7 +157,9 @@
 						<TaskDescription description={task.description} editable={false} />
 					</div>
 				{:else if task.description && compact}
-					<span class="mt-0.5 text-[10px] text-zinc-300 dark:text-zinc-500" title="Has details">···</span>
+					<span class="mt-0.5 text-[10px] text-zinc-300 dark:text-zinc-500" title="Has details"
+						>···</span
+					>
 				{/if}
 			</div>
 		</div>

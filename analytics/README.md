@@ -19,10 +19,10 @@ Copy the example env file and fill in your values:
 cp .env.example .env
 ```
 
-| Variable | Description |
-|----------|-------------|
-| `PB_URL` | Your PocketBase instance URL (e.g. `https://pb.paced.app`) |
-| `PB_TOKEN` | Superuser auth token (bypasses all RLS rules) |
+| Variable   | Description                                                |
+| ---------- | ---------------------------------------------------------- |
+| `PB_URL`   | Your PocketBase instance URL (e.g. `https://pb.paced.app`) |
+| `PB_TOKEN` | Superuser auth token (bypasses all RLS rules)              |
 
 ### Getting your superuser token
 

@@ -57,46 +57,59 @@
 </script>
 
 {#if isOpen}
-	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-		<div class="w-full max-w-sm rounded-2xl border bg-card shadow-xl overflow-hidden">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+	>
+		<div class="w-full max-w-sm overflow-hidden rounded-2xl border bg-card shadow-xl">
 			<!-- Photo header -->
-			<div class="relative h-40 bg-gradient-to-b from-purple-100 to-blue-50 dark:from-purple-950/50 dark:to-blue-950/30">
+			<div
+				class="relative h-40 bg-gradient-to-b from-purple-100 to-blue-50 dark:from-purple-950/50 dark:to-blue-950/30"
+			>
 				<img
 					src="/images/me-and-doggy.jpeg"
 					alt="Samu and his dog"
-					class="absolute bottom-0 left-1/2 -translate-x-1/2 w-28 h-28 rounded-full border-4 border-background object-cover shadow-md"
+					class="absolute bottom-0 left-1/2 h-28 w-28 -translate-x-1/2 rounded-full border-4 border-background object-cover shadow-md"
 				/>
 			</div>
 
 			<!-- Content -->
-			<div class="px-6 pt-16 pb-6 text-center">
-				<h2 class="text-xl font-bold mb-2 flex items-center justify-center gap-2">
+			<div class="px-6 pb-6 pt-16 text-center">
+				<h2 class="mb-2 flex items-center justify-center gap-2 text-xl font-bold">
 					Help me improve Paced
-					<Heart class="w-5 h-5 text-red-400 fill-red-400" />
+					<Heart class="h-5 w-5 fill-red-400 text-red-400" />
 				</h2>
-				<p class="text-sm text-muted-foreground mb-6 max-w-xs mx-auto">
-					I'm Samu, an indie developer building Paced for people like you. Your feedback shapes what I build next.
+				<p class="mx-auto mb-6 max-w-xs text-sm text-muted-foreground">
+					I'm Samu, an indie developer building Paced for people like you. Your feedback shapes what
+					I build next.
 				</p>
 
 				<!-- Stars -->
-				<div class="flex justify-center gap-1.5 mb-3">
+				<div class="mb-3 flex justify-center gap-1.5">
 					{#each [1, 2, 3, 4, 5] as i}
 						<button
-							class="transition-transform hover:scale-110 {selectedRating ? 'cursor-default' : 'cursor-pointer'}"
-							onmouseenter={() => { if (!selectedRating) hoveredStar = i; }}
-							onmouseleave={() => { if (!selectedRating) hoveredStar = 0; }}
-							onclick={() => { if (!selectedRating) handleStarClick(i); }}
-							aria-label="{i} star{ i > 1 ? 's' : '' }"
+							class="transition-transform hover:scale-110 {selectedRating
+								? 'cursor-default'
+								: 'cursor-pointer'}"
+							onmouseenter={() => {
+								if (!selectedRating) hoveredStar = i;
+							}}
+							onmouseleave={() => {
+								if (!selectedRating) hoveredStar = 0;
+							}}
+							onclick={() => {
+								if (!selectedRating) handleStarClick(i);
+							}}
+							aria-label="{i} star{i > 1 ? 's' : ''}"
 						>
 							<Star
-								class="w-9 h-9 transition-colors"
+								class="h-9 w-9 transition-colors"
 								fill={getStarFill(i)}
 								color={i <= hoveredStar || i <= selectedRating ? '#f59e0b' : '#d1d5db'}
 							/>
 						</button>
 					{/each}
 				</div>
-				<p class="text-xs text-muted-foreground mb-5">
+				<p class="mb-5 text-xs text-muted-foreground">
 					{selectedRating
 						? selectedRating === 5
 							? 'Thank you! Opening App Store…'

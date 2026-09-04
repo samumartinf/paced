@@ -13,6 +13,7 @@ This project uses **pnpm** as its package manager. Always use `pnpm` instead of 
 ## Essential Commands
 
 ### Development
+
 ```bash
 pnpm run dev          # Start development server
 pnpm run dev -- --open # Start dev server and open browser
@@ -23,8 +24,8 @@ pnpm run lint         # ESLint + Prettier check
 pnpm run format       # Format code with Prettier
 ```
 
-
 ### Testing & Quality
+
 ```bash
 pnpm run test:unit    # Vitest unit tests
 pnpm run test:e2e     # Playwright E2E tests
@@ -33,6 +34,7 @@ pnpm run storybook    # Component development/testing
 ```
 
 ### Internationalization
+
 ```bash
 pnpm run machine-translate # Auto-translate messages
 pnpm run inlang-validate  # Validate translation files
@@ -41,6 +43,7 @@ pnpm run inlang-validate  # Validate translation files
 ## Architecture Overview
 
 ### Core Technologies
+
 - **SvelteKit 2.x** with **Svelte 5 runes** (`$state`, `$derived`, `$effect`, `$derived.by(() => {})`)
 - **TypeScript** with strict mode
 - **TailwindCSS** with custom design system
@@ -48,6 +51,7 @@ pnpm run inlang-validate  # Validate translation files
 - **Tauri v2** for desktop and mobile apps
 
 ### Project Structure
+
 ```
 src/lib/
 ├── components/
@@ -70,6 +74,7 @@ src/routes/
 ```
 
 ### Data Models
+
 - **Habits**: Core habit tracking with completion goals, streaks, and categories
 - **Tasks**: Kanban-style tasks with projects, priorities, due dates, and sizes
 - **Projects**: Organizational containers with colors and status tracking
@@ -79,12 +84,14 @@ src/routes/
 ## Key Patterns & Conventions
 
 ### Svelte 5 State Management
+
 - Use **runes syntax**: `$state()`, `$derived()`, `$effect()`
 - Store-per-feature approach: `habits.svelte.ts`, `tasks.svelte.ts`
 - Optimistic updates with error handling and rollback
 - Consistent error handling with user-friendly messages
 
 ### Component Architecture
+
 - **Atomic design** with reusable UI components
 - **Feature-based organization** (habits/, todos/, auth/)
 - **TypeScript interfaces** for all prop types
@@ -92,6 +99,7 @@ src/routes/
 - **Modal/sheet patterns** for complex interactions
 
 ### Database Operations
+
 - All tables use **Row Level Security (RLS)**
 - **UUID primary keys** for all entities
 - **Drizzle ORM** with Zod schema validation
@@ -99,6 +107,7 @@ src/routes/
 - User-scoped data with foreign key relationships
 
 ### Styling & UI
+
 - **TailwindCSS** with custom design tokens
 - **Mobile-first** responsive design
 - **Dark/light mode** support via `mode-watcher`
@@ -106,6 +115,7 @@ src/routes/
 - **Accessible** components with proper ARIA attributes
 
 ### Code Quality
+
 - **TypeScript strict mode** enabled
 - **ESLint + Prettier** for formatting
 - **Testing** with Vitest (unit) and Playwright (E2E)
@@ -114,6 +124,7 @@ src/routes/
 ## Development Workflow
 
 ### Adding New Features
+
 - Update TypeScript types in `src/lib/types/`
 - Create store in `src/lib/stores/` using Svelte 5 runes
 - Build components in appropriate feature directory
@@ -122,19 +133,23 @@ src/routes/
 - Add tests and Storybook stories
 
 ### Working with Database
+
 (depreciated) we are no longer using drizzle nor databases. We are using pocketbase with strongly typed clients.
+
 - Schema defined in `src/lib/server/db/schema.ts` using Drizzle
 - All tables have RLS enabled for security
 - Use `pnpm run db:studio` to inspect data visually
 - Migrations are version-controlled in `drizzle/` directory
 
 ### Internationalization
+
 - Messages defined in `src/lib/paraglide/messages/`
 - Support for English and Spanish
 - Use `m.message_key()` in components for translations
 - Run `pnpm run machine-translate` to auto-translate new keys
 
 ### PWA & Offline Support
+
 - Service worker handles caching and offline functionality
 - Background sync for data updates when connection restored
 - App manifest supports installation on mobile/desktop
@@ -143,15 +158,19 @@ src/routes/
 ## Important Notes
 
 ### Authentication
+
 - Session-based authentication with secure cookies
 - Authentication state managed in `src/lib/server/auth.ts`
 
 ### State Management Philosophy
+
 - **Optimistic UI**: Update UI immediately, rollback on errors
 - **Loading states**: Always provide user feedback during operations
 - **Error handling**: Graceful degradation with informative messages
 - **Offline detection**: Appropriate UI when connectivity lost
+
 ### Testing Strategy
+
 - **Unit tests**: Component logic and utilities
 - **E2E tests**: Critical user journeys
 - **Storybook**: Component isolation and documentation

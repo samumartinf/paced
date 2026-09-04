@@ -18,7 +18,7 @@ test.describe('Tasks Flow', () => {
 	test('should display tasks dashboard', async ({ page }) => {
 		// Should show tasks section
 		await expect(page.getByRole('heading', { name: /todos/i })).toBeVisible();
-		
+
 		// Should show add task button
 		await expect(page.getByText('New Task').or(page.getByText('Add Task'))).toBeVisible();
 
@@ -35,7 +35,10 @@ test.describe('Tasks Flow', () => {
 
 		// Fill in task details
 		await page.fill('input[placeholder="Task title"]', 'Implement user authentication');
-		await page.fill('textarea[placeholder*="description"]', 'Add login and registration functionality');
+		await page.fill(
+			'textarea[placeholder*="description"]',
+			'Add login and registration functionality'
+		);
 
 		// Set priority
 		await page.click('[data-testid="priority-selector"]');
@@ -77,11 +80,13 @@ test.describe('Tasks Flow', () => {
 		if (await task.isVisible()) {
 			// Drag task from Todo to In Progress
 			const inProgressColumn = page.locator('[data-testid="kanban-column-in-progress"]');
-			
+
 			await task.dragTo(inProgressColumn);
 
 			// Task should now be in In Progress column
-			await expect(inProgressColumn.locator('[data-testid="task-card"]')).toContainText(await task.textContent() || '');
+			await expect(inProgressColumn.locator('[data-testid="task-card"]')).toContainText(
+				(await task.textContent()) || ''
+			);
 		}
 	});
 
@@ -114,7 +119,7 @@ test.describe('Tasks Flow', () => {
 		// Should show only high priority tasks
 		const highPriorityTasks = page.locator('[data-testid="task-item"][data-priority="high"]');
 		const visibleTasks = page.locator('[data-testid="task-item"]:visible');
-		
+
 		expect(await highPriorityTasks.count()).toBe(await visibleTasks.count());
 	});
 
@@ -124,10 +129,10 @@ test.describe('Tasks Flow', () => {
 
 		// Should show only tasks matching search term
 		const searchResults = page.locator('[data-testid="task-item"]:visible');
-		
+
 		// All visible tasks should contain the search term
 		const taskTitles = await searchResults.allTextContents();
-		taskTitles.forEach(title => {
+		taskTitles.forEach((title) => {
 			expect(title.toLowerCase()).toContain('authentication');
 		});
 
@@ -166,7 +171,7 @@ test.describe('Tasks Flow', () => {
 		// Find a task and mark as complete
 		const task = page.locator('[data-testid="task-item"]').first();
 		const completeButton = task.locator('[data-testid="complete-button"]');
-		
+
 		await completeButton.click();
 
 		// Task should show as completed
@@ -200,7 +205,10 @@ test.describe('Tasks Flow', () => {
 		// Fill project details
 		await expect(page.getByPlaceholder('Project name')).toBeVisible();
 		await page.fill('input[placeholder="Project name"]', 'Web Development');
-		await page.fill('textarea[placeholder*="description"]', 'Frontend and backend development tasks');
+		await page.fill(
+			'textarea[placeholder*="description"]',
+			'Frontend and backend development tasks'
+		);
 
 		// Select color
 		await page.click('[data-testid="color-blue"]');
@@ -217,7 +225,7 @@ test.describe('Tasks Flow', () => {
 	test('should archive completed tasks', async ({ page }) => {
 		// Create some completed tasks first (or assume they exist)
 		const archiveButton = page.getByText('Archive Completed');
-		
+
 		if (await archiveButton.isVisible()) {
 			await archiveButton.click();
 
@@ -234,12 +242,12 @@ test.describe('Tasks Flow', () => {
 		// Create task with due date
 		await page.click('button:has-text("New Task")');
 		await page.fill('input[placeholder="Task title"]', 'Time-sensitive task');
-		
+
 		// Set due date to tomorrow
 		const tomorrow = new Date();
 		tomorrow.setDate(tomorrow.getDate() + 1);
 		await page.fill('input[type="date"]', tomorrow.toISOString().split('T')[0]);
-		
+
 		await page.click('button:has-text("Create Task")');
 
 		// Task should show due date indicator
@@ -251,13 +259,13 @@ test.describe('Tasks Flow', () => {
 	test('should show overdue tasks prominently', async ({ page }) => {
 		// Look for overdue tasks indicator
 		const overdueIndicator = page.locator('[data-testid="overdue-indicator"]');
-		
+
 		if (await overdueIndicator.isVisible()) {
 			await expect(overdueIndicator).toHaveClass(/text-red|text-danger/);
-			
+
 			// Overdue tasks should be styled differently
 			const overdueTasks = page.locator('[data-testid="task-item"][data-overdue="true"]');
-			if (await overdueTasks.count() > 0) {
+			if ((await overdueTasks.count()) > 0) {
 				await expect(overdueTasks.first()).toHaveClass(/overdue|text-red/);
 			}
 		}

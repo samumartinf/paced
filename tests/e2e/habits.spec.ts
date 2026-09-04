@@ -13,7 +13,7 @@ test.describe('Habits Flow', () => {
 		]);
 
 		await page.goto('/app');
-		
+
 		// Navigate to habits section
 		await page.click('a[href="/app"]:has-text("Habits")');
 		await expect(page).toHaveURL('/app');
@@ -22,7 +22,7 @@ test.describe('Habits Flow', () => {
 	test('should display habits list', async ({ page }) => {
 		// Should show habits section
 		await expect(page.getByRole('heading', { name: /habits/i })).toBeVisible();
-		
+
 		// Should show add habit button or empty state
 		const addButton = page.getByText('Add Habit').or(page.getByText('New Habit'));
 		await expect(addButton.first()).toBeVisible();
@@ -76,7 +76,7 @@ test.describe('Habits Flow', () => {
 		// Complete a habit first
 		const habitCard = page.locator('[data-testid="habit-card"]').first();
 		await habitCard.locator('[data-testid="complete-button"]').click();
-		
+
 		// Wait for completion
 		await expect(page.getByText('Great job!')).toBeVisible();
 
@@ -137,7 +137,7 @@ test.describe('Habits Flow', () => {
 
 		// Should open habit details/calendar view
 		await expect(page.getByText('Completion Calendar')).toBeVisible();
-		
+
 		// Should show calendar grid
 		await expect(page.locator('[data-testid="calendar-grid"]')).toBeVisible();
 
@@ -149,7 +149,7 @@ test.describe('Habits Flow', () => {
 	test('should filter habits by completion status', async ({ page }) => {
 		// Look for filter controls
 		const filterButton = page.getByText('Filter').or(page.locator('[data-testid="filter-button"]'));
-		
+
 		if (await filterButton.isVisible()) {
 			await filterButton.click();
 
@@ -165,11 +165,11 @@ test.describe('Habits Flow', () => {
 	test('should show habit streaks correctly', async ({ page }) => {
 		// Find a habit with streak data
 		const habitCard = page.locator('[data-testid="habit-card"]').first();
-		
+
 		// Should display streak information
 		const streakElement = habitCard.locator('[data-testid="streak-count"]');
 		await expect(streakElement).toBeVisible();
-		
+
 		// Streak should be a number
 		const streakText = await streakElement.textContent();
 		expect(streakText).toMatch(/\d+/);
@@ -185,7 +185,7 @@ test.describe('Habits Flow', () => {
 
 		// Should show offline indicator
 		await expect(page.getByText('Offline')).toBeVisible();
-		
+
 		// Should still allow local completion
 		await expect(page.getByText('Saved offline')).toBeVisible();
 

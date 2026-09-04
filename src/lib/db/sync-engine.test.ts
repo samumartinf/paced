@@ -74,22 +74,52 @@ describe('SyncEngine', () => {
 
 		it('processes all pending items in order', async () => {
 			const items = [
-				{ id: 1, op: 'create', table: 'habits', recordId: 'h1', payload: { name: 'Habit 1' }, timestamp: 1000, retries: 0, status: 'pending' },
-				{ id: 2, op: 'update', table: 'tasks', recordId: 't1', payload: { title: 'Updated' }, timestamp: 2000, retries: 0, status: 'pending' },
-				{ id: 3, op: 'delete', table: 'projects', recordId: 'p1', payload: { id: 'p1' }, timestamp: 3000, retries: 0, status: 'pending' }
+				{
+					id: 1,
+					op: 'create',
+					table: 'habits',
+					recordId: 'h1',
+					payload: { name: 'Habit 1' },
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				},
+				{
+					id: 2,
+					op: 'update',
+					table: 'tasks',
+					recordId: 't1',
+					payload: { title: 'Updated' },
+					timestamp: 2000,
+					retries: 0,
+					status: 'pending'
+				},
+				{
+					id: 3,
+					op: 'delete',
+					table: 'projects',
+					recordId: 'p1',
+					payload: { id: 'p1' },
+					timestamp: 3000,
+					retries: 0,
+					status: 'pending'
+				}
 			];
 			mockSyncQueue.getPending.mockResolvedValue(items);
 
 			const mockCreate = vi.fn().mockResolvedValue({ id: 'h1' });
 			const mockUpdate = vi.fn().mockResolvedValue({});
 			const mockDelete = vi.fn().mockResolvedValue(undefined);
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				create: mockCreate,
-				update: mockUpdate,
-				delete: mockDelete,
-				getFullList: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						create: mockCreate,
+						update: mockUpdate,
+						delete: mockDelete,
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.drainOutbox();
 
@@ -103,16 +133,28 @@ describe('SyncEngine', () => {
 
 		it('marks items as syncing before processing', async () => {
 			const items = [
-				{ id: 1, op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000, retries: 0, status: 'pending' }
+				{
+					id: 1,
+					op: 'create',
+					table: 'habits',
+					recordId: 'h1',
+					payload: {},
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				}
 			];
 			mockSyncQueue.getPending.mockResolvedValue(items);
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				create: vi.fn().mockResolvedValue({ id: 'h1' }),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getFullList: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockResolvedValue({ id: 'h1' }),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.drainOutbox();
 
@@ -121,17 +163,29 @@ describe('SyncEngine', () => {
 
 		it('handles failures and marks item as failed', async () => {
 			const items = [
-				{ id: 1, op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000, retries: 0, status: 'pending' }
+				{
+					id: 1,
+					op: 'create',
+					table: 'habits',
+					recordId: 'h1',
+					payload: {},
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				}
 			];
 			mockSyncQueue.getPending.mockResolvedValue(items);
 			const error = new Error('Network error');
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				create: vi.fn().mockRejectedValue(error),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getFullList: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockRejectedValue(error),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.drainOutbox();
 
@@ -141,16 +195,28 @@ describe('SyncEngine', () => {
 
 		it('marks Dexie record as _synced on success', async () => {
 			const items = [
-				{ id: 1, op: 'create', table: 'habits', recordId: 'h1', payload: {}, timestamp: 1000, retries: 0, status: 'pending' }
+				{
+					id: 1,
+					op: 'create',
+					table: 'habits',
+					recordId: 'h1',
+					payload: {},
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				}
 			];
 			mockSyncQueue.getPending.mockResolvedValue(items);
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				create: vi.fn().mockResolvedValue({ id: 'h1' }),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getFullList: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockResolvedValue({ id: 'h1' }),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.drainOutbox();
 
@@ -186,13 +252,16 @@ describe('SyncEngine', () => {
 		it('fetches all records when no sync token exists', async () => {
 			mockDb.syncMeta.get.mockResolvedValue(null);
 
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				getFullList: vi.fn().mockResolvedValue([]),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						getFullList: vi.fn().mockResolvedValue([]),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -204,37 +273,60 @@ describe('SyncEngine', () => {
 		it('fetches records from PB and upserts into Dexie', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
 			const records = [
-				{ id: 'h1', name: 'Read', userId: 'u1', icon: '📚', color: 'blue', dailyCompletionGoal: 1, weeklyCompletionGoal: 5, description: '', isInverse: false, archived: false, updatedAt: '2024-06-01T00:00:00.000Z' }
+				{
+					id: 'h1',
+					name: 'Read',
+					userId: 'u1',
+					icon: '📚',
+					color: 'blue',
+					dailyCompletionGoal: 1,
+					weeklyCompletionGoal: 5,
+					description: '',
+					isInverse: false,
+					archived: false,
+					updatedAt: '2024-06-01T00:00:00.000Z'
+				}
 			];
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn().mockResolvedValue(name === 'habits' ? records : []),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockResolvedValue(name === 'habits' ? records : []),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
 			expect(pb.collection).toHaveBeenCalledWith('habits');
-			expect(mockDb.habits.put).toHaveBeenCalledWith(expect.objectContaining({
-				id: 'h1',
-				_synced: true,
-				_updatedAt: new Date('2024-06-01T00:00:00.000Z').getTime()
-			}));
+			expect(mockDb.habits.put).toHaveBeenCalledWith(
+				expect.objectContaining({
+					id: 'h1',
+					_synced: true,
+					_updatedAt: new Date('2024-06-01T00:00:00.000Z').getTime()
+				})
+			);
 		});
 
 		it('does not update token when no records received', async () => {
-			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: '2024-01-01T00:00:00.000Z' });
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				getFullList: vi.fn().mockResolvedValue([]),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			mockDb.syncMeta.get.mockResolvedValue({
+				key: 'last_sync_token',
+				value: '2024-01-01T00:00:00.000Z'
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						getFullList: vi.fn().mockResolvedValue([]),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -245,25 +337,38 @@ describe('SyncEngine', () => {
 
 		it('falls back to client-side filter when PB filter fails', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
-			const oldRecord = { id: 'h1', name: 'Old', userId: 'u1', updatedAt: '2023-01-01T00:00:00.000Z' };
-			const newRecord = { id: 'h2', name: 'New', userId: 'u1', updatedAt: '2024-06-01T00:00:00.000Z' };
+			const oldRecord = {
+				id: 'h1',
+				name: 'Old',
+				userId: 'u1',
+				updatedAt: '2023-01-01T00:00:00.000Z'
+			};
+			const newRecord = {
+				id: 'h2',
+				name: 'New',
+				userId: 'u1',
+				updatedAt: '2024-06-01T00:00:00.000Z'
+			};
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn((options?: any) => {
-					if (options?.filter) {
-						throw new Error('Filter not supported');
-					}
-					if (name === 'habits') {
-						return [oldRecord, newRecord];
-					}
-					return [];
-				}),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn((options?: any) => {
+							if (options?.filter) {
+								throw new Error('Filter not supported');
+							}
+							if (name === 'habits') {
+								return [oldRecord, newRecord];
+							}
+							return [];
+						}),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -272,15 +377,21 @@ describe('SyncEngine', () => {
 		});
 
 		it('handles PB errors gracefully for individual tables', async () => {
-			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: '2024-01-01T00:00:00.000Z' });
+			mockDb.syncMeta.get.mockResolvedValue({
+				key: 'last_sync_token',
+				value: '2024-01-01T00:00:00.000Z'
+			});
 
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				getFullList: vi.fn().mockRejectedValue(new Error('Server error')),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						getFullList: vi.fn().mockRejectedValue(new Error('Server error')),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -293,14 +404,20 @@ describe('SyncEngine', () => {
 		});
 
 		it('skips tables with no new records', async () => {
-			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: '2024-01-01T00:00:00.000Z' });
-			vi.mocked(pb.collection).mockImplementation(() => ({
-				getFullList: vi.fn().mockResolvedValue([]),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			mockDb.syncMeta.get.mockResolvedValue({
+				key: 'last_sync_token',
+				value: '2024-01-01T00:00:00.000Z'
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						getFullList: vi.fn().mockResolvedValue([]),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -314,18 +431,31 @@ describe('SyncEngine', () => {
 	describe('LWW guard', () => {
 		it('preserves dirty local record when remote is older', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
-			const record = { id: 'h1', name: 'Remote Old', userId: 'u1', updatedAt: '2024-01-15T00:00:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Remote Old',
+				userId: 'u1',
+				updatedAt: '2024-01-15T00:00:00.000Z'
+			};
 
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
-			mockDb.habits.get.mockResolvedValue({ id: 'h1', name: 'Local Dirty', _synced: false, _updatedAt: 2000 });
+			mockDb.habits.get.mockResolvedValue({
+				id: 'h1',
+				name: 'Local Dirty',
+				_synced: false,
+				_updatedAt: 2000
+			});
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -334,18 +464,31 @@ describe('SyncEngine', () => {
 
 		it('overwrites clean local record with newer remote', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
-			const record = { id: 'h1', name: 'Remote New', userId: 'u1', updatedAt: '2024-06-01T00:00:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Remote New',
+				userId: 'u1',
+				updatedAt: '2024-06-01T00:00:00.000Z'
+			};
 
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
-			mockDb.habits.get.mockResolvedValue({ id: 'h1', name: 'Local Clean', _synced: true, _updatedAt: 1000 });
+			mockDb.habits.get.mockResolvedValue({
+				id: 'h1',
+				name: 'Local Clean',
+				_synced: true,
+				_updatedAt: 1000
+			});
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -356,40 +499,54 @@ describe('SyncEngine', () => {
 
 		it('applies new remote record when no local exists', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
-			const record = { id: 'h1', name: 'Brand New', userId: 'u1', updatedAt: '2024-06-01T00:00:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Brand New',
+				userId: 'u1',
+				updatedAt: '2024-06-01T00:00:00.000Z'
+			};
 
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
-			expect(mockDb.habits.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'h1' })
-			);
+			expect(mockDb.habits.put).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1' }));
 		});
 	});
 
 	describe('sync token', () => {
 		it('uses max server timestamp, not client clock', async () => {
 			const token = '2024-01-01T00:00:00.000Z';
-			const record = { id: 'h1', name: 'Habit', userId: 'u1', updatedAt: '2024-06-15T12:30:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Habit',
+				userId: 'u1',
+				updatedAt: '2024-06-15T12:30:00.000Z'
+			};
 
 			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: token });
 
-			vi.mocked(pb.collection).mockImplementation((name: string) => ({
-				getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			}) as any);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [record] : []),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
 
 			await engine.pullChanges();
 
@@ -400,34 +557,37 @@ describe('SyncEngine', () => {
 		});
 	});
 
-		it('handles deletions collection not existing (404)', async () => {
-			mockDb.syncMeta.get.mockResolvedValue({ key: 'last_sync_token', value: '2024-01-01T00:00:00.000Z' });
-			const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-			let callCount = 0;
-			vi.mocked(pb.collection).mockImplementation((name: string) => {
-				if (name === 'deletions') {
-					callCount++;
-					const err = Object.assign(new Error('Not found'), { status: 404 });
-					throw err;
-				}
-				return {
-					getFullList: vi.fn().mockResolvedValue([]),
-					create: vi.fn(),
-					update: vi.fn(),
-					delete: vi.fn(),
-					getList: vi.fn()
-				} as any;
-			});
-
-			await engine.pullChanges();
-
-			expect(callCount).toBe(1);
-			expect(consoleSpy).toHaveBeenCalledWith(
-				'deletions collection not found — tombstones skipped (non-fatal)'
-			);
-			consoleSpy.mockRestore();
+	it('handles deletions collection not existing (404)', async () => {
+		mockDb.syncMeta.get.mockResolvedValue({
+			key: 'last_sync_token',
+			value: '2024-01-01T00:00:00.000Z'
 		});
+		const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		let callCount = 0;
+		vi.mocked(pb.collection).mockImplementation((name: string) => {
+			if (name === 'deletions') {
+				callCount++;
+				const err = Object.assign(new Error('Not found'), { status: 404 });
+				throw err;
+			}
+			return {
+				getFullList: vi.fn().mockResolvedValue([]),
+				create: vi.fn(),
+				update: vi.fn(),
+				delete: vi.fn(),
+				getList: vi.fn()
+			} as any;
+		});
+
+		await engine.pullChanges();
+
+		expect(callCount).toBe(1);
+		expect(consoleSpy).toHaveBeenCalledWith(
+			'deletions collection not found — tombstones skipped (non-fatal)'
+		);
+		consoleSpy.mockRestore();
+	});
 
 	describe('tombstones', () => {
 		it('removes local row when tombstone is pulled', async () => {
@@ -439,8 +599,13 @@ describe('SyncEngine', () => {
 				if (name === 'deletions') {
 					return {
 						getFullList: vi.fn().mockResolvedValue([
-							{ recordId: 'h1', table: 'habits', userId: 'u1', created: '2024-06-02T00:00:00.000Z' }
-						]),
+							{
+								recordId: 'h1',
+								table: 'habits',
+								userId: 'u1',
+								created: '2024-06-02T00:00:00.000Z'
+							}
+						])
 					} as any;
 				}
 				return {

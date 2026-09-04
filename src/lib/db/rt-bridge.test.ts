@@ -15,10 +15,7 @@ vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 const { startRTBridge, stopRTBridge } = await import('./rt-bridge');
 
 describe('RT Bridge', () => {
-	const callbacks: Record<
-		string,
-		(data: { action: string; record: any }) => void
-	> = {};
+	const callbacks: Record<string, (data: { action: string; record: any }) => void> = {};
 	const unsubscribeFns: Record<string, () => void> = {};
 
 	beforeEach(() => {
@@ -108,7 +105,10 @@ describe('RT Bridge', () => {
 		await startRTBridge();
 		const tables = ['habits', 'tasks', 'projects', 'habit_completions'] as const;
 		for (const table of tables) {
-			await callbacks[table]({ action: 'create', record: { id: `${table}-1`, updatedAt: '2024-06-01T00:00:00.000Z' } });
+			await callbacks[table]({
+				action: 'create',
+				record: { id: `${table}-1`, updatedAt: '2024-06-01T00:00:00.000Z' }
+			});
 		}
 		expect(mockDb.habits.put).toHaveBeenCalled();
 		expect(mockDb.tasks.put).toHaveBeenCalled();
@@ -120,7 +120,12 @@ describe('RT Bridge', () => {
 		it('does not overwrite dirty local record on create event', async () => {
 			await startRTBridge();
 			mockDb.habits.get.mockResolvedValue({ id: 'h1', _synced: false, _updatedAt: 5000 });
-			const record = { id: 'h1', name: 'Remote', userId: 'u1', updatedAt: '2024-06-01T00:00:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Remote',
+				userId: 'u1',
+				updatedAt: '2024-06-01T00:00:00.000Z'
+			};
 			await callbacks['habits']({ action: 'create', record });
 			expect(mockDb.habits.put).not.toHaveBeenCalled();
 		});
@@ -128,7 +133,12 @@ describe('RT Bridge', () => {
 		it('does not overwrite dirty local record on update event', async () => {
 			await startRTBridge();
 			mockDb.habits.get.mockResolvedValue({ id: 'h1', _synced: false, _updatedAt: 5000 });
-			const record = { id: 'h1', name: 'Remote', userId: 'u1', updatedAt: '2024-06-01T00:00:00.000Z' };
+			const record = {
+				id: 'h1',
+				name: 'Remote',
+				userId: 'u1',
+				updatedAt: '2024-06-01T00:00:00.000Z'
+			};
 			await callbacks['habits']({ action: 'update', record });
 			expect(mockDb.habits.put).not.toHaveBeenCalled();
 		});

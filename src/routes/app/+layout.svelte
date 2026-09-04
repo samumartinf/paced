@@ -11,7 +11,11 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import RateAppModal from '$lib/components/RateAppModal.svelte';
-	import { getRatingTrigger, shouldShowRating, markRatingShown } from '$lib/utils/rate-app-nudge.svelte';
+	import {
+		getRatingTrigger,
+		shouldShowRating,
+		markRatingShown
+	} from '$lib/utils/rate-app-nudge.svelte';
 
 	let { children } = $props();
 	let isAndroidDevice = $state(false);
@@ -71,7 +75,7 @@
 <ModeWatcher />
 <OfflineIndicator />
 <Toaster />
-<RateAppModal bind:isOpen={showRatingModal} onclose={() => showRatingModal = false} />
+<RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />
 <AuthGuard>
 	<div class="flex h-screen flex-col bg-background">
 		<NavBar />

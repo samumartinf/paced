@@ -1,7 +1,7 @@
 import type { HabitRecord, TaskRecord, ProjectRecord, HabitCompletionRecord } from '$lib/db/schema';
 
 function getPBUpdatedAt(record: Record<string, unknown>): string {
-	return ((record.updatedAt as string) || (record.updated as string) || new Date().toISOString());
+	return (record.updatedAt as string) || (record.updated as string) || new Date().toISOString();
 }
 
 function getPBCreatedAt(record: Record<string, unknown>): string | undefined {
@@ -107,7 +107,10 @@ export function pbToCompletion(record: Record<string, unknown>): HabitCompletion
 
 export type RecordTable = 'habits' | 'tasks' | 'projects' | 'habit_completions';
 
-export function recordToPBPayload(table: RecordTable, record: Record<string, unknown>): Record<string, unknown> {
+export function recordToPBPayload(
+	table: RecordTable,
+	record: Record<string, unknown>
+): Record<string, unknown> {
 	const cleaned = { ...record };
 	delete cleaned.id;
 	delete cleaned._synced;
@@ -117,9 +120,6 @@ export function recordToPBPayload(table: RecordTable, record: Record<string, unk
 		if ('count' in cleaned) {
 			cleaned.completionCount = cleaned.count;
 			delete cleaned.count;
-		}
-		if (cleaned.localDate && typeof cleaned.localDate === 'string' && cleaned.localDate.length === 10) {
-			cleaned.localDate = cleaned.localDate;
 		}
 		if (!cleaned.completedAt) {
 			cleaned.completedAt = new Date().toISOString();

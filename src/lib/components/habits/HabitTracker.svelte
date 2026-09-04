@@ -1,5 +1,8 @@
 <script lang="ts">
-	import type { HabitCompletionsRecord as HabitCompletion, HabitsRecord as Habit } from '$lib/types';
+	import type {
+		HabitCompletionsRecord as HabitCompletion,
+		HabitsRecord as Habit
+	} from '$lib/types';
 	import { HabitsColorOptions } from '$lib/types';
 
 	import { getColor } from '$lib/utils/utils';
@@ -115,11 +118,11 @@
 		return completions
 			.filter((completion: HabitCompletion) => {
 				if (!completion.localDate) return false;
-				
+
 				// Use the same approach as other components to avoid timezone issues
 				const completionDate = new Date(completion.localDate);
 				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				
+
 				return completionDateString === dateString;
 			})
 			.reduce((sum, completion: HabitCompletion) => {

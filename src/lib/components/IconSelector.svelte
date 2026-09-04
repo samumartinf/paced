@@ -3,7 +3,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import { iconsData } from '$lib/components/ui/icons-data';
-	import * as m from '$lib/paraglide/messages'
+	import * as m from '$lib/paraglide/messages';
 
 	// Svelte 5 runes props
 	const { selectedIcon = $bindable('activity'), onSelectIcon = (icon: string) => {} } = $props<{
@@ -47,16 +47,16 @@
 
 	<!-- Scrollable icon grid -->
 	<div class="scrollbar-hide max-h-64 overflow-y-auto">
-		<div class="grid grid-cols-6 gap-2 sm:grid-cols-8 sm:gap-1.5 md:grid-cols-10 h-auto items-center justify-center">
+		<div
+			class="grid h-auto grid-cols-6 items-center justify-center gap-2 sm:grid-cols-8 sm:gap-1.5 md:grid-cols-10"
+		>
 			{#each filteredIcons() as icon}
 				{#if iconComponentMap[icon.name]}
 					<Button
 						variant="secondary"
 						size="icon"
 						class="flex aspect-square items-center justify-center rounded-lg p-2
-            {selectedIcon === icon.name
-							? 'bg-background'
-							: ' bg-background'}"
+            {selectedIcon === icon.name ? 'bg-background' : ' bg-background'}"
 						onclick={() => onSelectIcon(icon.name)}
 						aria-label={icon.name}
 					>

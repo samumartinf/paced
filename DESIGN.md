@@ -3,30 +3,30 @@ version: alpha
 name: Paced
 description: Clean, minimal, product-first. One person in London, building with care.
 colors:
-  brand: "#9333EA"
-  brand-light: "#A855F7"
-  brand-dark: "#7E22CE"
-  background: "#FAFAFA"
-  background-dark: "#09090B"
-  surface: "#FFFFFF"
-  surface-dark: "#18181B"
-  border: "#E4E4E7"
-  border-dark: "#27272A"
-  text-primary: "#18181B"
-  text-primary-dark: "#FAFAFA"
-  text-secondary: "#71717A"
-  text-secondary-dark: "#A1A1AA"
-  text-muted: "#A1A1AA"
-  text-muted-dark: "#71717A"
-  habit-emerald: "#10B981"
-  habit-blue: "#3B82F6"
-  habit-purple: "#8B5CF6"
-  habit-orange: "#F97316"
-  habit-red: "#EF4444"
-  habit-pink: "#EC4899"
-  habit-amber: "#F59E0B"
-  habit-cyan: "#06B6D4"
-  habit-indigo: "#6366F1"
+  brand: '#9333EA'
+  brand-light: '#A855F7'
+  brand-dark: '#7E22CE'
+  background: '#FAFAFA'
+  background-dark: '#09090B'
+  surface: '#FFFFFF'
+  surface-dark: '#18181B'
+  border: '#E4E4E7'
+  border-dark: '#27272A'
+  text-primary: '#18181B'
+  text-primary-dark: '#FAFAFA'
+  text-secondary: '#71717A'
+  text-secondary-dark: '#A1A1AA'
+  text-muted: '#A1A1AA'
+  text-muted-dark: '#71717A'
+  habit-emerald: '#10B981'
+  habit-blue: '#3B82F6'
+  habit-purple: '#8B5CF6'
+  habit-orange: '#F97316'
+  habit-red: '#EF4444'
+  habit-pink: '#EC4899'
+  habit-amber: '#F59E0B'
+  habit-cyan: '#06B6D4'
+  habit-indigo: '#6366F1'
 typography:
   body-lg:
     fontFamily: system-ui, -apple-system, sans-serif
@@ -71,24 +71,24 @@ spacing:
   md: 12px
   lg: 16px
   xl: 24px
-  "2xl": 32px
+  '2xl': 32px
 components:
   card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.xl}"
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text-primary}'
+    rounded: '{rounded.xl}'
   card-dark:
-    backgroundColor: "{colors.surface-dark}"
-    textColor: "{colors.text-primary-dark}"
+    backgroundColor: '{colors.surface-dark}'
+    textColor: '{colors.text-primary-dark}'
   habit-button:
-    rounded: "{rounded.full}"
+    rounded: '{rounded.full}'
     size: 56px
   habit-button-compact:
-    rounded: "{rounded.full}"
+    rounded: '{rounded.full}'
     size: 36px
   dashboard-row:
-    rounded: "{rounded.lg}"
-    padding: "{spacing.sm}"
+    rounded: '{rounded.lg}'
+    padding: '{spacing.sm}'
   icon-sm:
     size: 16px
   icon-md:
@@ -234,6 +234,7 @@ No emoji. No greeting text. No date. No decoration.
 ### Priority Signals
 
 JIRA-style arrows, not signal bars:
+
 - **Urgent:** `ChevronsUp` in red
 - **High:** `ArrowUp` in orange
 - **Medium:** `Minus` in yellow
@@ -244,6 +245,7 @@ Defined in `src/lib/utils/utils.ts` (`getPriorityIcon`, `getPriorityColor`).
 ## Do's and Don'ts
 
 ### Do
+
 - **Use `border-border`** on every border. Never raw `border`.
 - **Use `HabitIcon`** for all habit icons. Never a limited custom set.
 - **Use the `compact` prop** for density variants. Never build separate compact
@@ -255,6 +257,7 @@ Defined in `src/lib/utils/utils.ts` (`getPriorityIcon`, `getPriorityColor`).
   `HabitIcon`, `TaskListItem`, `CreateTaskModal` cover most needs.
 
 ### Don't
+
 - **Don't use emoji.** Anywhere. Not as icons, not as decoration, not in copy.
   Emojis break the clean aesthetic, render inconsistently across platforms,
   and clash with the Lucide design language.

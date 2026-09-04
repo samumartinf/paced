@@ -50,7 +50,7 @@
 			type="button"
 			class="relative flex aspect-square items-center justify-center rounded-lg p-1 sm:p-0.5"
 			style="background-color: {color.hex};"
-			onclick={() => selectedColor = color.type}
+			onclick={() => (selectedColor = color.type)}
 			aria-label={`Select color ${color.name}`}
 		>
 			{#if isSelected(color)}

@@ -52,7 +52,21 @@ describe('bootstrap', () => {
 			.mockResolvedValueOnce({ key: 'lastUserId', value: 'u2' })
 			.mockResolvedValue(undefined);
 
-		const mockHabits = [{ id: 'h1', userId: 'u1', name: 'Read', icon: '📚', color: 'blue', dailyCompletionGoal: 1, weeklyCompletionGoal: 5, description: '', isInverse: false, archived: false, updatedAt: '2024-01-15T00:00:00.000Z' }];
+		const mockHabits = [
+			{
+				id: 'h1',
+				userId: 'u1',
+				name: 'Read',
+				icon: '📚',
+				color: 'blue',
+				dailyCompletionGoal: 1,
+				weeklyCompletionGoal: 5,
+				description: '',
+				isInverse: false,
+				archived: false,
+				updatedAt: '2024-01-15T00:00:00.000Z'
+			}
+		];
 		mockPb.collection.mockImplementation(() => ({
 			getFullList: vi.fn().mockResolvedValue(mockHabits)
 		}));
@@ -69,7 +83,21 @@ describe('bootstrap', () => {
 			.mockResolvedValueOnce({ key: 'lastUserId', value: 'u1' })
 			.mockResolvedValue(undefined);
 
-		const mockHabits = [{ id: 'h1', userId: 'u1', name: 'Read', icon: '📚', color: 'blue', dailyCompletionGoal: 1, weeklyCompletionGoal: 5, description: '', isInverse: false, archived: false, updatedAt: '2024-01-15T00:00:00.000Z' }];
+		const mockHabits = [
+			{
+				id: 'h1',
+				userId: 'u1',
+				name: 'Read',
+				icon: '📚',
+				color: 'blue',
+				dailyCompletionGoal: 1,
+				weeklyCompletionGoal: 5,
+				description: '',
+				isInverse: false,
+				archived: false,
+				updatedAt: '2024-01-15T00:00:00.000Z'
+			}
+		];
 		mockPb.collection.mockImplementation(() => ({
 			getFullList: vi.fn().mockResolvedValue(mockHabits)
 		}));

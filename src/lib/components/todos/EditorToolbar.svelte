@@ -131,7 +131,7 @@
 </script>
 
 <!-- Desktop Toolbar (≥768px) -->
-<div class={cn('hidden md:flex items-center gap-1', className)}>
+<div class={cn('hidden items-center gap-1 md:flex', className)}>
 	<!-- Text Formatting Group -->
 	<div class="flex items-center gap-1">
 		<Button
@@ -196,7 +196,7 @@
 						'inline-flex items-center justify-center gap-1 rounded-md px-3 py-2 text-xs font-medium transition-colors',
 						'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
 						'disabled:pointer-events-none disabled:opacity-50',
-						(isH1 || isH2 || isH3)
+						isH1 || isH2 || isH3
 							? 'bg-primary/10 text-foreground ring-1 ring-primary/20'
 							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
 					)}
@@ -326,7 +326,7 @@
 </div>
 
 <!-- Mobile Toolbar (<768px) - Horizontal scrollable -->
-<div class={cn('flex md:hidden items-center gap-1 overflow-x-auto scrollbar-hide', className)}>
+<div class={cn('scrollbar-hide flex items-center gap-1 overflow-x-auto md:hidden', className)}>
 	<!-- <Button
 		variant="ghost"
 		size="icon"
@@ -350,7 +350,7 @@
 	>
 		<Italic class="h-4 w-4" />
 	</Button> -->
-<!-- 
+	<!-- 
 	<Button
 		variant="ghost"
 		size="icon"
@@ -371,10 +371,10 @@
 					{...props}
 					type="button"
 					class={cn(
-						'inline-flex border-none items-center justify-center rounded-md h-9 w-9 flex-shrink-0 transition-colors',
+						'inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md border-none transition-colors',
 						'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
 						'disabled:pointer-events-none disabled:opacity-50',
-						(isH1 || isH2 || isH3)
+						isH1 || isH2 || isH3
 							? 'bg-primary/10 text-foreground ring-1 ring-primary/20'
 							: 'text-muted-foreground hover:bg-muted hover:text-foreground'
 					)}
@@ -447,8 +447,6 @@
 	>
 		<ListOrdered class="h-4 w-4" />
 	</Button>
-
-
 
 	<Button
 		variant="ghost"

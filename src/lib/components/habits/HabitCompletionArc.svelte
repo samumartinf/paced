@@ -5,19 +5,19 @@
 	import { SpringValue } from 'svelte-ux';
 	import { mode } from 'mode-watcher';
 
-// Define props using Svelte 5 runes
-const props = $props<{
-	targetCompletions: number;
-	completions: number;
-	color: string;
-	onComplete?: () => void;
-	compact?: boolean;
-}>();
+	// Define props using Svelte 5 runes
+	const props = $props<{
+		targetCompletions: number;
+		completions: number;
+		color: string;
+		onComplete?: () => void;
+		compact?: boolean;
+	}>();
 
-// Destructure props with defaults
-let targetCompletions = $derived(props.targetCompletions ?? 0);
-let completions = $derived(props.completions ?? 0);
-let compact = $derived(props.compact ?? false);
+	// Destructure props with defaults
+	let targetCompletions = $derived(props.targetCompletions ?? 0);
+	let completions = $derived(props.completions ?? 0);
+	let compact = $derived(props.compact ?? false);
 
 	let value = $derived((completions / targetCompletions) * 100);
 	let text = $derived(() => {
@@ -33,7 +33,9 @@ let compact = $derived(props.compact ?? false);
 
 <button
 	type="button"
-	class="flex cursor-pointer select-none items-center justify-center p-1 {compact ? 'h-[44px] w-[44px]' : 'h-[70px] w-[70px]'}"
+	class="flex cursor-pointer select-none items-center justify-center p-1 {compact
+		? 'h-[44px] w-[44px]'
+		: 'h-[70px] w-[70px]'}"
 	onclick={handleClick}
 	aria-label="Complete habit"
 >
@@ -51,16 +53,18 @@ let compact = $derived(props.compact ?? false);
 						class="arc-segment"
 						fill={(segmentIndex / targetCompletions) * 100 < (value ?? 0)
 							? getColorRGB(props.color)
-							: mode.current === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)'}
+							: mode.current === 'dark'
+								? 'rgba(255, 255, 255, 0.2)'
+								: 'rgba(0, 0, 0, 0.2)'}
 					/>
 				{/each}
 				<Text
 					value={completions == 0 ? '+' : Math.round(completions ?? 0)}
-			textAnchor="middle"
-			verticalAnchor="middle"
-			dy={completions == 0 ? 0 : (compact ? 0 : 2)}
-			fill={mode.current === 'dark' ? 'white' : 'black'}
-			class="tabular-nums {compact ? 'text-base' : 'text-2xl'}"
+					textAnchor="middle"
+					verticalAnchor="middle"
+					dy={completions == 0 ? 0 : compact ? 0 : 2}
+					fill={mode.current === 'dark' ? 'white' : 'black'}
+					class="tabular-nums {compact ? 'text-base' : 'text-2xl'}"
 				/>
 			</SpringValue>
 		</Svg>

@@ -2,11 +2,11 @@
 	import { onMount, createEventDispatcher } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
-	import { 
-		Smartphone, 
-		Monitor, 
-		Tablet, 
-		Download, 
+	import {
+		Smartphone,
+		Monitor,
+		Tablet,
+		Download,
 		X,
 		Apple,
 		Play,
@@ -19,7 +19,7 @@
 	const { isOpen = $bindable(false) } = $props<{
 		isOpen?: boolean;
 	}>();
-	
+
 	let platform = $state('unknown');
 
 	onMount(() => {
@@ -32,11 +32,15 @@
 
 	function getPlatformIcon() {
 		switch (platform) {
-			case 'android': return Smartphone;
-			case 'ios': return Tablet;
+			case 'android':
+				return Smartphone;
+			case 'ios':
+				return Tablet;
 			case 'macos':
-			case 'windows': return Monitor;
-			default: return Download;
+			case 'windows':
+				return Monitor;
+			default:
+				return Download;
 		}
 	}
 
@@ -83,33 +87,37 @@
 </script>
 
 {#if isOpen}
-	<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-		<div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border bg-card shadow-lg">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+	>
+		<div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border bg-card shadow-lg">
 			<!-- Header -->
 			<div class="flex items-start justify-between p-5 pb-3">
 				<div>
-					<h2 class="text-lg font-semibold flex items-center gap-2">
-						<PlatformIcon class="w-5 h-5" />
+					<h2 class="flex items-center gap-2 text-lg font-semibold">
+						<PlatformIcon class="h-5 w-5" />
 						Install Paced
 					</h2>
-					<p class="text-sm text-muted-foreground mt-0.5">
+					<p class="mt-0.5 text-sm text-muted-foreground">
 						For your {platform} device
 					</p>
 				</div>
 				<Button variant="ghost" size="icon" onclick={closeModal} class="h-8 w-8">
-					<X class="w-4 h-4" />
+					<X class="h-4 w-4" />
 				</Button>
 			</div>
 
 			<!-- Steps -->
-			<div class="px-5 py-3 space-y-3">
+			<div class="space-y-3 px-5 py-3">
 				{#each instructions as step, i}
 					<div class="flex items-start gap-3">
-						<div class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+						<div
+							class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground"
+						>
 							{i + 1}
 						</div>
 						<div>
-							<p class="font-medium text-sm">{step.title}</p>
+							<p class="text-sm font-medium">{step.title}</p>
 							<p class="text-xs text-muted-foreground">{step.desc}</p>
 						</div>
 					</div>
@@ -117,8 +125,8 @@
 			</div>
 
 			<!-- Store links -->
-			<div class="px-5 py-3 border-t">
-				<p class="text-xs text-muted-foreground mb-3">Also available on:</p>
+			<div class="border-t px-5 py-3">
+				<p class="mb-3 text-xs text-muted-foreground">Also available on:</p>
 				<div class="flex gap-3">
 					{#each storeLinks as store}
 						<a
@@ -127,25 +135,23 @@
 							rel="noopener noreferrer"
 							class="transition-opacity hover:opacity-80"
 						>
-							<img
-								src={store.badge}
-								alt="Download on {store.name}"
-								class="h-[36px] w-auto"
-							/>
+							<img src={store.badge} alt="Download on {store.name}" class="h-[36px] w-auto" />
 						</a>
 					{/each}
 				</div>
 			</div>
 
 			<!-- Footer -->
-			<div class="flex gap-2 p-5 pt-3 border-t">
-				<Button onclick={() => window.location.href = '/app/install'} variant="outline" class="flex-1 gap-1 text-sm">
+			<div class="flex gap-2 border-t p-5 pt-3">
+				<Button
+					onclick={() => (window.location.href = '/app/install')}
+					variant="outline"
+					class="flex-1 gap-1 text-sm"
+				>
 					Full guide
-					<ArrowRight class="w-3 h-3" />
+					<ArrowRight class="h-3 w-3" />
 				</Button>
-				<Button onclick={closeModal} class="flex-1 text-sm">
-					Got it
-				</Button>
+				<Button onclick={closeModal} class="flex-1 text-sm">Got it</Button>
 			</div>
 		</div>
 	</div>

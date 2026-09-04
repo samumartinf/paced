@@ -81,7 +81,7 @@ export const authActions = {
 			internalIsLoading = false;
 			internalIsAuthenticated = !!token;
 
-				if (internalIsAuthenticated) {
+			if (internalIsAuthenticated) {
 				const user = internalUser;
 				const meta = await db.syncMeta.get('lastUserId');
 				const lastUserId = meta?.value;

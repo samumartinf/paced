@@ -31,7 +31,7 @@
 			label: m.kanban_name_selector(),
 			icon: Kanban,
 			ariaLabel: 'Kanban view'
-		},
+		}
 	];
 
 	// Get current view config
@@ -50,7 +50,7 @@
 			<button
 				class="flex h-9 items-center gap-2 rounded-md bg-zinc-100 px-3 py-1.5 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
 			>
-				<svelte:component this={currentViewConfig.icon} {size} class="text-gray-400" />
+				<currentViewConfig.icon {size} class="text-gray-400" />
 				<span class="hidden max-w-24 truncate text-muted-foreground sm:block"
 					>{currentViewConfig.label}</span
 				>
@@ -61,13 +61,13 @@
 				{#each views as view}
 					<button
 						onclick={() => handleViewSelect(view.value)}
-						class="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground cursor-pointer {currentView ===
+						class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground {currentView ===
 						view.value
 							? 'bg-accent'
 							: ''}"
 					>
 						<div class="flex items-center gap-2">
-							<svelte:component this={view.icon} size={16} />
+							<view.icon size={16} />
 							<span>{view.label}</span>
 						</div>
 						{#if currentView === view.value}

@@ -5,7 +5,7 @@ export interface PWAInstallState {
 }
 
 let deferredPrompt: any = null;
-let installState: PWAInstallState = {
+const installState: PWAInstallState = {
 	isInstallable: false,
 	isInstalled: false,
 	platform: 'unknown'
@@ -41,7 +41,7 @@ export function initPWAInstall() {
 
 export function getPlatform(): 'android' | 'ios' | 'macos' | 'windows' | 'unknown' {
 	if (typeof navigator === 'undefined') return 'unknown';
-	
+
 	const userAgent = navigator.userAgent;
 	if (/Android/i.test(userAgent)) return 'android';
 	if (/iPhone|iPad|iPod/i.test(userAgent)) return 'ios';
@@ -65,7 +65,7 @@ export async function installPWA(): Promise<boolean> {
 		installState.isInstallable = false;
 		return false;
 	}
-	
+
 	return false;
 }
 
@@ -90,14 +90,17 @@ export function getInstallMessage(): string {
 }
 
 export function shouldShowInstallPrompt(): boolean {
-	const shouldShow = !installState.isInstalled && 
-		   installState.platform !== 'unknown' && 
-		   (installState.isInstallable || installState.platform === 'ios' || installState.platform === 'macos');
-	
+	const shouldShow =
+		!installState.isInstalled &&
+		installState.platform !== 'unknown' &&
+		(installState.isInstallable ||
+			installState.platform === 'ios' ||
+			installState.platform === 'macos');
+
 	return shouldShow;
 }
 
 // Initialize on module load
 if (typeof window !== 'undefined') {
 	initPWAInstall();
-} 
+}

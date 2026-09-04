@@ -20,8 +20,8 @@
 	} = $props();
 
 	let showMobileSearch = $state(false);
-	let mobileInputElement: any = null;
-	let desktopInputElement: any = null;
+	let mobileInputElement = $state<any>(null);
+	let desktopInputElement = $state<any>(null);
 	let isMobile = $state(false);
 
 	// Initialize mobile detection
@@ -178,6 +178,10 @@
 	const iconSize = 24;
 </script>
 
+<!-- The click handler only stops propagation so clicks inside the search
+		do not reach the parent dropdown/backdrop; the container itself is not
+		interactive (its inputs and buttons handle their own events). -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="search-container relative" onclick={(e) => e.stopPropagation()}>
 	<!-- Desktop Search Bar (hidden on mobile) -->
 	{#if !isMobile}

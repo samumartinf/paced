@@ -1,11 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-	pbToHabit,
-	pbToTask,
-	pbToProject,
-	pbToCompletion,
-	recordToPBPayload
-} from './mappers';
+import { pbToHabit, pbToTask, pbToProject, pbToCompletion, recordToPBPayload } from './mappers';
 import type { HabitRecord, TaskRecord, ProjectRecord, HabitCompletionRecord } from './schema';
 
 describe('pbToHabit', () => {
@@ -80,12 +74,30 @@ describe('pbToHabit', () => {
 	it('has all HabitRecord interface keys', () => {
 		const result = pbToHabit(pbRecord);
 		const habitKeys: (keyof HabitRecord)[] = [
-			'id', 'userId', 'name', 'icon', 'color',
-			'dailyCompletionGoal', 'weeklyCompletionGoal', 'description',
-			'isInverse', 'archived', 'createdAt', 'updatedAt',
-			'orderIndex', 'streak', 'lastCompletedAt', 'startDate', 'endDate',
-			'reminderEnabled', 'reminderTime', 'reminderTimezone',
-			'projectId', 'lastNotificationId', '_synced', '_updatedAt'
+			'id',
+			'userId',
+			'name',
+			'icon',
+			'color',
+			'dailyCompletionGoal',
+			'weeklyCompletionGoal',
+			'description',
+			'isInverse',
+			'archived',
+			'createdAt',
+			'updatedAt',
+			'orderIndex',
+			'streak',
+			'lastCompletedAt',
+			'startDate',
+			'endDate',
+			'reminderEnabled',
+			'reminderTime',
+			'reminderTimezone',
+			'projectId',
+			'lastNotificationId',
+			'_synced',
+			'_updatedAt'
 		];
 		for (const key of habitKeys) {
 			expect(result).toHaveProperty(key);
@@ -137,7 +149,12 @@ describe('pbToTask', () => {
 	});
 
 	it('sets defaults for missing fields', () => {
-		const minimal = { id: 't1', userId: 'u1', title: 'Task', updatedAt: '2024-06-15T12:00:00.000Z' };
+		const minimal = {
+			id: 't1',
+			userId: 'u1',
+			title: 'Task',
+			updatedAt: '2024-06-15T12:00:00.000Z'
+		};
 		const result = pbToTask(minimal);
 		expect(result.status).toBe('todo');
 		expect(result.priority).toBe('medium');
@@ -156,10 +173,25 @@ describe('pbToTask', () => {
 	it('has all TaskRecord interface keys', () => {
 		const result = pbToTask(pbRecord);
 		const taskKeys: (keyof TaskRecord)[] = [
-			'id', 'userId', 'title', 'description', 'status', 'priority', 'size',
-			'projectId', 'dueDate', 'reminderDateTime', 'reminderEnabled',
-			'createdAt', 'updatedAt', 'labels', 'effortCount', 'reminderType',
-			'lastNotificationId', '_synced', '_updatedAt'
+			'id',
+			'userId',
+			'title',
+			'description',
+			'status',
+			'priority',
+			'size',
+			'projectId',
+			'dueDate',
+			'reminderDateTime',
+			'reminderEnabled',
+			'createdAt',
+			'updatedAt',
+			'labels',
+			'effortCount',
+			'reminderType',
+			'lastNotificationId',
+			'_synced',
+			'_updatedAt'
 		];
 		for (const key of taskKeys) {
 			expect(result).toHaveProperty(key);
@@ -201,7 +233,12 @@ describe('pbToProject', () => {
 	});
 
 	it('sets defaults for missing fields', () => {
-		const minimal = { id: 'p1', userId: 'u1', name: 'Project', updatedAt: '2024-06-15T12:00:00.000Z' };
+		const minimal = {
+			id: 'p1',
+			userId: 'u1',
+			name: 'Project',
+			updatedAt: '2024-06-15T12:00:00.000Z'
+		};
 		const result = pbToProject(minimal);
 		expect(result.color).toBe('');
 		expect(result.status).toBe('active');
@@ -215,9 +252,20 @@ describe('pbToProject', () => {
 	it('has all ProjectRecord interface keys', () => {
 		const result = pbToProject(pbRecord);
 		const projectKeys: (keyof ProjectRecord)[] = [
-			'id', 'userId', 'name', 'description', 'color', 'status',
-			'createdAt', 'updatedAt', 'sharedWith', 'startDate', 'endDate',
-			'effortCount', '_synced', '_updatedAt'
+			'id',
+			'userId',
+			'name',
+			'description',
+			'color',
+			'status',
+			'createdAt',
+			'updatedAt',
+			'sharedWith',
+			'startDate',
+			'endDate',
+			'effortCount',
+			'_synced',
+			'_updatedAt'
 		];
 		for (const key of projectKeys) {
 			expect(result).toHaveProperty(key);
@@ -267,7 +315,13 @@ describe('pbToCompletion', () => {
 	});
 
 	it('defaults count to 1 when neither completionCount nor count present', () => {
-		const result = pbToCompletion({ id: 'c1', habitId: 'h1', userId: 'u1', localDate: '2026-06-11', updatedAt: '2026-06-11T12:00:00.000Z' });
+		const result = pbToCompletion({
+			id: 'c1',
+			habitId: 'h1',
+			userId: 'u1',
+			localDate: '2026-06-11',
+			updatedAt: '2026-06-11T12:00:00.000Z'
+		});
 		expect(result.count).toBe(1);
 	});
 
@@ -279,8 +333,17 @@ describe('pbToCompletion', () => {
 	it('has all HabitCompletionRecord interface keys', () => {
 		const result = pbToCompletion(pbRecord);
 		const completionKeys: (keyof HabitCompletionRecord)[] = [
-			'id', 'habitId', 'userId', 'localDate', 'count', 'completedAt',
-			'timezoneOffsetInMinutes', 'createdAt', 'updatedAt', '_synced', '_updatedAt'
+			'id',
+			'habitId',
+			'userId',
+			'localDate',
+			'count',
+			'completedAt',
+			'timezoneOffsetInMinutes',
+			'createdAt',
+			'updatedAt',
+			'_synced',
+			'_updatedAt'
 		];
 		for (const key of completionKeys) {
 			expect(result).toHaveProperty(key);

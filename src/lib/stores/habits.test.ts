@@ -28,7 +28,13 @@ vi.mock('$lib/stores/auth-pocketbase.svelte', () => ({
 	getUser: () => ({ id: 'test-user-id', email: 'test@test.com' })
 }));
 
-import { habitsActions, getHabits, getCompletions, getIsLoading, getHabitCompletions } from './habits.svelte';
+import {
+	habitsActions,
+	getHabits,
+	getCompletions,
+	getIsLoading,
+	getHabitCompletions
+} from './habits.svelte';
 
 const TODAY = new Date();
 const TODAY_STR = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
@@ -113,7 +119,9 @@ describe('Habits Store', () => {
 		it('handles create error', async () => {
 			mockDataLayer.createHabit.mockRejectedValue(new Error('Create failed'));
 
-			await expect(habitsActions.createHabit({ name: 'Fail' } as any)).rejects.toThrow('Create failed');
+			await expect(habitsActions.createHabit({ name: 'Fail' } as any)).rejects.toThrow(
+				'Create failed'
+			);
 		});
 	});
 
@@ -126,16 +134,17 @@ describe('Habits Store', () => {
 			await habitsActions.fetchAll();
 			const result = await habitsActions.handleCompletion('habit-1', TODAY);
 
-			expect(mockDataLayer.completeHabit).toHaveBeenCalledWith('habit-1', TODAY_STR, 'test-user-id');
+			expect(mockDataLayer.completeHabit).toHaveBeenCalledWith(
+				'habit-1',
+				TODAY_STR,
+				'test-user-id'
+			);
 			expect(result).toBeDefined();
 		});
 
 		it('deletes all completions when goal is reached (undo)', async () => {
 			const habitWithGoal = { ...mockHabit, dailyCompletionGoal: 2 };
-			const completions = [
-				{ ...mockCompletion },
-				{ ...mockCompletion, id: 'comp-2' }
-			];
+			const completions = [{ ...mockCompletion }, { ...mockCompletion, id: 'comp-2' }];
 			mockDataLayer.getCompletions.mockResolvedValue(completions);
 			mockDataLayer.getHabits.mockResolvedValue([habitWithGoal]);
 			mockDataLayer.deleteDailyCompletions.mockResolvedValue(undefined);

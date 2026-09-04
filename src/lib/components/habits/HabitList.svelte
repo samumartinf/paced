@@ -1,7 +1,10 @@
 <script lang="ts">
 	import HabitCard from './HabitCard.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
-	import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
+	import type {
+		HabitsRecord as Habit,
+		HabitCompletionsRecord as HabitCompletion
+	} from '$lib/types';
 	import { createEventDispatcher } from 'svelte';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
 	import { habitsActions } from '$lib/stores/habits.svelte';
@@ -11,7 +14,9 @@
 		habits: Habit[];
 		completions: Record<string, HabitCompletion[]>;
 		isLoading?: boolean;
-		onopenCompletionsModal?: (event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) => void;
+		onopenCompletionsModal?: (
+			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+		) => void;
 	}>();
 
 	// Drag and drop state
@@ -22,7 +27,9 @@
 	let dropIndicatorIndex = $state<number | null>(null);
 
 	// Handle the event from HabitCard
-	function handleOpenCompletionsModal(event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>) {
+	function handleOpenCompletionsModal(
+		event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+	) {
 		props.onopenCompletionsModal?.(event);
 	}
 
@@ -87,43 +94,46 @@
 
 		cleanupDrag(habitId);
 
-		dragHandlers.set(habitId, new PointerDragHandler(handleElement, {
-			threshold: 15,
-			delay: 300,
-			onDragStart: () => {
-				removeDragGhost();
-				draggedHabit = habit;
-				draggedElement = card;
-				card.style.opacity = '0.3';
-				card.style.transform = 'scale(0.95)';
-				dragGhost = createDragGhost(card);
-			},
-			onDragMove: (clientX: number, clientY: number) => {
-				if (dragGhost) {
-					updateGhostPosition(dragGhost, clientX, clientY);
-				}
-
-				const targetElement = getElementAtPoint(clientX, clientY);
-				const dropTarget = findDropTarget(targetElement, '[data-habit-id]');
-
-				if (dropTarget && dropTarget !== card) {
-					const targetHabitId = (dropTarget as HTMLElement).dataset.habitId;
-					const targetIndex = props.habits.findIndex((h: Habit) => h.id === targetHabitId);
-					if (targetIndex !== -1) {
-						dropIndicatorIndex = targetIndex;
+		dragHandlers.set(
+			habitId,
+			new PointerDragHandler(handleElement, {
+				threshold: 15,
+				delay: 300,
+				onDragStart: () => {
+					removeDragGhost();
+					draggedHabit = habit;
+					draggedElement = card;
+					card.style.opacity = '0.3';
+					card.style.transform = 'scale(0.95)';
+					dragGhost = createDragGhost(card);
+				},
+				onDragMove: (clientX: number, clientY: number) => {
+					if (dragGhost) {
+						updateGhostPosition(dragGhost, clientX, clientY);
 					}
-				}
-			},
-			onDragEnd: () => {
-				if (draggedHabit && dropIndicatorIndex !== null) {
-					const draggedIndex = props.habits.findIndex((h: Habit) => h.id === draggedHabit!.id);
-					if (draggedIndex !== -1 && draggedIndex !== dropIndicatorIndex) {
-						reorderHabits(draggedIndex, dropIndicatorIndex);
+
+					const targetElement = getElementAtPoint(clientX, clientY);
+					const dropTarget = findDropTarget(targetElement, '[data-habit-id]');
+
+					if (dropTarget && dropTarget !== card) {
+						const targetHabitId = (dropTarget as HTMLElement).dataset.habitId;
+						const targetIndex = props.habits.findIndex((h: Habit) => h.id === targetHabitId);
+						if (targetIndex !== -1) {
+							dropIndicatorIndex = targetIndex;
+						}
 					}
+				},
+				onDragEnd: () => {
+					if (draggedHabit && dropIndicatorIndex !== null) {
+						const draggedIndex = props.habits.findIndex((h: Habit) => h.id === draggedHabit!.id);
+						if (draggedIndex !== -1 && draggedIndex !== dropIndicatorIndex) {
+							reorderHabits(draggedIndex, dropIndicatorIndex);
+						}
+					}
+					handleDragEnd();
 				}
-				handleDragEnd();
-			}
-		}));
+			})
+		);
 	}
 
 	function cleanupDrag(habitId?: string) {
@@ -134,7 +144,7 @@
 				dragHandlers.delete(habitId);
 			}
 		} else {
-			dragHandlers.forEach(handler => handler.destroy());
+			dragHandlers.forEach((handler) => handler.destroy());
 			dragHandlers.clear();
 		}
 	}
@@ -182,42 +192,42 @@
 </script>
 
 <div class="h-full overflow-hidden">
-	<div class="mx-auto max-w-4xl px-1 py-2 sm:px-4 h-full overflow-y-scroll scrollbar-hide">
+	<div class="scrollbar-hide mx-auto h-full max-w-4xl overflow-y-scroll px-1 py-2 sm:px-4">
 		{#if props.isLoading}
 			<!-- Skeleton loading state -->
 			<div class="space-y-4 pb-20">
 				{#each Array(3) as _, i (i)}
-					<div class="bg-card border border-border/50 rounded-lg p-6">
+					<div class="rounded-lg border border-border/50 bg-card p-6">
 						<!-- Header Row: Icon + Title + Streak -->
-						<div class="flex items-center justify-between mb-4">
+						<div class="mb-4 flex items-center justify-between">
 							<div class="flex items-center gap-3">
-								<Skeleton class="w-10 h-10 rounded-lg" />
+								<Skeleton class="h-10 w-10 rounded-lg" />
 								<div class="space-y-2">
 									<Skeleton class="h-5 w-32" />
 									<Skeleton class="h-3 w-24" />
 								</div>
 							</div>
 							<div class="flex items-center gap-2">
-								<Skeleton class="w-6 h-6" />
-								<Skeleton class="w-8 h-4" />
+								<Skeleton class="h-6 w-6" />
+								<Skeleton class="h-4 w-8" />
 							</div>
 						</div>
 
 						<!-- Progress Arc Skeleton -->
-						<div class="flex justify-center mb-4">
-							<Skeleton class="w-32 h-16 rounded-full" />
+						<div class="mb-4 flex justify-center">
+							<Skeleton class="h-16 w-32 rounded-full" />
 						</div>
 
 						<!-- Action Buttons -->
 						<div class="flex items-center justify-center gap-2">
-							<Skeleton class="w-20 h-8 rounded-md" />
-							<Skeleton class="w-20 h-8 rounded-md" />
+							<Skeleton class="h-8 w-20 rounded-md" />
+							<Skeleton class="h-8 w-20 rounded-md" />
 						</div>
 					</div>
 				{/each}
 			</div>
 		{:else if props.habits.length === 0}
-			<div class="rounded-lg p-8 text-center bg-card border border-border/50">
+			<div class="rounded-lg border border-border/50 bg-card p-8 text-center">
 				<p class="mb-4 text-muted-foreground">{m.habits_no_habits_found()}</p>
 			</div>
 		{:else}
@@ -225,7 +235,9 @@
 				{#each props.habits as habit, index (habit.id)}
 					<div
 						style="--delay: {index * 150}ms"
-						class="animate-slide-in opacity-0 {dropIndicatorIndex === index ? 'border-t-2 border-primary pt-2' : ''}"
+						class="animate-slide-in opacity-0 {dropIndicatorIndex === index
+							? 'border-t-2 border-primary pt-2'
+							: ''}"
 					>
 						<HabitCard
 							{habit}

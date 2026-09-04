@@ -1,13 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { capturedCallbacks, mockAuthStore, mockDb, mockSyncEngine, mockBootstrap, mockStartRTBridge, mockStopRTBridge } = vi.hoisted(() => {
+const {
+	capturedCallbacks,
+	mockAuthStore,
+	mockDb,
+	mockSyncEngine,
+	mockBootstrap,
+	mockStartRTBridge,
+	mockStopRTBridge
+} = vi.hoisted(() => {
 	const callbacks: { onChange: ((t: any, m: any) => void) | null } = { onChange: null };
 	// Mutable auth-store stand-in: tests set record/isValid directly without
 	// fighting the real PocketBase authStore's readonly typing.
 	const authStore = {
 		record: null as any,
 		isValid: false,
-		onChange: vi.fn((cb: any) => { callbacks.onChange = cb; }),
+		onChange: vi.fn((cb: any) => {
+			callbacks.onChange = cb;
+		}),
 		clear: vi.fn(() => {
 			authStore.record = null;
 			authStore.isValid = false;
@@ -36,7 +46,10 @@ const { capturedCallbacks, mockAuthStore, mockDb, mockSyncEngine, mockBootstrap,
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 vi.mock('$lib/db/sync-engine', () => ({ syncEngine: mockSyncEngine }));
 vi.mock('$lib/db/bootstrap', () => ({ bootstrap: mockBootstrap }));
-vi.mock('$lib/db/rt-bridge', () => ({ startRTBridge: mockStartRTBridge, stopRTBridge: mockStopRTBridge }));
+vi.mock('$lib/db/rt-bridge', () => ({
+	startRTBridge: mockStartRTBridge,
+	stopRTBridge: mockStopRTBridge
+}));
 vi.mock('$lib/pocketbase', () => ({
 	pb: {
 		authStore: mockAuthStore,

@@ -18,7 +18,7 @@ const config = {
 	extensions: ['.svelte', '.svx'],
 	optimizeDeps: {
 		exclude: ['layerchart']
-	},
+	}
 };
 
 export default config;

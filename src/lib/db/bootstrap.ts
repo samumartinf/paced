@@ -30,7 +30,9 @@ export async function bootstrap(): Promise<void> {
 			db.habits.bulkAdd(habits.map((h) => pbToHabit(h as Record<string, unknown>))),
 			db.tasks.bulkAdd(tasks.map((t) => pbToTask(t as Record<string, unknown>))),
 			db.projects.bulkAdd(projects.map((p) => pbToProject(p as Record<string, unknown>))),
-			db.habitCompletions.bulkAdd(completions.map((c) => pbToCompletion(c as Record<string, unknown>)))
+			db.habitCompletions.bulkAdd(
+				completions.map((c) => pbToCompletion(c as Record<string, unknown>))
+			)
 		]);
 
 		await db.syncMeta.put({ key: bootstrapKey, value: 'true' });

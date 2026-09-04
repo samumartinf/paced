@@ -18,14 +18,18 @@ if (typeof indexedDB !== 'undefined') {
 	liveQuery(() => db.habits.toArray()).subscribe({
 		next: (habits) => {
 			const uid = getUser()?.id;
-			internalHabits = uid ? (habits as unknown as Habit[]).filter(h => h.userId === uid) : habits as unknown as Habit[];
+			internalHabits = uid
+				? (habits as unknown as Habit[]).filter((h) => h.userId === uid)
+				: (habits as unknown as Habit[]);
 		},
 		error: (err) => console.error('liveQuery error (habits):', err)
 	});
 	liveQuery(() => db.habitCompletions.toArray()).subscribe({
 		next: (completions) => {
 			const uid = getUser()?.id;
-			const filtered = uid ? (completions as unknown as HabitCompletion[]).filter(c => c.userId === uid) : completions as unknown as HabitCompletion[];
+			const filtered = uid
+				? (completions as unknown as HabitCompletion[]).filter((c) => c.userId === uid)
+				: (completions as unknown as HabitCompletion[]);
 			const map: Record<string, HabitCompletion[]> = {};
 			for (const c of filtered) {
 				const hc = c as unknown as HabitCompletion;
@@ -79,10 +83,12 @@ export function getError() {
 
 // Helper function to check if error is due to being offline
 function isOfflineError(error: any): boolean {
-	return error instanceof TypeError &&
-		 (error.message.includes('Failed to fetch') ||
-		  error.message.includes('Network request failed') ||
-		  error.message.includes('fetch'));
+	return (
+		error instanceof TypeError &&
+		(error.message.includes('Failed to fetch') ||
+			error.message.includes('Network request failed') ||
+			error.message.includes('fetch'))
+	);
 }
 
 // Helper function to show appropriate error message
@@ -168,20 +174,20 @@ export const habitsActions = {
 				throw new Error('User not found');
 			}
 			const createHabitData = {
-				"name": habitData.name,
-				"description": habitData.description,
-				"icon": habitData.icon,
-				"color": habitData.color,
-				"archived": habitData.archived,
-				"orderIndex": habitData.orderIndex,
-				"isInverse": habitData.isInverse,
-				"dailyCompletionGoal": habitData.dailyCompletionGoal,
-				"weeklyCompletionGoal": habitData.weeklyCompletionGoal,
-				"startDate": habitData.startDate,
-				"endDate": habitData.endDate,
-				"streak": habitData.streak,
-				"lastCompletedAt": habitData.lastCompletedAt,
-				"userId": user.id
+				name: habitData.name,
+				description: habitData.description,
+				icon: habitData.icon,
+				color: habitData.color,
+				archived: habitData.archived,
+				orderIndex: habitData.orderIndex,
+				isInverse: habitData.isInverse,
+				dailyCompletionGoal: habitData.dailyCompletionGoal,
+				weeklyCompletionGoal: habitData.weeklyCompletionGoal,
+				startDate: habitData.startDate,
+				endDate: habitData.endDate,
+				streak: habitData.streak,
+				lastCompletedAt: habitData.lastCompletedAt,
+				userId: user.id
 			};
 
 			const newHabit = await dataLayer.createHabit(createHabitData);
@@ -205,8 +211,13 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			const habit = await dataLayer.updateHabit(updatedHabit.id, updatedHabit as unknown as Record<string, unknown>);
-			internalHabits = internalHabits.map((h) => (h.id === habit.id ? habit as unknown as Habit : h));
+			const habit = await dataLayer.updateHabit(
+				updatedHabit.id,
+				updatedHabit as unknown as Record<string, unknown>
+			);
+			internalHabits = internalHabits.map((h) =>
+				h.id === habit.id ? (habit as unknown as Habit) : h
+			);
 			return habit;
 		} catch (err) {
 			console.error('Failed to update habit:', err);
@@ -317,9 +328,12 @@ export const habitsActions = {
 			// Update completions map — replace existing record (multi-completion increments count on same record)
 			const existingCompletions = internalCompletionsMap[habitId] || [];
 			const existingIndex = existingCompletions.findIndex((c) => c.id === completion.id);
-			const updatedCompletions = existingIndex >= 0
-				? Object.assign([...existingCompletions], { [existingIndex]: completion as unknown as HabitCompletion })
-				: [...existingCompletions, completion as unknown as HabitCompletion];
+			const updatedCompletions =
+				existingIndex >= 0
+					? Object.assign([...existingCompletions], {
+							[existingIndex]: completion as unknown as HabitCompletion
+						})
+					: [...existingCompletions, completion as unknown as HabitCompletion];
 			internalCompletionsMap = {
 				...internalCompletionsMap,
 				[habitId]: updatedCompletions
@@ -351,7 +365,10 @@ export const habitsActions = {
 			// Update completions map for the specific habit
 			internalCompletionsMap = {
 				...internalCompletionsMap,
-				[habitId]: [...(internalCompletionsMap[habitId] || []), completion as unknown as HabitCompletion]
+				[habitId]: [
+					...(internalCompletionsMap[habitId] || []),
+					completion as unknown as HabitCompletion
+				]
 			};
 
 			return completion;
@@ -404,7 +421,7 @@ export const habitsActions = {
 			// Update each habit in the database
 			try {
 				await Promise.all(
-					updatedHabits.map(habit =>
+					updatedHabits.map((habit) =>
 						dataLayer.updateHabit(habit.id, { orderIndex: habit.orderIndex })
 					)
 				);
