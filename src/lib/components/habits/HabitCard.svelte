@@ -5,6 +5,7 @@
 	import HabitIcon from './HabitIcon.svelte';
 	import { Pencil, Check, Calendar } from '@lucide/svelte';
 	import type { HabitCompletionsRecord as HabitCompletion, HabitsRecord as Habit } from '$lib/types';
+	import { asIso } from '$lib/types/helpers';
 	import HabitSheet from './HabitSheet.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -250,8 +251,8 @@
 				localDate: now.toISOString(),
 				completionCount: 1,
 				completedAt: now.toISOString(),
-				createdAt: now.toISOString(),
-				updatedAt: now.toISOString(),
+				createdAt: asIso(now.toISOString()),
+				updatedAt: asIso(now.toISOString()),
 				userId: habit.userId,
 				timezoneOffsetInMinutes: now.getTimezoneOffset()
 			};

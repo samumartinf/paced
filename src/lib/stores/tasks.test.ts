@@ -49,6 +49,7 @@ vi.mock('$lib/utils/rate-app-nudge.svelte', () => ({
 import { tasksActions, getTasks, getProjects, getIsLoading } from './tasks.svelte';
 import type { TasksRecord as Task, ProjectsRecord as Project } from '$lib/types';
 import { TasksStatusOptions, TasksPriorityOptions, TasksSizeOptions } from '$lib/types';
+import { asIso } from '$lib/types/helpers';
 
 describe('Tasks Store', () => {
 	const mockTask: Task = {
@@ -59,8 +60,8 @@ describe('Tasks Store', () => {
 		priority: TasksPriorityOptions.medium,
 		size: TasksSizeOptions.M,
 		userId: 'test-user-id',
-		createdAt: '2024-12-25 10:00:00.000Z',
-		updatedAt: '2024-12-25 10:00:00.000Z'
+		createdAt: asIso('2024-12-25 10:00:00.000Z'),
+		updatedAt: asIso('2024-12-25 10:00:00.000Z')
 	};
 
 	const mockProject: Project = {
@@ -70,8 +71,8 @@ describe('Tasks Store', () => {
 		color: 'blue',
 		status: 'active',
 		userId: 'test-user-id',
-		createdAt: '2024-12-25 10:00:00.000Z',
-		updatedAt: '2024-12-25 10:00:00.000Z'
+		createdAt: asIso('2024-12-25 10:00:00.000Z'),
+		updatedAt: asIso('2024-12-25 10:00:00.000Z')
 	};
 
 	beforeEach(() => {

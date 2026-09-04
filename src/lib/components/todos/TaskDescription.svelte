@@ -59,8 +59,7 @@
 						: placeholder,
 					emptyEditorClass: 'is-editor-empty',
 					emptyNodeClass: 'is-empty',
-					showOnlyWhenEditable: true,
-					considerAnyAsEmpty: false
+					showOnlyWhenEditable: true
 				})
 			],
 			content: description || '<p></p>',

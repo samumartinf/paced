@@ -17,7 +17,7 @@
 	} = $props();
 
 	let lastTapTime = $state(0);
-	let tapTimeout: number | undefined = $state();
+	let tapTimeout: ReturnType<typeof setTimeout> | undefined = $state();
 	let previousCount = $state(effortCount);
 	let animationKey = $state(0);
 	let isIncreasing = $state(false);

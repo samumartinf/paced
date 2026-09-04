@@ -1,4 +1,4 @@
-import type { HabitCompletionsRecord as HabitCompletion } from '$lib/types';
+import type { HabitCompletionsRecord as HabitCompletion, IsoAutoDateString } from '$lib/types';
 import * as m from '$lib/paraglide/messages';
 import {
 	AlertTriangle,
@@ -73,8 +73,8 @@ export function formatDueDate(date: Date | string | undefined | null, task: Task
 }
 
 // Pocketbase dates
-export function toPocketBaseDate(date: Date = new Date()): string {
-  return date.toISOString().replace('T', ' ');
+export function toPocketBaseDate(date: Date = new Date()): IsoAutoDateString {
+  return date.toISOString().replace('T', ' ') as IsoAutoDateString;
 }
 
 // Icon Helper

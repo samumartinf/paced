@@ -66,10 +66,10 @@ export async function integrityCheck(): Promise<{
 		]);
 
 		const localMap = new Map(
-			(localRecords as Record<string, unknown>[]).map((r) => [r.id as string, r])
+			(localRecords as unknown as Record<string, unknown>[]).map((r) => [r.id as string, r])
 		);
 		const remoteMap = new Map(
-			(remoteRecords as Record<string, unknown>[]).map((r) => [r.id as string, r])
+			(remoteRecords as unknown as Record<string, unknown>[]).map((r) => [r.id as string, r])
 		);
 
 		for (const [id, local] of localMap) {

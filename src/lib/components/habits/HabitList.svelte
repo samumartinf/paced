@@ -82,7 +82,7 @@
 		const habitId = card.dataset.habitId;
 		if (!habitId) return;
 
-		const habit = props.habits.find(h => h.id === habitId);
+		const habit = props.habits.find((h: Habit) => h.id === habitId);
 		if (!habit) return;
 
 		cleanupDrag(habitId);
@@ -108,7 +108,7 @@
 
 				if (dropTarget && dropTarget !== card) {
 					const targetHabitId = (dropTarget as HTMLElement).dataset.habitId;
-					const targetIndex = props.habits.findIndex(h => h.id === targetHabitId);
+					const targetIndex = props.habits.findIndex((h: Habit) => h.id === targetHabitId);
 					if (targetIndex !== -1) {
 						dropIndicatorIndex = targetIndex;
 					}
@@ -116,7 +116,7 @@
 			},
 			onDragEnd: () => {
 				if (draggedHabit && dropIndicatorIndex !== null) {
-					const draggedIndex = props.habits.findIndex(h => h.id === draggedHabit!.id);
+					const draggedIndex = props.habits.findIndex((h: Habit) => h.id === draggedHabit!.id);
 					if (draggedIndex !== -1 && draggedIndex !== dropIndicatorIndex) {
 						reorderHabits(draggedIndex, dropIndicatorIndex);
 					}
