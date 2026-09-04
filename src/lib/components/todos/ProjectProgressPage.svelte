@@ -6,6 +6,7 @@
 		HabitCompletionsRecord as HabitCompletion 
 	} from '$lib/types';
 	import { HabitsColorOptions } from '$lib/types';
+	import { asIso } from '$lib/types/helpers';
 	import { getTasks, getProjects, tasksActions } from '$lib/stores/tasks.svelte';
 	import { getHabits, getCompletions, habitsActions } from '$lib/stores/habits.svelte';
 	import { getTextColorClass, getColorWithBrightness, getColor } from '$lib/utils/utils';
@@ -268,8 +269,8 @@
 						description: 'Habits not linked to specific projects',
 						color: 'blue',
 						userId: '',
-						createdAt: '',
-						updatedAt: ''
+						createdAt: asIso(''),
+						updatedAt: asIso('')
 					},
 					projectHabits: unlinkedHabits,
 					dailyActivities,

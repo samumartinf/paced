@@ -21,7 +21,7 @@ function mockAllTables(
 		tasks: any[];
 		projects: any[];
 		habit_completions: any[];
-	}>
+	}> = {}
 ) {
 	const defaults = { habits: [], tasks: [], projects: [], habit_completions: [] };
 	const data = { ...defaults, ...overrides };

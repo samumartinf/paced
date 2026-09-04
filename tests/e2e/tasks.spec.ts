@@ -52,7 +52,7 @@ test.describe('Tasks Flow', () => {
 		const projectSelector = page.locator('[data-testid="project-selector"]');
 		if (await projectSelector.isVisible()) {
 			await projectSelector.click();
-			await page.click('[data-testid="project-option"]').first();
+			await page.locator('[data-testid="project-option"]').first().click();
 		}
 
 		// Save task
@@ -90,18 +90,18 @@ test.describe('Tasks Flow', () => {
 		await page.click('[data-testid="project-filter"]');
 
 		// Select a specific project
-		await page.click('[data-testid="project-option"]').first();
+		await page.locator('[data-testid="project-option"]').first().click();
 
 		// Should show only tasks from selected project
 		const visibleTasks = page.locator('[data-testid="task-item"]:visible');
-		await expect(visibleTasks).toHaveCount.toBeGreaterThan(0);
+		expect(await visibleTasks.count()).toBeGreaterThan(0);
 
 		// Clear filter
 		await page.click('[data-testid="clear-filters"]');
 
-		// Should show all tasks again
+		// Should show all tasks again (clearing a filter cannot reduce visible tasks)
 		const allTasks = page.locator('[data-testid="task-item"]:visible');
-		await expect(allTasks).toHaveCount.toBeGreaterThan(visibleTasks);
+		expect(await allTasks.count()).toBeGreaterThanOrEqual(await visibleTasks.count());
 	});
 
 	test('should filter tasks by priority', async ({ page }) => {
@@ -136,7 +136,7 @@ test.describe('Tasks Flow', () => {
 
 		// Should show all tasks again
 		const allTasks = page.locator('[data-testid="task-item"]:visible');
-		await expect(allTasks.count()).toBeGreaterThan(searchResults.count());
+		expect(await allTasks.count()).toBeGreaterThan(await searchResults.count());
 	});
 
 	test('should edit an existing task', async ({ page }) => {

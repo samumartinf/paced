@@ -1,9 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { capturedCallbacks, mockDb, mockSyncEngine, mockBootstrap, mockStartRTBridge, mockStopRTBridge } = vi.hoisted(() => {
+const { capturedCallbacks, mockAuthStore, mockDb, mockSyncEngine, mockBootstrap, mockStartRTBridge, mockStopRTBridge } = vi.hoisted(() => {
 	const callbacks: { onChange: ((t: any, m: any) => void) | null } = { onChange: null };
+	// Mutable auth-store stand-in: tests set record/isValid directly without
+	// fighting the real PocketBase authStore's readonly typing.
+	const authStore = {
+		record: null as any,
+		isValid: false,
+		onChange: vi.fn((cb: any) => { callbacks.onChange = cb; }),
+		clear: vi.fn(() => {
+			authStore.record = null;
+			authStore.isValid = false;
+			if (callbacks.onChange) callbacks.onChange(null, null);
+		}),
+		save: vi.fn((token: string, record: any) => {
+			authStore.record = record;
+			authStore.isValid = true;
+		})
+	};
 	return {
 		capturedCallbacks: callbacks,
+		mockAuthStore: authStore,
 		mockDb: {
 			syncMeta: { get: vi.fn(), put: vi.fn() },
 			delete: vi.fn().mockResolvedValue(undefined),
@@ -22,20 +39,12 @@ vi.mock('$lib/db/bootstrap', () => ({ bootstrap: mockBootstrap }));
 vi.mock('$lib/db/rt-bridge', () => ({ startRTBridge: mockStartRTBridge, stopRTBridge: mockStopRTBridge }));
 vi.mock('$lib/pocketbase', () => ({
 	pb: {
-		authStore: {
-			record: null,
-			isValid: false,
-			onChange: vi.fn((cb: any) => { capturedCallbacks.onChange = cb; }),
-			clear: vi.fn(() => {
-				if (capturedCallbacks.onChange) capturedCallbacks.onChange(null, null);
-			})
-		},
+		authStore: mockAuthStore,
 		collection: vi.fn()
 	}
 }));
 
 import { authActions, getIsAuthenticated } from './auth-pocketbase.svelte';
-import { pb } from '$lib/pocketbase';
 
 const makeUser = (id: string) => ({
 	id,
@@ -49,14 +58,14 @@ describe('auth-pocketbase', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		capturedCallbacks.onChange = null;
-		pb.authStore.record = null;
-		pb.authStore.isValid = false;
+		mockAuthStore.record = null;
+		mockAuthStore.isValid = false;
 	});
 
 	describe('logout', () => {
 		it('stops sync engine and RT bridge, saves lastUserId', async () => {
-			pb.authStore.record = makeUser('test-user');
-			pb.authStore.isValid = true;
+			mockAuthStore.record = makeUser('test-user');
+			mockAuthStore.isValid = true;
 
 			await authActions.initAuth();
 			await authActions.logout();

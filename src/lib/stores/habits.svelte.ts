@@ -316,7 +316,7 @@ export const habitsActions = {
 
 			// Update completions map — replace existing record (multi-completion increments count on same record)
 			const existingCompletions = internalCompletionsMap[habitId] || [];
-			const existingIndex = existingCompletions.findIndex((c) => c.id === (completion as Record<string, unknown>).id);
+			const existingIndex = existingCompletions.findIndex((c) => c.id === completion.id);
 			const updatedCompletions = existingIndex >= 0
 				? Object.assign([...existingCompletions], { [existingIndex]: completion as unknown as HabitCompletion })
 				: [...existingCompletions, completion as unknown as HabitCompletion];

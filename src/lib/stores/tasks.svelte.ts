@@ -153,7 +153,7 @@ export const tasksActions = {
       internalProjects = fetchedProjects as unknown as Project[];
 
       // Schedule reminders for tasks with reminders enabled
-      await scheduleAllReminders(fetchedTasks as Task[]);
+      await scheduleAllReminders(internalTasks);
 
       return { tasks: fetchedTasks, projects: fetchedProjects };
     } catch (err) {
@@ -260,7 +260,7 @@ export const tasksActions = {
 
       // Schedule reminder if enabled
       if (newTask.reminderEnabled) {
-        await scheduleTaskReminder(newTask as Task);
+        await scheduleTaskReminder(newTask as unknown as Task);
       }
 
       return newTask;

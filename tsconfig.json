@@ -11,7 +11,15 @@
 		"strict": true,
 		"moduleResolution": "bundler"
 	},
-	"exclude": ["node_modules", "public", "build"]
+	"exclude": [
+		"node_modules",
+		"public",
+		"build",
+		// Storybook 8.6 cannot infer Svelte 5 rune-component props in Meta<T>,
+		// so every story file fails `svelte-check` with false positives about
+		// component args. Revisit when upgrading to @storybook/svelte 9.
+		"src/**/*.stories.ts"
+	]
 	// Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
 	// except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
 	//

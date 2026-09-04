@@ -52,7 +52,7 @@ vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 const { SyncEngine } = await import('./sync-engine');
 
 describe('SyncEngine', () => {
-	let engine: SyncEngine;
+	let engine: InstanceType<typeof SyncEngine>;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

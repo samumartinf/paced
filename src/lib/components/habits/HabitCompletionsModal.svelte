@@ -1,5 +1,6 @@
 <script lang="ts">
     import { type HabitsRecord as Habit, type HabitCompletionsRecord as HabitCompletion, HabitsColorOptions} from '$lib/types';
+    import { asIso } from '$lib/types/helpers';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import HabitCompletionCalendar from './HabitCompletionCalendar.svelte';
@@ -111,6 +112,8 @@
 				localDate: date.toISOString(),
 				timezoneOffsetInMinutes: new Date().getTimezoneOffset(),
 				completionCount: 1,
+				createdAt: asIso(date.toISOString()),
+				updatedAt: asIso(date.toISOString())
 			};
 			localCompletions = [...localCompletions, tempCompletion];
 		} else {
@@ -132,8 +135,8 @@
 				const newCompletion = await habitsActions.createCompletion(habit.id, dateString);
 				
 				// Replace temp completion with real one
-				localCompletions = localCompletions.map(c => 
-					c.id.startsWith('temp-') ? newCompletion : c
+				localCompletions = localCompletions.map(c =>
+					c.id.startsWith('temp-') ? (newCompletion as unknown as HabitCompletion) : c
 				);
 				
 				toast.success('Completion added successfully');

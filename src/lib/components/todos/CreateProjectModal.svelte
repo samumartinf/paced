@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ProjectsRecord as Project } from '$lib/types';
+	import { asIso } from '$lib/types/helpers';
 	import { fade, scale } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 	import { X, Trash2 } from '@lucide/svelte';
@@ -46,7 +47,7 @@
 			description = project.description || '';
 			color = project.color ? getHabitColorFromString(project.color) : HabitsColorOptions.blue;
 			status = project.status;
-			sharedEmails = project.sharedWith ? [...project.sharedWith] : [];
+			sharedEmails = project.sharedWith ? [...(project.sharedWith as string[])] : [];
 		} else if (open && !project) {
 			// Creating mode - reset form
 			name = '';
@@ -130,7 +131,7 @@
 					color,
 					status,
 					sharedWith: sharedEmails,
-					updatedAt: new Date().toISOString()
+					updatedAt: asIso(new Date().toISOString())
 				};
 				await tasksActions.updateProject(updatedProject);
 			} else if (!isEditing) {
@@ -143,8 +144,8 @@
 					color,
 					userId: getUser()?.id || '',
 					sharedWith: sharedEmails,
-					createdAt: new Date().toISOString(),
-					updatedAt: new Date().toISOString(),
+					createdAt: asIso(new Date().toISOString()),
+					updatedAt: asIso(new Date().toISOString()),
 				});
 			}
 
