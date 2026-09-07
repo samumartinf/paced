@@ -1,0 +1,46 @@
+name: Deploy PocketBase
+
+# Deploys pb_hooks/ and pb_migrations/ changes to the live PocketBase by
+# triggering the Coolify deploy webhook (the Coolify resource must be set
+# to build this repo's deploy/pocketbase.Dockerfile — see
+# docs/coolify-deploys.md). The workflow is inert until the
+# COOLIFY_PB_DEPLOY_WEBHOOK secret exists.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pb_hooks/**'
+      - 'pb_migrations/**'
+      - 'deploy/pocketbase.Dockerfile'
+  workflow_dispatch:
+
+env:
+  COOLIFY_PB_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_PB_DEPLOY_WEBHOOK }}
+  PB_HEALTH_URL: https://paced-pb.samuelmf.com/api/health
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Coolify deploy webhook
+        if: env.COOLIFY_PB_DEPLOY_WEBHOOK != ''
+        run: curl -fsS --max-time 30 -X POST "$COOLIFY_PB_DEPLOY_WEBHOOK"
+
+      - name: Wait for PocketBase to come back healthy
+        if: env.COOLIFY_PB_DEPLOY_WEBHOOK != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$PB_HEALTH_URL" >/dev/null 2>&1; then
+              echo "PocketBase healthy (attempt $i)"
+              exit 0
+            fi
+            echo "waiting for PocketBase... ($i/30)"
+            sleep 10
+          done
+          echo "::error::PocketBase did not become healthy within 5 minutes"
+          exit 1
+
+      - name: Skip notice
+        if: env.COOLIFY_PB_DEPLOY_WEBHOOK == ''
+        run: echo "COOLIFY_PB_DEPLOY_WEBHOOK not set — skipping deploy (see docs/coolify-deploys.md)"
