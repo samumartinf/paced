@@ -10,30 +10,61 @@ deploys to the existing Coolify instance automatic, before that migration.
 
 | What | How |
 |---|---|
-| PocketBase hooks + migrations | `deploy/pocketbase.Dockerfile` builds PB with `pb_hooks/` and `pb_migrations/` baked in; `.github/workflows/deploy-pocketbase.yml` triggers Coolify on push to `main` |
+| PocketBase hooks + migrations | `deploy/pocketbase.Dockerfile` builds PB with `pb_hooks/` and `pb_migrations/` baked in; `.github/workflows/deploy-pocketbase.yml` deploys **dev** on push to `main` and **prod** after approval |
 | PWA frontend | Vercel — already automatic, nothing to do here |
 | personal-site | same webhook pattern, applied in the site's own repo (snippet below) |
 
-## One-time setup (Coolify side)
+## The promote flow
 
-1. **Make the PB resource build from this repo.** In Coolify, the
-   PocketBase resource must use this repo as its source with Dockerfile
-   `deploy/pocketbase.Dockerfile` (instead of a plain image), keeping the
-   existing persistent volume mounted at `/app/pb_data`. Data is not in
-   the image; only hooks/migrations are.
-   - Before switching, note the PB version your live instance runs
-     (admin UI footer, or `GET /api/health`) and set `PB_VERSION` in
-     `deploy/pocketbase.Dockerfile` to match — the image should not
-     upgrade PocketBase as a side effect of a hooks deploy.
-2. **Copy the deploy webhook.** Resource → Webhooks → *Deploy Webhook
-   URL* (looks like `https://coolify.samuelmf.com/webhook/deploy/...`).
-3. **Add the GitHub secret.** Repo → Settings → Secrets and variables →
-   Actions → `COOLIFY_PB_DEPLOY_WEBHOOK` = that URL.
-4. **Trigger once manually** (`workflow_dispatch` in the Actions tab) and
-   watch the health-check step — it polls `/api/health` for up to 5 min.
+```
+push to main (pb_* paths)
+  └─> CI: deploy DEV  (paced-pb-dev.samuelmf.com)  — automatic
+        └─> CI: deploy PROD (paced-pb.samuelmf.com) — only after your
+            approval on the "production" GitHub Environment
+```
 
-After that: a push that touches `pb_hooks/**` or `pb_migrations/**`
-deploys automatically. Other pushes do not touch the backend.
+Both jobs health-check their instance (`/api/health`, 5 min budget) and
+fail loudly if it doesn't come back.
+
+## One-time setup
+
+### 1. Create the dev PocketBase in Coolify
+
+New resource from **this repo**, Dockerfile `deploy/pocketbase.Dockerfile`:
+
+- Domain: `paced-pb-dev.samuelmf.com` (Coolify proxy handles TLS)
+- New **empty** volume mounted at `/app/pb_data` — on first start the
+  `init_schema` migration provisions the full schema automatically
+- Nothing else; it should be disposable (delete the volume to reset it)
+
+Optional but recommended once: restore a production backup into the dev
+volume (Admin UI → Backups) to rehearse the production upgrade on real
+data before touching prod.
+
+### 2. Point production at the repo image
+
+In Coolify, the production PB resource uses this repo as its source with
+the same Dockerfile, keeping the **existing** `/app/pb_data` volume.
+Note: the image ships PocketBase **0.40.3** while prod currently runs
+0.29.2 — the first prod deploy is also a PB upgrade, which is exactly
+why dev exists: rehearse it there first (ideally with the restored
+backup), then approve prod.
+
+### 3. Webhooks + secrets
+
+- Copy both deploy webhook URLs (resource → Webhooks → Deploy Webhook).
+- Repo → Settings → Secrets and variables → Actions:
+  - `COOLIFY_PB_DEV_WEBHOOK` = dev instance's URL
+  - `COOLIFY_PB_PROD_WEBHOOK` = production instance's URL
+- Repo → Settings → Environments → create **production** → add yourself
+  under **Required reviewers** (this is the approval gate).
+
+### 4. Trigger once manually
+
+`workflow_dispatch` in the Actions tab; watch both health-check steps.
+Subsequently: pushes touching `pb_hooks/**`, `pb_migrations/**` or the
+Dockerfile deploy dev automatically; other pushes don't touch the
+backend.
 
 ## Caveats
 
@@ -44,9 +75,13 @@ deploys automatically. Other pushes do not touch the backend.
   starting the new one, so there is a short downtime window on each
   deploy. Acceptable today; the compose/Caddy endgame does not change
   this for a single PB instance.
-- **Schema migration safety**: pending migrations in `pb_migrations/`
-  run on container start. Test migrations locally against a throwaway
-  `pb_data` first (see `pb_migrations/README.md`).
+- **Schema migration safety**: pending migrations run on container
+  start. The migrations in `pb_migrations/` are guarded and were
+  verified end-to-end locally against real PB binaries (see
+  `pb_migrations/README.md`); follow the same procedure for new ones.
+- **PB version pinning**: `PB_VERSION` in the Dockerfile is deliberate.
+  Bump it, let dev verify it, then approve prod — never as a side
+  effect of a hooks deploy.
 
 ## personal-site (samuelmf.com)
 

@@ -1,35 +1,39 @@
 // pb_hooks/deletions.pb.js
 //
-// Prerequisites:
-// 1. Create a "deletions" collection in PocketBase Admin UI with these fields:
-//    - recordId (text, required)  — id of the deleted record
-//    - table   (text, required)  — collection name (habits, tasks, projects, habit_completions)
-//    - userId  (text, required)  — owner of the deleted record
-//    - created (date, required)  — when the deletion happened
-// 2. The deletions collection must allow "created" as a manual date field
-//    (disable "Automatically set created" in collection settings, or the hook below
-//     will conflict with the system-managed field).
+// Offline-first deletion tombstones.
 //
-// This hook writes a tombstone record whenever a tracked record is deleted,
-// enabling offline clients to learn about the deletion via pullChanges.
+// Whenever a tracked record is deleted (including cascade deletes), a
+// tombstone row is written to the `deletions` collection so offline
+// clients can learn about the deletion on their next pullChanges.
+//
+// The `deletions` collection is created by
+// pb_migrations/1757160002_add_deletions.js — no manual setup needed.
+//
+// API note: uses the PocketBase >= 0.23 JSVM APIs ($app,
+// onRecordAfterDeleteSuccess, Record.set) — the pre-0.23 dao() APIs no
+// longer exist.
 
-const TRACKED_TABLES = ['habits', 'tasks', 'projects', 'habit_completions'];
+// NOTE: do NOT declare constants at file top-level — PocketBase's pooled
+// JS runtimes do not share file-scope bindings with hook callbacks
+// (ReferenceError at delete time, which fails the whole delete transaction).
 
-onRecordAfterDelete((e) => {
-	const collection = e.collection;
-	if (!TRACKED_TABLES.includes(collection.name)) return;
+onRecordAfterDeleteSuccess((e) => {
+	const TRACKED_TABLES = ['habits', 'tasks', 'projects', 'habit_completions'];
+
+	// NB: RecordEvent exposes e.record (NOT e.collection) — the collection
+	// is reached via the record's collection() method.
+	const collectionName = e.record.collection().name;
+	if (!TRACKED_TABLES.includes(collectionName)) return;
 
 	try {
-		const dao = $app.dao();
-		const deletionsCollection = dao.findCollectionByNameOrId('deletions');
+		const deletionsCollection = $app.findCollectionByNameOrId('deletions');
 
-		const tombstone = new Record(deletionsCollection, {
-			recordId: e.record.id,
-			table: collection.name,
-			userId: e.record.get('userId')
-		});
+		const tombstone = new Record(deletionsCollection);
+		tombstone.set('recordId', e.record.id);
+		tombstone.set('table', collectionName);
+		tombstone.set('userId', e.record.get('userId') || '');
 
-		dao.saveRecord(tombstone);
+		$app.save(tombstone);
 	} catch (err) {
 		console.error('Failed to write deletion tombstone:', err);
 	}

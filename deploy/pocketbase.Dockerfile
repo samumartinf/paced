@@ -3,12 +3,13 @@
 # deploy webhook (see .github/workflows/deploy-pocketbase.yml and
 # docs/coolify-deploys.md).
 #
-# IMPORTANT: set PB_VERSION below to the version your live instance runs
-# (check the admin UI footer or GET /api/health), so this image upgrades
-# you only when *you* change it.
+# PB_VERSION is pinned to a version verified against this repo's hooks and
+# migrations (full e2e: migrations + tombstone hook + cascade deletes, on a
+# fresh database). Upgrade it deliberately: bump here, let CI deploy the
+# DEV instance first, verify, then approve the production deploy.
 
 FROM alpine:3.20
-ARG PB_VERSION=0.28.4
+ARG PB_VERSION=0.40.3
 
 RUN apk add --no-cache unzip ca-certificates \
 	&& addgroup -g 1000 pb \
