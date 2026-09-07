@@ -11,10 +11,14 @@
 FROM alpine:3.20
 ARG PB_VERSION=0.40.3
 
+# BuildKit supplies TARGETARCH (amd64 / arm64) matching the server CPU —
+# the image runs natively on x86 and ARM (Hetzner CAX) without emulation.
+ARG TARGETARCH
+
 RUN apk add --no-cache unzip ca-certificates \
 	&& addgroup -g 1000 pb \
 	&& adduser -D -u 1000 -G pb pb \
-	&& wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_amd64.zip" -O /tmp/pb.zip \
+	&& wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
 	&& unzip -o /tmp/pb.zip -d /usr/local/bin \
 	&& chmod +x /usr/local/bin/pocketbase \
 	&& rm /tmp/pb.zip
