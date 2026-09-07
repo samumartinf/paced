@@ -1,10 +1,15 @@
 name: Deploy PocketBase
 
-# Deploys pb_hooks/ and pb_migrations/ changes to the live PocketBase by
-# triggering the Coolify deploy webhook (the Coolify resource must be set
-# to build this repo's deploy/pocketbase.Dockerfile — see
-# docs/coolify-deploys.md). The workflow is inert until the
-# COOLIFY_PB_DEPLOY_WEBHOOK secret exists.
+# Deploys PocketBase changes (hooks + migrations) via the Coolify deploy
+# webhooks:
+#   - push to main touching pb paths -> deploys the DEV instance
+#     (paced-pb-dev.samuelmf.com) automatically
+#   - production (paced-pb.samuelmf.com) deploys only after deploy-dev
+#     succeeds AND the "production" environment approval (see repo
+#     Settings -> Environments -> production -> Required reviewers)
+#
+# Both jobs are inert until their webhook secret exists.
+# See docs/coolify-deploys.md for the one-time setup.
 
 on:
   push:
@@ -16,31 +21,56 @@ on:
   workflow_dispatch:
 
 env:
-  COOLIFY_PB_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_PB_DEPLOY_WEBHOOK }}
-  PB_HEALTH_URL: https://paced-pb.samuelmf.com/api/health
+  DEV_WEBHOOK: ${{ secrets.COOLIFY_PB_DEV_WEBHOOK }}
+  PROD_WEBHOOK: ${{ secrets.COOLIFY_PB_PROD_WEBHOOK }}
+  DEV_HEALTH_URL: https://paced-pb-dev.samuelmf.com/api/health
+  PROD_HEALTH_URL: https://paced-pb.samuelmf.com/api/health
 
 jobs:
-  deploy:
+  deploy-dev:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Coolify deploy webhook
-        if: env.COOLIFY_PB_DEPLOY_WEBHOOK != ''
-        run: curl -fsS --max-time 30 -X POST "$COOLIFY_PB_DEPLOY_WEBHOOK"
+      - name: Trigger Coolify deploy webhook (dev)
+        if: env.DEV_WEBHOOK != ''
+        run: curl -fsS --max-time 30 -X POST "$DEV_WEBHOOK"
 
-      - name: Wait for PocketBase to come back healthy
-        if: env.COOLIFY_PB_DEPLOY_WEBHOOK != ''
+      - name: Wait for dev PocketBase to come back healthy
+        if: env.DEV_WEBHOOK != ''
         run: |
           for i in $(seq 1 30); do
-            if curl -fsS --max-time 10 "$PB_HEALTH_URL" >/dev/null 2>&1; then
-              echo "PocketBase healthy (attempt $i)"
-              exit 0
+            if curl -fsS --max-time 10 "$DEV_HEALTH_URL" >/dev/null 2>&1; then
+              echo "dev PocketBase healthy (attempt $i)"; exit 0
             fi
-            echo "waiting for PocketBase... ($i/30)"
-            sleep 10
+            echo "waiting for dev PocketBase... ($i/30)"; sleep 10
           done
-          echo "::error::PocketBase did not become healthy within 5 minutes"
+          echo "::error::dev PocketBase did not become healthy within 5 minutes"
           exit 1
 
       - name: Skip notice
-        if: env.COOLIFY_PB_DEPLOY_WEBHOOK == ''
-        run: echo "COOLIFY_PB_DEPLOY_WEBHOOK not set — skipping deploy (see docs/coolify-deploys.md)"
+        if: env.DEV_WEBHOOK == ''
+        run: echo "COOLIFY_PB_DEV_WEBHOOK not set — skipping dev deploy"
+
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger Coolify deploy webhook (prod)
+        if: env.PROD_WEBHOOK != ''
+        run: curl -fsS --max-time 30 -X POST "$PROD_WEBHOOK"
+
+      - name: Wait for prod PocketBase to come back healthy
+        if: env.PROD_WEBHOOK != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$PROD_HEALTH_URL" >/dev/null 2>&1; then
+              echo "prod PocketBase healthy (attempt $i)"; exit 0
+            fi
+            echo "waiting for prod PocketBase... ($i/30)"; sleep 10
+          done
+          echo "::error::prod PocketBase did not become healthy within 5 minutes"
+          exit 1
+
+      - name: Skip notice
+        if: env.PROD_WEBHOOK == ''
+        run: echo "COOLIFY_PB_PROD_WEBHOOK not set — skipping prod deploy"
