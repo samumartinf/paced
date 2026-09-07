@@ -1,0 +1,31 @@
+# PocketBase for Paced — built from this repo so that pb_hooks/ and
+# pb_migrations/ ship as part of the image. Deployed via the Coolify
+# deploy webhook (see .github/workflows/deploy-pocketbase.yml and
+# docs/coolify-deploys.md).
+#
+# IMPORTANT: set PB_VERSION below to the version your live instance runs
+# (check the admin UI footer or GET /api/health), so this image upgrades
+# you only when *you* change it.
+
+FROM alpine:3.20
+ARG PB_VERSION=0.28.4
+
+RUN apk add --no-cache unzip ca-certificates \
+	&& addgroup -g 1000 pb \
+	&& adduser -D -u 1000 -G pb pb \
+	&& wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_amd64.zip" -O /tmp/pb.zip \
+	&& unzip -o /tmp/pb.zip -d /usr/local/bin \
+	&& chmod +x /usr/local/bin/pocketbase \
+	&& rm /tmp/pb.zip
+
+# Hooks and migrations are baked into the image; pb_data is NOT — it must
+# come from a mounted volume (Coolify: mount your existing pb_data at
+# /app/pb_data). PocketBase looks for pb_hooks/ and pb_migrations/ as
+# siblings of pb_data, which is exactly this layout.
+COPY --chown=pb:pb pb_hooks /app/pb_hooks
+COPY --chown=pb:pb pb_migrations /app/pb_migrations
+
+WORKDIR /app
+USER pb
+EXPOSE 8080
+CMD ["pocketbase", "serve", "--http=0.0.0.0:8080"]
