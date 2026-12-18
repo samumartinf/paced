@@ -61,8 +61,11 @@ export class SyncEngine {
 							break;
 					}
 				} catch (e: any) {
-					// 404 on delete means it's already gone — idempotent, mark synced
-					if (item.op === 'delete' && e?.status === 404) {
+					// 404 on delete means it's already gone — idempotent, mark synced.
+					// 404 on update means the record was deleted on the server while we
+					// were offline — also terminal: don't retry it forever (the local row
+					// is removed by the tombstone pull / stays flagged until then).
+					if ((item.op === 'delete' || item.op === 'update') && e?.status === 404) {
 						await syncQueue.markSynced(item.id!);
 					} else {
 						const errorMsg = e instanceof Error ? e.message : String(e);
@@ -98,7 +101,12 @@ export class SyncEngine {
 
 	async pullChanges(): Promise<void> {
 		const tokenRecord = await db.syncMeta.get('last_sync_token');
-		const token = tokenRecord?.value;
+		const tokenRaw = tokenRecord?.value;
+		// PocketBase stores dates as "YYYY-MM-DD HH:MM:SS.sssZ" and compares
+		// filter values lexicographically: an ISO 'T' separator sorts AFTER
+		// the space, so `updatedAt > "<iso-token>"` matches nothing for rows
+		// written later the same day (measured). Normalise to PB's format.
+		const token = tokenRaw ? tokenRaw.replace('T', ' ') : undefined;
 
 		let maxTimestamp = 0;
 
@@ -115,9 +123,12 @@ export class SyncEngine {
 						const all = await pb.collection(tableName).getFullList({
 							requestKey: `pull_all_${tableName}`
 						});
+						const tokenMs = new Date(token.replace(' ', 'T')).getTime();
 						records = all.filter((r: any) => {
 							const ts = r.updatedAt || r.updated;
-							return ts && ts > token;
+							if (!ts) return false;
+							const tsMs = new Date(String(ts).replace(' ', 'T')).getTime();
+							return Number.isFinite(tsMs) && tsMs > tokenMs;
 						});
 					}
 				} else {
@@ -148,7 +159,7 @@ export class SyncEngine {
 		// Fetch tombstones — remote deletes propagated via the deletions collection
 		try {
 			const deletions = await pb.collection('deletions').getFullList({
-				filter: `created > "${token}"`,
+				...(token ? { filter: `created > "${token}"` } : {}),
 				requestKey: 'pull_deletions'
 			});
 
@@ -172,11 +183,13 @@ export class SyncEngine {
 			}
 		}
 
-		// Server-derived sync token: max timestamp seen across records and tombstones
+		// Server-derived sync token: max timestamp seen across records and tombstones.
+		// Stored in PocketBase's own date serialisation ("YYYY-MM-DD HH:MM:SS.sssZ")
+		// so `updatedAt > token` / `created > token` filters compare equal formats.
 		if (maxTimestamp > 0) {
 			await db.syncMeta.put({
 				key: 'last_sync_token',
-				value: new Date(maxTimestamp).toISOString()
+				value: new Date(maxTimestamp).toISOString().replace('T', ' ')
 			});
 		}
 	}
@@ -206,6 +219,12 @@ export class SyncEngine {
 	}
 
 	start(): void {
+		// Idempotent: initAuth and its onChange handler can both call start().
+		// Without this guard every call stacks another set of listeners.
+		if (this.handleOnline) {
+			this.startPolling();
+			return;
+		}
 		this.handleOnline = () => {
 			this.sync();
 		};
