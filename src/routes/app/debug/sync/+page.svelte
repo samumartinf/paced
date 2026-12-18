@@ -76,7 +76,12 @@
 	}
 
 	async function resetBootstrap() {
-		await db.syncMeta.delete('bootstrapped');
+		const keys = (await db.syncMeta.toArray())
+			.filter((m) => m.key === 'bootstrapped' || m.key.startsWith('bootstrapped:'))
+			.map((m) => m.key);
+		for (const key of keys) {
+			await db.syncMeta.delete(key);
+		}
 		statusMessage = 'Bootstrap flag cleared. Reload to re-bootstrap.';
 	}
 </script>
