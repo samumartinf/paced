@@ -30,6 +30,12 @@ RUN apk add --no-cache unzip ca-certificates \
 COPY --chown=pb:pb pb_hooks /app/pb_hooks
 COPY --chown=pb:pb pb_migrations /app/pb_migrations
 
+# pb_data must exist in the image owned by pb: Docker seeds a fresh named
+# volume from the image directory (including ownership). Without it the
+# volume mount is root-owned and the non-root pb user cannot write -> "unable
+# to open database file (14)" and the server exits at startup.
+RUN mkdir -p /app/pb_data && chown pb:pb /app/pb_data
+
 WORKDIR /app
 USER pb
 EXPOSE 8080
