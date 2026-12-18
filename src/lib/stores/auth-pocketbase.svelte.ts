@@ -13,6 +13,7 @@ let internalUser = $state<User | null>(null);
 let internalIsLoading = $state(true);
 let internalIsAuthenticated = $state(false);
 let isInitialized = $state(false);
+let unsubscribeAuthChange: (() => void) | null = null;
 
 // Getter functions to access state
 export function getUser(): User | null {
@@ -75,8 +76,15 @@ export const authActions = {
 			startRTBridge();
 		}
 
-		// Listen for auth changes and sync with storage
-		pb.authStore.onChange(async (token, model) => {
+		// Listen for auth changes and sync with storage.
+		// initAuth is called from the root layout, the /app layout and the
+		// login page; replace the previous handler instead of stacking
+		// another one (duplicated bootstrap/sync/RT work per login).
+		if (unsubscribeAuthChange) {
+			unsubscribeAuthChange();
+			unsubscribeAuthChange = null;
+		}
+		unsubscribeAuthChange = pb.authStore.onChange(async (token, model) => {
 			internalUser = convertToUser(model);
 			internalIsLoading = false;
 			internalIsAuthenticated = !!token;
