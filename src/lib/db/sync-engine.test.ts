@@ -552,7 +552,8 @@ describe('SyncEngine', () => {
 
 			expect(mockDb.syncMeta.put).toHaveBeenCalledWith({
 				key: 'last_sync_token',
-				value: '2024-06-15T12:30:00.000Z'
+				// PB date format (space, not 'T') so filter comparisons work
+				value: '2024-06-15 12:30:00.000Z'
 			});
 		});
 	});
