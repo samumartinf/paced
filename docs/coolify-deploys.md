@@ -8,11 +8,11 @@ deploys to the existing Coolify instance automatic, before that migration.
 
 ## What is automated
 
-| What | How |
-|---|---|
+| What                          | How                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PocketBase hooks + migrations | `deploy/pocketbase.Dockerfile` builds PB with `pb_hooks/` and `pb_migrations/` baked in; `.github/workflows/deploy-pocketbase.yml` deploys **dev** on push to `main` and **prod** after approval |
-| PWA frontend | Vercel — already automatic, nothing to do here |
-| personal-site | same webhook pattern, applied in the site's own repo (snippet below) |
+| PWA frontend                  | Vercel — already automatic, nothing to do here                                                                                                                                                   |
+| personal-site                 | same webhook pattern, applied in the site's own repo (snippet below)                                                                                                                             |
 
 ## The promote flow
 

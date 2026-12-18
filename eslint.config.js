@@ -11,6 +11,12 @@ const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
 export default ts.config(
 	includeIgnoreFile(gitignorePath),
+	{
+		// PocketBase JSVM migrations/hooks: `/// <reference path="../pb_data/types.d.ts" />`
+		// is the PB tooling convention and their globals (`migrate`, `onRecord*`,
+		// `$app`, `AutodateField`, ...) are injected at runtime by PocketBase.
+		ignores: ['pb_migrations/**', 'pb_hooks/**']
+	},
 	js.configs.recommended,
 	...ts.configs.recommended,
 	...svelte.configs.recommended,
