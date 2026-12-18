@@ -152,41 +152,45 @@ describe('dataLayer', () => {
 	});
 
 	describe('getTasks', () => {
-		it('returns tasks for current user when no status filter provided', async () => {
-			const mockTasks = [
-				{ id: 't1', title: 'Task 1', userId: 'u1', status: 'todo' },
-				{ id: 't2', title: 'Task 2', userId: 'u1', status: 'done' }
-			];
-			mockDb.tasks.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(mockTasks) })
-			});
+		it('returns own tasks plus tasks in visible projects from Dexie', async () => {
+			mockGetUser.mockReturnValueOnce({ id: 'u1', email: 'me@test.dev' });
+			mockDb.tasks.toArray.mockResolvedValue([
+				{ id: 't1', title: 'Mine', userId: 'u1', projectId: null, status: 'todo' },
+				{
+					id: 't2',
+					title: 'In shared project',
+					userId: 'u2',
+					projectId: 'p-shared',
+					status: 'todo'
+				},
+				{
+					id: 't3',
+					title: 'Other user private',
+					userId: 'u2',
+					projectId: 'p-other',
+					status: 'todo'
+				}
+			]);
+			mockDb.projects.toArray.mockResolvedValue([
+				{ id: 'p-shared', name: 'Shared', userId: 'u2', sharedWith: ['ME@test.dev'] },
+				{ id: 'p-other', name: 'Other', userId: 'u2', sharedWith: [] }
+			]);
 
 			const result = await dataLayer.getTasks();
 
-			expect(mockDb.tasks.where).toHaveBeenCalledWith('userId');
-			expect(result).toEqual(mockTasks);
+			expect(result.map((t: any) => t.id)).toEqual(['t1', 't2']);
 		});
 
-		it('filters tasks by userId and status when provided', async () => {
-			const allMockTasks = [
-				{ id: 't1', title: 'Task 1', userId: 'u1', status: 'todo' },
-				{ id: 't2', title: 'Task 2', userId: 'u1', status: 'done' },
-				{ id: 't3', title: 'Task 3', userId: 'u2', status: 'todo' }
-			];
-			mockDb.tasks.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({
-					toArray: vi.fn().mockResolvedValue(allMockTasks),
-					filter: vi.fn().mockReturnValue({
-						toArray: vi.fn().mockResolvedValue(allMockTasks.filter((t) => t.status === 'todo'))
-					})
-				})
-			});
+		it('filters tasks by status when provided', async () => {
+			mockDb.tasks.toArray.mockResolvedValue([
+				{ id: 't1', title: 'Task 1', userId: 'u1', status: 'todo', projectId: null },
+				{ id: 't2', title: 'Task 2', userId: 'u1', status: 'done', projectId: null }
+			]);
+			mockDb.projects.toArray.mockResolvedValue([]);
 
 			const result = await dataLayer.getTasks('todo');
 
-			expect(mockDb.tasks.where).toHaveBeenCalledWith('userId');
-			const filteredTodo = result.filter((t: any) => t.status === 'todo');
-			expect(filteredTodo).toHaveLength(2);
+			expect(result.map((t: any) => t.id)).toEqual(['t1']);
 		});
 
 		it('returns empty array when no user is logged in', async () => {
@@ -199,36 +203,17 @@ describe('dataLayer', () => {
 	});
 
 	describe('getProjects', () => {
-		it('returns projects for current user from Dexie', async () => {
-			const mockProjects = [
-				{ id: 'p1', name: 'Project 1', userId: 'u1' },
-				{ id: 'p2', name: 'Project 2', userId: 'u1' }
-			];
-			mockDb.projects.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(mockProjects) })
-			});
+		it('returns own projects and projects shared with the current user', async () => {
+			mockGetUser.mockReturnValueOnce({ id: 'u1', email: 'me@test.dev' });
+			mockDb.projects.toArray.mockResolvedValue([
+				{ id: 'p1', name: 'Mine', userId: 'u1', sharedWith: [] },
+				{ id: 'p2', name: 'Shared with me', userId: 'u2', sharedWith: ['ME@test.dev'] },
+				{ id: 'p3', name: 'Not shared with me', userId: 'u2', sharedWith: ['someone@else.dev'] }
+			]);
 
 			const result = await dataLayer.getProjects();
 
-			expect(mockDb.projects.where).toHaveBeenCalledWith('userId');
-			expect(result).toEqual(mockProjects);
-		});
-
-		it('excludes projects belonging to other users', async () => {
-			const mockProjects = [
-				{ id: 'p1', name: 'Mine', userId: 'u1' },
-				{ id: 'p2', name: 'Theirs', userId: 'u2' }
-			];
-			mockDb.projects.where.mockReturnValue({
-				equals: vi.fn().mockImplementation((uid: string) => ({
-					toArray: vi.fn().mockResolvedValue(mockProjects.filter((p) => p.userId === uid))
-				}))
-			});
-
-			const result = await dataLayer.getProjects();
-
-			expect(result).toHaveLength(1);
-			expect(result[0].id).toBe('p1');
+			expect(result.map((p: any) => p.id)).toEqual(['p1', 'p2']);
 		});
 
 		it('returns empty array when no user is logged in', async () => {
@@ -408,9 +393,8 @@ describe('dataLayer', () => {
 			expect(mockDb.habits.put).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'server-uuid' })
 			);
-			expect(mockDb.habits.update).toHaveBeenCalledWith(
-				'server-uuid',
-				expect.objectContaining({ _synced: true })
+			expect(mockDb.habits.put).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: 'server-uuid', _synced: true })
 			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
@@ -470,7 +454,9 @@ describe('dataLayer', () => {
 			);
 			expect(pb.collection).toHaveBeenCalledWith('habits');
 			expect(pbCollectionMock.update).toHaveBeenCalledWith('h1', changes);
-			expect(mockDb.habits.update).toHaveBeenCalledWith('h1', { _synced: true });
+			expect(mockDb.habits.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'h1', _synced: true })
+			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
 		});
@@ -635,9 +621,8 @@ describe('dataLayer', () => {
 			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'server-comp-id' })
 			);
-			expect(mockDb.habitCompletions.update).toHaveBeenCalledWith(
-				'server-comp-id',
-				expect.objectContaining({ _synced: true })
+			expect(mockDb.habitCompletions.put).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: 'server-comp-id', _synced: true })
 			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
@@ -674,7 +659,9 @@ describe('dataLayer', () => {
 				'c1',
 				expect.objectContaining({ completionCount: 2 })
 			);
-			expect(mockDb.habitCompletions.update).toHaveBeenCalledWith('c1', { _synced: true });
+			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'c1', _synced: true })
+			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
 		});
@@ -835,9 +822,8 @@ describe('dataLayer', () => {
 			expect(mockDb.tasks.put).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'server-task-id' })
 			);
-			expect(mockDb.tasks.update).toHaveBeenCalledWith(
-				'server-task-id',
-				expect.objectContaining({ _synced: true })
+			expect(mockDb.tasks.put).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: 'server-task-id', _synced: true })
 			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
@@ -869,7 +855,9 @@ describe('dataLayer', () => {
 			);
 			expect(pb.collection).toHaveBeenCalledWith('tasks');
 			expect(pbCollectionMock.update).toHaveBeenCalledWith('t1', changes);
-			expect(mockDb.tasks.update).toHaveBeenCalledWith('t1', { _synced: true });
+			expect(mockDb.tasks.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 't1', _synced: true })
+			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
 		});
@@ -948,9 +936,8 @@ describe('dataLayer', () => {
 			expect(mockDb.projects.put).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'server-proj-id' })
 			);
-			expect(mockDb.projects.update).toHaveBeenCalledWith(
-				'server-proj-id',
-				expect.objectContaining({ _synced: true })
+			expect(mockDb.projects.put).toHaveBeenLastCalledWith(
+				expect.objectContaining({ id: 'server-proj-id', _synced: true })
 			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
@@ -982,7 +969,9 @@ describe('dataLayer', () => {
 			);
 			expect(pb.collection).toHaveBeenCalledWith('projects');
 			expect(pbCollectionMock.update).toHaveBeenCalledWith('p1', changes);
-			expect(mockDb.projects.update).toHaveBeenCalledWith('p1', { _synced: true });
+			expect(mockDb.projects.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'p1', _synced: true })
+			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);
 		});

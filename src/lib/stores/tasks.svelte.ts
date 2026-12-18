@@ -20,25 +20,34 @@ let internalIsInitialLoading = $state(false);
 let internalError = $state<string | null>(null);
 
 // Subscribe to Dexie liveQuery for reactive UI updates when Dexie changes
-// (from RT bridge, pullChanges, or local writes)
+// (from RT bridge, pullChanges, or local writes). Visibility mirrors the
+// PocketBase rules: own rows + shared projects (sharedWith contains my
+// email) + every task that belongs to a visible project.
 if (typeof indexedDB !== 'undefined') {
-	liveQuery(() => db.tasks.toArray()).subscribe({
-		next: (tasks) => {
-			const uid = getUser()?.id;
-			internalTasks = uid
-				? (tasks as unknown as Task[]).filter((t) => t.userId === uid)
-				: (tasks as unknown as Task[]);
+	liveQuery(async () => ({
+		tasks: await db.tasks.toArray(),
+		projects: await db.projects.toArray()
+	})).subscribe({
+		next: ({ tasks, projects }) => {
+			const u = getUser();
+			const uid = u?.id;
+			const email = (u?.email || '').toLowerCase();
+			if (!uid) {
+				internalProjects = projects as unknown as Project[];
+				internalTasks = tasks as unknown as Task[];
+				return;
+			}
+			const visibleProjects = (projects as unknown as Project[]).filter((p) => {
+				const shared = Array.isArray(p.sharedWith) ? (p.sharedWith as string[]) : [];
+				return p.userId === uid || shared.some((e) => String(e).toLowerCase() === email);
+			});
+			const ids = new Set(visibleProjects.map((p) => p.id));
+			internalProjects = visibleProjects;
+			internalTasks = (tasks as unknown as Task[]).filter(
+				(t) => t.userId === uid || (!!t.projectId && ids.has(t.projectId))
+			);
 		},
-		error: (err) => console.error('liveQuery error (tasks):', err)
-	});
-	liveQuery(() => db.projects.toArray()).subscribe({
-		next: (projects) => {
-			const uid = getUser()?.id;
-			internalProjects = uid
-				? (projects as unknown as Project[]).filter((p) => p.userId === uid)
-				: (projects as unknown as Project[]);
-		},
-		error: (err) => console.error('liveQuery error (projects):', err)
+		error: (err) => console.error('liveQuery error (tasks/projects):', err)
 	});
 }
 
