@@ -13,6 +13,8 @@ const { mockDb } = vi.hoisted(() => ({
 
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 
+import { pbToHabit } from './mappers';
+
 const { integrityCheck } = await import('./integrity');
 
 function mockAllTables(
@@ -41,13 +43,10 @@ describe('Integrity Checker', () => {
 	});
 
 	it('returns passed=true when Dexie and PB match', async () => {
-		mockAllTables({
-			habits: [{ id: 'h1', name: 'Read', userId: 'u1', _synced: true, _updatedAt: 100 }]
-		});
+		const pbHabit = { id: 'h1', name: 'Read', userId: 'u1', updatedAt: '2024-01-15 00:00:00.000Z' };
+		mockAllTables({ habits: [pbToHabit(pbHabit)] });
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi
-				.fn()
-				.mockResolvedValue(name === 'habits' ? [{ id: 'h1', name: 'Read', userId: 'u1' }] : [])
+			getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [pbHabit] : [])
 		}));
 
 		const result = await integrityCheck();
@@ -83,15 +82,17 @@ describe('Integrity Checker', () => {
 	});
 
 	it('detects mismatched records', async () => {
-		mockAllTables({
-			habits: [{ id: 'h1', name: 'Local Name', userId: 'u1', _synced: true, _updatedAt: 100 }]
-		});
+		const pbHabit = {
+			id: 'h1',
+			name: 'Local Name',
+			userId: 'u1',
+			updatedAt: '2024-01-15 00:00:00.000Z'
+		};
+		mockAllTables({ habits: [pbToHabit(pbHabit)] });
 		(pb.collection as any).mockImplementation((name: string) => ({
 			getFullList: vi
 				.fn()
-				.mockResolvedValue(
-					name === 'habits' ? [{ id: 'h1', name: 'Remote Name', userId: 'u1' }] : []
-				)
+				.mockResolvedValue(name === 'habits' ? [{ ...pbHabit, name: 'Remote Name' }] : [])
 		}));
 
 		const result = await integrityCheck();
@@ -109,17 +110,15 @@ describe('Integrity Checker', () => {
 	});
 
 	it('ignores _synced and _updatedAt when comparing', async () => {
-		mockAllTables({
-			habits: [{ id: 'h1', name: 'Same', userId: 'u1', _synced: true, _updatedAt: 100 }]
-		});
+		const pbHabit = {
+			id: 'h1',
+			name: 'Same',
+			userId: 'u1',
+			updatedAt: '2024-01-15T00:00:00Z'
+		};
+		mockAllTables({ habits: [{ ...pbToHabit(pbHabit), _updatedAt: 42 }] });
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi
-				.fn()
-				.mockResolvedValue(
-					name === 'habits'
-						? [{ id: 'h1', name: 'Same', userId: 'u1', updatedAt: '2024-01-15T00:00:00Z' }]
-						: []
-				)
+			getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [pbHabit] : [])
 		}));
 
 		const result = await integrityCheck();
@@ -127,25 +126,18 @@ describe('Integrity Checker', () => {
 	});
 
 	it('ignores PB meta fields (created, updated, collectionId, expand)', async () => {
-		mockAllTables({
-			habits: [{ id: 'h1', name: 'Same', userId: 'u1', _synced: true, _updatedAt: 100 }]
-		});
+		const pbHabit = {
+			id: 'h1',
+			name: 'Same',
+			userId: 'u1',
+			created: '2024-01-15T00:00:00Z',
+			updated: '2024-01-15T12:00:00Z',
+			collectionId: 'abc123',
+			collectionName: 'habits'
+		};
+		mockAllTables({ habits: [pbToHabit(pbHabit)] });
 		(pb.collection as any).mockImplementation((name: string) => ({
-			getFullList: vi.fn().mockResolvedValue(
-				name === 'habits'
-					? [
-							{
-								id: 'h1',
-								name: 'Same',
-								userId: 'u1',
-								created: '2024-01-15T00:00:00Z',
-								updated: '2024-01-15T12:00:00Z',
-								collectionId: 'abc123',
-								collectionName: 'habits'
-							}
-						]
-					: []
-			)
+			getFullList: vi.fn().mockResolvedValue(name === 'habits' ? [pbHabit] : [])
 		}));
 
 		const result = await integrityCheck();
