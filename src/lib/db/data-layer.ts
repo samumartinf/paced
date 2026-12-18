@@ -4,10 +4,34 @@ import { syncQueue } from '$lib/db/sync-queue';
 import { getUser } from '$lib/stores/auth-pocketbase.svelte';
 import { useDexieReads } from '$lib/db/flags';
 import { getLocalDateString } from '$lib/utils/date-utils';
+import { pbToHabit, pbToTask, pbToProject, pbToCompletion } from '$lib/db/mappers';
 import type { HabitRecord, TaskRecord, ProjectRecord, HabitCompletionRecord } from '$lib/db/schema';
 
 function mapPBToRecord<T>(record: Record<string, unknown>): T {
 	return { ...record, _synced: true, _updatedAt: Date.now() } as unknown as T;
+}
+
+// Shared projects are visible to the people listed in `sharedWith`
+// (emails), mirroring the PocketBase list rules. Offline reads must apply
+// the same visibility rules as the server or collaborators lose access to
+// shared projects/tasks whenever Dexie reads are on.
+function isSharedWithUser(
+	project: { sharedWith?: string[] | null } | undefined,
+	email?: string | null
+): boolean {
+	if (!email || !project || !Array.isArray(project.sharedWith)) return false;
+	const target = email.toLowerCase();
+	return project.sharedWith.some((e) => String(e).toLowerCase() === target);
+}
+
+function visibleProjectIds(
+	projects: ProjectRecord[],
+	userId: string,
+	email?: string | null
+): Set<string> {
+	return new Set(
+		projects.filter((p) => p.userId === userId || isSharedWithUser(p, email)).map((p) => p.id)
+	);
 }
 
 function getDexieTable(table: string) {
@@ -101,20 +125,23 @@ export const dataLayer = {
 	},
 
 	async getTasks(status?: string): Promise<TaskRecord[]> {
-		const userId = getUser()?.id;
+		const user = getUser();
 		if (!useDexieReads()) {
 			try {
 				const records = await pb.collection('tasks').getFullList();
 				let mapped = records.map((r: any) => mapPBToRecord<TaskRecord>(r));
-				if (userId) mapped = mapped.filter((r) => r.userId === userId);
 				if (status) mapped = mapped.filter((t) => t.status === status);
 				return mapped;
 			} catch {
 				return [];
 			}
 		}
-		if (!userId) return [];
-		let results = await db.tasks.where('userId').equals(userId).toArray();
+		if (!user?.id) return [];
+		const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
+		const projectIds = visibleProjectIds(projects, user.id, user.email);
+		let results = tasks.filter(
+			(t) => t.userId === user.id || (!!t.projectId && projectIds.has(t.projectId))
+		);
 		if (status) {
 			results = results.filter((t) => t.status === status);
 		}
@@ -122,18 +149,18 @@ export const dataLayer = {
 	},
 
 	async getProjects(): Promise<ProjectRecord[]> {
-		const userId = getUser()?.id;
+		const user = getUser();
 		if (!useDexieReads()) {
 			try {
 				const records = await pb.collection('projects').getFullList();
-				const mapped = records.map((r: any) => mapPBToRecord<ProjectRecord>(r));
-				return userId ? mapped.filter((r) => r.userId === userId) : mapped;
+				return records.map((r: any) => mapPBToRecord<ProjectRecord>(r));
 			} catch {
 				return [];
 			}
 		}
-		if (!userId) return [];
-		return db.projects.where('userId').equals(userId).toArray();
+		if (!user?.id) return [];
+		const projects = await db.projects.toArray();
+		return projects.filter((p) => p.userId === user.id || isSharedWithUser(p, user.email));
 	},
 
 	async getCompletions(habitId: string, date?: string): Promise<HabitCompletionRecord[]> {
@@ -225,9 +252,10 @@ export const dataLayer = {
 			const pbRecord = await pb.collection('habits').create(data as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('habits', localId, serverId);
-			await db.habits.update(serverId, { _synced: true, _updatedAt: Date.now() });
+			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
+			await db.habits.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as HabitRecord;
+			return mapped;
 		} catch (e) {
 			console.error('[dataLayer.createHabit] PocketBase create failed:', e);
 			return record;
@@ -246,9 +274,10 @@ export const dataLayer = {
 		});
 		try {
 			const pbRecord = await pb.collection('habits').update(id, data);
-			await db.habits.update(id, { _synced: true });
+			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
+			await db.habits.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as HabitRecord;
+			return mapped;
 		} catch {
 			const record = await db.habits.get(id);
 			return { ...record, _synced: false } as HabitRecord;
@@ -319,13 +348,10 @@ export const dataLayer = {
 				const pbRecord = await pb
 					.collection('habit_completions')
 					.update(existingCompletion.id, { completionCount: newCount });
-				await db.habitCompletions.update(existingCompletion.id, { _synced: true });
+				const mapped = pbToCompletion(pbRecord as unknown as Record<string, unknown>);
+				await db.habitCompletions.put(mapped);
 				await syncQueue.markSynced(qid);
-				return {
-					...pbRecord,
-					_synced: true,
-					_updatedAt: Date.now()
-				} as unknown as HabitCompletionRecord;
+				return mapped;
 			} catch (e) {
 				console.error('[dataLayer.completeHabit] PocketBase update failed:', e);
 				return { ...existingCompletion, count: newCount, _synced: false } as HabitCompletionRecord;
@@ -361,13 +387,10 @@ export const dataLayer = {
 				} as any);
 				const serverId = pbRecord.id;
 				await replaceLocalId('habit_completions', localId, serverId);
-				await db.habitCompletions.update(serverId, { _synced: true, _updatedAt: Date.now() });
+				const mapped = pbToCompletion(pbRecord as unknown as Record<string, unknown>);
+				await db.habitCompletions.put(mapped);
 				await syncQueue.markSynced(qid);
-				return {
-					...pbRecord,
-					_synced: true,
-					_updatedAt: Date.now()
-				} as unknown as HabitCompletionRecord;
+				return mapped;
 			} catch (e) {
 				console.error('[dataLayer.completeHabit] PocketBase create failed:', e);
 				return record;
@@ -436,9 +459,10 @@ export const dataLayer = {
 			const pbRecord = await pb.collection('tasks').create(data as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('tasks', localId, serverId);
-			await db.tasks.update(serverId, { _synced: true, _updatedAt: Date.now() });
+			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
+			await db.tasks.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as TaskRecord;
+			return mapped;
 		} catch (e) {
 			console.error('[dataLayer.createTask] PocketBase create failed:', e);
 			return record;
@@ -457,9 +481,10 @@ export const dataLayer = {
 		});
 		try {
 			const pbRecord = await pb.collection('tasks').update(id, data);
-			await db.tasks.update(id, { _synced: true });
+			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
+			await db.tasks.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as TaskRecord;
+			return mapped;
 		} catch {
 			const record = await db.tasks.get(id);
 			return { ...record, _synced: false } as TaskRecord;
@@ -499,9 +524,10 @@ export const dataLayer = {
 			const pbRecord = await pb.collection('projects').create(data as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('projects', localId, serverId);
-			await db.projects.update(serverId, { _synced: true, _updatedAt: Date.now() });
+			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
+			await db.projects.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as ProjectRecord;
+			return mapped;
 		} catch (e) {
 			console.error('[dataLayer.createProject] PocketBase create failed:', e);
 			return record;
@@ -520,9 +546,10 @@ export const dataLayer = {
 		});
 		try {
 			const pbRecord = await pb.collection('projects').update(id, data);
-			await db.projects.update(id, { _synced: true });
+			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
+			await db.projects.put(mapped);
 			await syncQueue.markSynced(qid);
-			return { ...pbRecord, _synced: true, _updatedAt: Date.now() } as unknown as ProjectRecord;
+			return mapped;
 		} catch {
 			const record = await db.projects.get(id);
 			return { ...record, _synced: false } as ProjectRecord;
