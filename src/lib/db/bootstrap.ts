@@ -13,6 +13,13 @@ export async function bootstrap(): Promise<void> {
 		await db.open();
 	}
 
+	// Record the owner of the local DB on every bootstrap (not only on
+	// logout) so a session swapped without an explicit logout — e.g. token
+	// expiry followed by a different login — still triggers the wipe above.
+	if (userId) {
+		await db.syncMeta.put({ key: 'lastUserId', value: userId });
+	}
+
 	const bootstrapKey = userId ? `bootstrapped:${userId}` : 'bootstrapped';
 
 	const bootstrapped = await db.syncMeta.get(bootstrapKey);

@@ -7,6 +7,7 @@ type TableName = 'habits' | 'tasks' | 'projects' | 'habit_completions';
 
 const COLLECTIONS: TableName[] = ['habits', 'tasks', 'projects', 'habit_completions'];
 const unsubscribes: (() => void)[] = [];
+let active = false;
 
 function getDexieTable(table: TableName) {
 	switch (table) {
@@ -35,6 +36,10 @@ function mapRecord(table: TableName, record: Record<string, unknown>): Record<st
 }
 
 export async function startRTBridge(): Promise<void> {
+	// Idempotent: repeated calls (initAuth + onChange) would otherwise stack
+	// duplicate realtime subscriptions for every collection.
+	if (active) return;
+	active = true;
 	const unsubs = await Promise.all(
 		COLLECTIONS.map((collection) =>
 			pb.collection(collection).subscribe('*', async (event) => {
@@ -66,4 +71,5 @@ export function stopRTBridge(): void {
 		unsub();
 	}
 	unsubscribes.length = 0;
+	active = false;
 }
