@@ -115,6 +115,17 @@ export class PacedDB extends Dexie {
 			syncQueue: '++id, status, timestamp',
 			syncMeta: 'key'
 		});
+		// v2: projectId must be indexed — replaceLocalId('projects') runs
+		// where('projectId') on habits/tasks, which throws a Dexie SchemaError
+		// unless the key path is part of the index list.
+		this.version(2).stores({
+			habits: 'id, userId, projectId, _synced, _updatedAt',
+			tasks: 'id, userId, status, projectId, _synced, _updatedAt',
+			projects: 'id, userId, _synced, _updatedAt',
+			habitCompletions: 'id, habitId, userId, localDate, _synced, _updatedAt',
+			syncQueue: '++id, status, timestamp',
+			syncMeta: 'key'
+		});
 	}
 }
 
