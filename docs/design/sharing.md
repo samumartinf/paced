@@ -1,6 +1,6 @@
 # Sharing for small groups — design spec
 
-**Status:** draft for sign-off
+**Status:** approved for build (2026-12-21)
 **Date:** 2026-12-21
 **Owner:** Samuel
 
@@ -148,10 +148,10 @@ and a made-up address (verified on the dev instance).
 4. **Docs:** update `docs/self-hosting.md` and the privacy page with what the
    lookup stores.
 
-## 7. Open questions for sign-off
+## 7. Decisions (sign-off, 2026-12-21)
 
-1. Ship the lookup in v1 **with** the rate limits above, or start with
-   local-part display names only and add lookup later? (Recommend: ship together.)
-2. Owner-only removal in v1, with member-initiated Leave in v1.1? (Recommend yes.)
-3. Are 20/hour per user and 60/hour per IP the right starting numbers? Should the
-   per-user cap also count _share attempts_ (adds), not just lookups?
+1. The lookup ships in v1 with the limits above (20/hour per user, 60/hour per
+   IP).
+2. Removal is owner-only in v1. Member-initiated "Leave project" is deferred to
+   v1.1.
+3. The per-user cap counts **lookups only**, not share attempts.
