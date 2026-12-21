@@ -32,8 +32,8 @@
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 
 	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'data';
-	type GroupId = 'account' | 'preferences' | 'integrations' | 'data';
-	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data'];
+	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
+	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data', 'danger'];
 
 	// Old ?section= values (from the sidebar version) still resolve.
 	const SECTION_ALIASES: Record<string, DetailId> = {
@@ -201,6 +201,8 @@
 				return m.settings_group_integrations();
 			case 'data':
 				return m.settings_group_data();
+			case 'danger':
+				return '';
 		}
 	}
 
@@ -225,7 +227,7 @@
 		},
 		{
 			id: 'logout',
-			group: 'account',
+			group: 'danger',
 			label: m.settings_logout(),
 			icon: LogOut,
 			iconClass: 'bg-destructive/10 text-destructive',
@@ -234,7 +236,7 @@
 		},
 		{
 			id: 'delete',
-			group: 'account',
+			group: 'danger',
 			label: m.settings_delete_title(),
 			icon: Trash2,
 			iconClass: 'bg-destructive/10 text-destructive',
@@ -322,10 +324,7 @@
 		<div
 			class="flex min-h-0 w-full min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-border lg:w-96"
 		>
-			<div class="shrink-0 px-4 pb-2 pt-4 md:pt-6">
-				<h1 class="text-[28px] font-bold tracking-tight md:text-2xl">{m.settings_title()}</h1>
-			</div>
-			<div class="shrink-0 px-4 pb-2">
+			<div class="shrink-0 px-4 pb-2 pt-3 md:pt-5">
 				<div class="relative">
 					<Search
 						class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -346,13 +345,19 @@
 				</div>
 			</div>
 
-			<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
+			<div
+				class="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+			>
 				{#each grouped as g (g.id)}
-					<p
-						class="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-					>
-						{g.label}
-					</p>
+					{#if g.label}
+						<p
+							class="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+						>
+							{g.label}
+						</p>
+					{:else}
+						<div class="pt-6"></div>
+					{/if}
 					<div
 						class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
 					>

@@ -77,7 +77,7 @@
 <Toaster />
 <RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />
 <AuthGuard>
-	<div class="flex h-screen flex-col bg-background">
+	<div class="flex h-dvh flex-col bg-background">
 		<NavBar />
 		<div class="min-h-0 flex-1 overflow-hidden">
 			{@render children()}
