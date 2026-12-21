@@ -48,7 +48,7 @@ fi
 
 # ── Config ────────────────────────────────────────────────────────────────
 TAURI_CONF="$PROJECT_DIR/src-tauri/tauri.conf.json"
-AAB_PATH="$PROJECT_DIR/src-tauri/gen/android/app/release/app-release.aab"
+AAB_PATH="$PROJECT_DIR/src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab"
 
 # ── Git pull ──────────────────────────────────────────────────────────────
 if $PULL; then
