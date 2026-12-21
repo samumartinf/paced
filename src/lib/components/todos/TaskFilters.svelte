@@ -15,7 +15,8 @@
 		ChevronDown,
 		Layers,
 		AlertTriangle,
-		Pencil
+		Pencil,
+		Users
 	} from '@lucide/svelte';
 	import { cn } from '$lib/utils.js';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -31,7 +32,8 @@
 		onFilterChange = () => {},
 		onClearAllFilters = () => {},
 		onCreateProject,
-		onEditProject
+		onEditProject,
+		onShareProject
 	}: {
 		selectedProjectId?: string;
 		selectedPriority?: Task['priority'];
@@ -40,6 +42,7 @@
 		onClearAllFilters?: () => void;
 		onCreateProject?: () => void;
 		onEditProject?: (project: Project) => void;
+		onShareProject?: (project: Project) => void;
 	} = $props();
 
 	let projectOpen = $state(false);
@@ -194,6 +197,19 @@
 									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 								>
 									<Pencil class="h-3.5 w-3.5" />
+								</button>
+							{/if}
+							{#if onShareProject && project.userId === getUser()?.id}
+								<button
+									aria-label={m.sharing_open()}
+									onclick={(e) => {
+										e.stopPropagation();
+										projectOpen = false;
+										onShareProject(project);
+									}}
+									class="rounded p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+								>
+									<Users class="h-3.5 w-3.5" />
 								</button>
 							{/if}
 						</div>
