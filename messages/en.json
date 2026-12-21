@@ -292,5 +292,21 @@
 	"settings_profile_desc": "The name people you share projects with see.",
 	"settings_name_placeholder": "Your name",
 	"settings_name_save": "Save",
-	"settings_name_saved": "Name saved"
+	"settings_name_saved": "Name saved",
+	"support_title": "Support Paced",
+	"support_intro": "Paced is free, and stays free — every feature, offline-first, your data on your own server. If it helps you, a small contribution keeps the lights on.",
+	"support_monthly_name": "Monthly",
+	"support_monthly_price": "$3 / month",
+	"support_monthly_desc": "A steady hand. Cancel any time from the link in your receipt.",
+	"support_monthly_cta": "Support monthly",
+	"support_onetime_name": "One-time",
+	"support_onetime_price": "$10",
+	"support_onetime_desc": "A one-off thank-you. No subscription, nothing to remember.",
+	"support_onetime_cta": "Give $10 once",
+	"support_fine_print": "Payments are handled by Polar as merchant of record, so VAT and receipts are taken care of. You'll get a receipt by email with a link to manage or cancel your support.",
+	"support_thanks_title": "Thank you!",
+	"support_thanks_body": "Your support means a lot. A receipt is on its way to your inbox.",
+	"support_back_home": "← Back to Paced",
+	"settings_support_title": "Support Paced",
+	"settings_support_desc": "Paced is free. If it helps you, you can help keep it running."
 }

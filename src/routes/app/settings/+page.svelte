@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
-	import { Bot, ArrowRight, Database, AlertTriangle, User } from '@lucide/svelte';
+	import { Bot, ArrowRight, Database, AlertTriangle, Heart, User } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
@@ -118,6 +118,25 @@
 					</Button>
 				</form>
 			</div>
+
+			<!-- Support Paced card -->
+			<a
+				href="/support"
+				class="block rounded-xl border border-border bg-card p-5 shadow-sm transition-colors hover:bg-accent/50"
+			>
+				<div class="flex items-center justify-between">
+					<div class="flex items-center gap-3">
+						<div class="flex h-10 w-10 items-center justify-center rounded-full bg-rose-500/10">
+							<Heart class="h-5 w-5 text-rose-500" />
+						</div>
+						<div>
+							<h2 class="font-semibold">{m.settings_support_title()}</h2>
+							<p class="text-sm text-muted-foreground">{m.settings_support_desc()}</p>
+						</div>
+					</div>
+					<ArrowRight class="h-5 w-5 text-muted-foreground" />
+				</div>
+			</a>
 
 			<!-- Data section -->
 			<div class="rounded-xl border border-border bg-card p-5 shadow-sm">

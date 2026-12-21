@@ -292,5 +292,21 @@
 	"settings_profile_desc": "El nombre que ven las personas con las que compartes proyectos.",
 	"settings_name_placeholder": "Tu nombre",
 	"settings_name_save": "Guardar",
-	"settings_name_saved": "Nombre guardado"
+	"settings_name_saved": "Nombre guardado",
+	"support_title": "Apoyar a Paced",
+	"support_intro": "Paced es gratis y seguirá siéndolo: todas las funciones, offline-first y tus datos en tu propio servidor. Si te ayuda, una pequeña aportación ayuda a mantenerlo en marcha.",
+	"support_monthly_name": "Mensual",
+	"support_monthly_price": "3 $ / mes",
+	"support_monthly_desc": "Un apoyo constante. Cancela cuando quieras desde el enlace de tu recibo.",
+	"support_monthly_cta": "Apoyar cada mes",
+	"support_onetime_name": "Único",
+	"support_onetime_price": "10 $",
+	"support_onetime_desc": "Un agradecimiento puntual. Sin suscripción, nada que recordar.",
+	"support_onetime_cta": "Dar 10 $ una vez",
+	"support_fine_print": "Los pagos los gestiona Polar como merchant of record, así que el IVA y los recibos quedan resueltos. Recibirás un recibo por email con un enlace para gestionar o cancelar tu apoyo.",
+	"support_thanks_title": "¡Gracias!",
+	"support_thanks_body": "Tu apoyo significa mucho. Tu recibo va de camino a tu bandeja de entrada.",
+	"support_back_home": "← Volver a Paced",
+	"settings_support_title": "Apoyar a Paced",
+	"settings_support_desc": "Paced es gratis. Si te ayuda, puedes ayudar a mantenerlo en marcha."
 }
