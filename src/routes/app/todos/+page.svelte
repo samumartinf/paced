@@ -299,7 +299,9 @@
 <!-- Floating Archive Button - timeline view only, when done tasks exist -->
 {#if currentView === 'duedate' && doneTasks.length > 0}
 	<div
-		class="fixed {isAndroid() ? 'bottom-[8.5rem]' : 'bottom-24'} right-6 z-50 lg:hidden"
+		class="fixed {isAndroid()
+			? 'bottom-[calc(8.5rem+env(safe-area-inset-bottom))]'
+			: 'bottom-[calc(6rem+env(safe-area-inset-bottom))]'} right-6 z-50 lg:hidden"
 		in:fly={{ y: 20, duration: 300 }}
 		out:fly={{ y: 20, duration: 200 }}
 	>

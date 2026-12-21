@@ -193,6 +193,13 @@
 	function setupDrag(element: HTMLElement, task: Task) {
 		cleanupDrag(task.id);
 
+		// Touch devices scroll the board horizontally and move cards via the card's status
+		// button — a long-press drag would fight the swipe gesture, so only enable drag
+		// with a fine pointer (mouse / trackpad).
+		if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+			return;
+		}
+
 		const handler = new PointerDragHandler(element, {
 			threshold: 15,
 			delay: 300,
@@ -249,11 +256,14 @@
 <div class="flex h-full flex-col bg-background">
 	<!-- Kanban Columns -->
 	<div class="min-h-0 flex-1 overflow-hidden">
-		<div class="mx-auto h-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-			<div class="flex h-full justify-center gap-6" style="max-width: 100%;">
+		<div class="mx-auto h-full max-w-7xl px-0 py-4 sm:px-6 sm:py-6 lg:px-8">
+			<div
+				class="scrollbar-hide flex h-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:snap-none sm:justify-center sm:gap-6 sm:overflow-x-visible sm:px-0 sm:pb-0"
+				style="max-width: 100%;"
+			>
 				{#each columns as column (column.id)}
 					<div
-						class="flex min-h-0 min-w-0 max-w-sm flex-1 flex-col"
+						class="flex min-h-0 w-[85vw] max-w-sm shrink-0 snap-start flex-col sm:w-auto sm:min-w-0 sm:flex-1 sm:shrink"
 						data-column-status={column.status}
 					>
 						<!-- Column Header -->
