@@ -29,9 +29,10 @@
 	import { pb } from '$lib/pocketbase';
 	import DeleteAccountModal from '$lib/components/auth/DeleteAccountModal.svelte';
 	import SettingsAiAccess from '$lib/components/settings/SettingsAiAccess.svelte';
+	import SettingsSupport from '$lib/components/settings/SettingsSupport.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 
-	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'data';
+	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data';
 	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
 	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data', 'danger'];
 
@@ -43,7 +44,8 @@
 		language: 'language',
 		ai: 'ai',
 		data: 'data',
-		account: 'profile'
+		account: 'profile',
+		support: 'support'
 	};
 
 	let detail = $state<DetailId | null>(null);
@@ -279,7 +281,7 @@
 			icon: Heart,
 			iconClass: 'bg-rose-500 text-white',
 			chevron: true,
-			action: () => goto('/support')
+			action: () => openDetail('support')
 		},
 		{
 			id: 'reset',
@@ -508,6 +510,13 @@
 							<h2 class="text-xl font-bold tracking-tight">{m.settings_nav_ai()}</h2>
 							<div class="mt-3">
 								<SettingsAiAccess />
+							</div>
+						</section>
+					{:else if detail === 'support'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.support_title()}</h2>
+							<div class="mt-3">
+								<SettingsSupport />
 							</div>
 						</section>
 					{:else if detail === 'data'}
