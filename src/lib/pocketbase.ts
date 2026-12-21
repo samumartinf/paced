@@ -11,13 +11,13 @@ if (!env.PUBLIC_POCKETBASE_URL) {
 export const pb = new PocketBase(env.PUBLIC_POCKETBASE_URL) as TypedPocketBase;
 
 // Configure request timeouts and retry logic
-pb.beforeSend = function(url: string, options: any) {
+pb.beforeSend = function (url: string, options: any) {
 	// Add timeout to prevent hanging requests (reduced for Android)
 	options.signal = AbortSignal.timeout(5000); // 10 second timeout for Android
-	
+
 	// Add debugging for Android issues
 	console.log('PocketBase request:', url, options);
-	
+
 	// Add retry logic for failed requests
 	if (options.retry === undefined) {
 		options.retry = 2;
@@ -27,7 +27,7 @@ pb.beforeSend = function(url: string, options: any) {
 };
 
 // Add response debugging
-pb.afterSend = function(response, data) {
+pb.afterSend = function (response, data) {
 	console.log('PocketBase response:', response.status, data);
 	return Promise.resolve(data);
 };

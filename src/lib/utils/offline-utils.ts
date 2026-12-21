@@ -67,7 +67,11 @@ function generateId(): string {
 /**
  * Add a log entry
  */
-export function addOfflineLog(level: OfflineLog['level'], message: string, metadata?: Record<string, any>): void {
+export function addOfflineLog(
+	level: OfflineLog['level'],
+	message: string,
+	metadata?: Record<string, any>
+): void {
 	const log: OfflineLog = {
 		id: generateId(),
 		timestamp: Date.now(),
@@ -78,12 +82,12 @@ export function addOfflineLog(level: OfflineLog['level'], message: string, metad
 
 	const logs = getStorageItem<OfflineLog>(OFFLINE_LOGS_KEY);
 	logs.push(log);
-	
+
 	// Keep only last 1000 logs to prevent storage overflow
 	if (logs.length > 1000) {
 		logs.splice(0, logs.length - 1000);
 	}
-	
+
 	setStorageItem(OFFLINE_LOGS_KEY, logs);
 	console.log(`[OFFLINE ${level.toUpperCase()}]`, message, metadata);
 }
@@ -106,7 +110,9 @@ export function clearOfflineLogs(): void {
 /**
  * Add action to offline queue
  */
-export function addToOfflineQueue(action: Omit<OfflineAction, 'id' | 'timestamp' | 'attempts'>): void {
+export function addToOfflineQueue(
+	action: Omit<OfflineAction, 'id' | 'timestamp' | 'attempts'>
+): void {
 	const fullAction: OfflineAction = {
 		...action,
 		id: generateId(),
@@ -117,7 +123,7 @@ export function addToOfflineQueue(action: Omit<OfflineAction, 'id' | 'timestamp'
 	const queue = getStorageItem<OfflineAction>(OFFLINE_QUEUE_KEY);
 	queue.push(fullAction);
 	setStorageItem(OFFLINE_QUEUE_KEY, queue);
-	
+
 	addOfflineLog('info', `Action queued for sync: ${action.method} ${action.url}`, {
 		actionId: fullAction.id,
 		syncKey: action.syncKey
@@ -142,9 +148,9 @@ export function getOfflineQueue(): OfflineAction[] {
  */
 export function removeFromOfflineQueue(actionId: string): void {
 	const queue = getStorageItem<OfflineAction>(OFFLINE_QUEUE_KEY);
-	const filteredQueue = queue.filter(action => action.id !== actionId);
+	const filteredQueue = queue.filter((action) => action.id !== actionId);
 	setStorageItem(OFFLINE_QUEUE_KEY, filteredQueue);
-	
+
 	addOfflineLog('info', `Action removed from sync queue`, { actionId });
 }
 
@@ -161,12 +167,12 @@ export function clearOfflineQueue(): void {
  * Wrapper for fetch that handles offline scenarios gracefully
  */
 export async function offlineAwareFetch(
-	url: string, 
+	url: string,
 	options: RequestInit = {},
 	offlineOptions: OfflineAwareRequestOptions = {}
 ): Promise<Response | null> {
-	const { 
-		showOfflineMessage = true, 
+	const {
+		showOfflineMessage = true,
 		fallbackMessage = 'This action requires an internet connection',
 		queueForSync = false,
 		syncKey
@@ -179,7 +185,10 @@ export async function offlineAwareFetch(
 		}
 
 		// Queue the action for sync if requested
-		if (queueForSync && (options.method === 'POST' || options.method === 'PUT' || options.method === 'DELETE')) {
+		if (
+			queueForSync &&
+			(options.method === 'POST' || options.method === 'PUT' || options.method === 'DELETE')
+		) {
 			addToOfflineQueue({
 				url,
 				method: options.method || 'GET',
@@ -188,7 +197,7 @@ export async function offlineAwareFetch(
 				syncKey,
 				metadata: { queuedWhileOffline: true }
 			});
-			
+
 			addOfflineLog('info', `Action queued for sync: ${options.method} ${url}`, { syncKey });
 			throw new Error(`${fallbackMessage} (queued for sync)`);
 		}
@@ -202,12 +211,15 @@ export async function offlineAwareFetch(
 			// Add cache headers to ensure fresh data when online
 			headers: {
 				'Cache-Control': 'no-cache',
-				...options.headers,
+				...options.headers
 			}
 		});
 
 		if (!response.ok) {
-			addOfflineLog('error', `HTTP ${response.status}: ${response.statusText}`, { url, method: options.method });
+			addOfflineLog('error', `HTTP ${response.status}: ${response.statusText}`, {
+				url,
+				method: options.method
+			});
 			throw new Error(`HTTP ${response.status}: ${response.statusText}`);
 		}
 
@@ -217,9 +229,11 @@ export async function offlineAwareFetch(
 		// If fetch fails, it might be due to connectivity issues
 		// Check if we can reach our health endpoint
 		const isConnected = await networkStore.checkConnectivity();
-		
+
 		if (!isConnected) {
-			addOfflineLog('error', `Network connection lost during request: ${url}`, { error: String(error) });
+			addOfflineLog('error', `Network connection lost during request: ${url}`, {
+				error: String(error)
+			});
 			throw new Error('Network connection lost. Please check your internet connection.');
 		}
 
@@ -249,27 +263,27 @@ export function getOfflineErrorMessage(error: any): string {
  */
 export async function syncAction(action: OfflineAction): Promise<boolean> {
 	try {
-		addOfflineLog('info', `Attempting to sync action: ${action.method} ${action.url}`, { 
+		addOfflineLog('info', `Attempting to sync action: ${action.method} ${action.url}`, {
 			actionId: action.id,
-			attempt: action.attempts + 1 
+			attempt: action.attempts + 1
 		});
 
 		const response = await fetch(action.url, {
 			method: action.method,
 			headers: {
 				'Content-Type': 'application/json',
-				...action.headers,
+				...action.headers
 			},
-			body: action.data ? JSON.stringify(action.data) : undefined,
+			body: action.data ? JSON.stringify(action.data) : undefined
 		});
 
 		if (!response.ok) {
 			throw new Error(`HTTP ${response.status}: ${response.statusText}`);
 		}
 
-		addOfflineLog('info', `Successfully synced action: ${action.method} ${action.url}`, { 
+		addOfflineLog('info', `Successfully synced action: ${action.method} ${action.url}`, {
 			actionId: action.id,
-			syncKey: action.syncKey 
+			syncKey: action.syncKey
 		});
 
 		removeFromOfflineQueue(action.id);
@@ -277,18 +291,18 @@ export async function syncAction(action: OfflineAction): Promise<boolean> {
 	} catch (error) {
 		// Update attempt count and last attempt time
 		const queue = getOfflineQueue();
-		const actionIndex = queue.findIndex(a => a.id === action.id);
-		
+		const actionIndex = queue.findIndex((a) => a.id === action.id);
+
 		if (actionIndex !== -1) {
 			queue[actionIndex].attempts += 1;
 			queue[actionIndex].lastAttempt = Date.now();
 			setStorageItem(OFFLINE_QUEUE_KEY, queue);
 		}
 
-		addOfflineLog('error', `Failed to sync action: ${action.method} ${action.url}`, { 
+		addOfflineLog('error', `Failed to sync action: ${action.method} ${action.url}`, {
 			actionId: action.id,
 			error: String(error),
-			attempts: action.attempts + 1 
+			attempts: action.attempts + 1
 		});
 
 		return false;
@@ -300,7 +314,7 @@ export async function syncAction(action: OfflineAction): Promise<boolean> {
  */
 export async function syncAllActions(): Promise<{ success: number; failed: number }> {
 	const queue = getOfflineQueue();
-	
+
 	if (queue.length === 0) {
 		addOfflineLog('info', 'No actions to sync');
 		return { success: 0, failed: 0 };
@@ -317,14 +331,19 @@ export async function syncAllActions(): Promise<{ success: number; failed: numbe
 	for (const action of sortedQueue) {
 		// Skip actions that have failed too many times
 		if (action.attempts >= 3) {
-			addOfflineLog('warning', `Skipping action with too many failed attempts: ${action.method} ${action.url}`, { 
-				actionId: action.id,
-				attempts: action.attempts 
-			});
-			
+			addOfflineLog(
+				'warning',
+				`Skipping action with too many failed attempts: ${action.method} ${action.url}`,
+				{
+					actionId: action.id,
+					attempts: action.attempts
+				}
+			);
+
 			// Show toast for permanently failed actions
-			if (failed === 0) { // Only show once per sync session
-				showOfflineToast('Some changes couldn\'t sync', 'warning', {
+			if (failed === 0) {
+				// Only show once per sync session
+				showOfflineToast("Some changes couldn't sync", 'warning', {
 					description: 'Some offline changes failed to sync after multiple attempts.',
 					duration: 5000
 				});
@@ -341,7 +360,7 @@ export async function syncAllActions(): Promise<{ success: number; failed: numbe
 		}
 
 		// Add small delay between requests to avoid overwhelming the server
-		await new Promise(resolve => setTimeout(resolve, 100));
+		await new Promise((resolve) => setTimeout(resolve, 100));
 	}
 
 	addOfflineLog('info', `Sync completed: ${success} successful, ${failed} failed`);
@@ -351,20 +370,21 @@ export async function syncAllActions(): Promise<{ success: number; failed: numbe
 /**
  * Get sync statistics
  */
-export function getSyncStats(): { 
-	queuedActions: number; 
-	recentLogs: number; 
+export function getSyncStats(): {
+	queuedActions: number;
+	recentLogs: number;
 	failedActions: number;
 	oldestAction?: Date;
 } {
 	const queue = getOfflineQueue();
 	const logs = getOfflineLogs();
-	const failedActions = queue.filter(action => action.attempts > 0).length;
-	const oldestAction = queue.length > 0 ? new Date(Math.min(...queue.map(a => a.timestamp))) : undefined;
+	const failedActions = queue.filter((action) => action.attempts > 0).length;
+	const oldestAction =
+		queue.length > 0 ? new Date(Math.min(...queue.map((a) => a.timestamp))) : undefined;
 
 	return {
 		queuedActions: queue.length,
-		recentLogs: logs.filter(log => log.timestamp > Date.now() - 24 * 60 * 60 * 1000).length,
+		recentLogs: logs.filter((log) => log.timestamp > Date.now() - 24 * 60 * 60 * 1000).length,
 		failedActions,
 		oldestAction
 	};
@@ -373,16 +393,20 @@ export function getSyncStats(): {
 /**
  * Utility for showing offline-aware notifications
  */
-export function showOfflineToast(message: string, type: 'info' | 'warning' | 'error' = 'info', options?: { 
-	description?: string; 
-	action?: { label: string; onClick: () => void };
-	duration?: number;
-}) {
+export function showOfflineToast(
+	message: string,
+	type: 'info' | 'warning' | 'error' = 'info',
+	options?: {
+		description?: string;
+		action?: { label: string; onClick: () => void };
+		duration?: number;
+	}
+) {
 	if (!browser) return;
-	
+
 	// Log to console for debugging
 	console.log(`[OFFLINE ${type.toUpperCase()}]`, message);
-	
+
 	// Show toast notification
 	switch (type) {
 		case 'error':
@@ -408,4 +432,4 @@ export function showOfflineToast(message: string, type: 'info' | 'warning' | 'er
 			});
 			break;
 	}
-} 
+}

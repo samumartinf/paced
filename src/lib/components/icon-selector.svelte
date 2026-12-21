@@ -25,9 +25,6 @@
 	{/each}
 </div>
 
-<button
-	type="button"
-	class="mt-2 w-full rounded-lg p-3 text-center sm:mt-1.5 sm:p-2 sm:text-sm"
->
+<button type="button" class="mt-2 w-full rounded-lg p-3 text-center sm:mt-1.5 sm:p-2 sm:text-sm">
 	More icons
 </button>

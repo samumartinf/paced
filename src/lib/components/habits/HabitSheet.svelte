@@ -1,7 +1,10 @@
 <script lang="ts">
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { Button } from '$lib/components/ui/button';
-	import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
+	import type {
+		HabitsRecord as Habit,
+		HabitCompletionsRecord as HabitCompletion
+	} from '$lib/types';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import HabitForm from './HabitForm.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';

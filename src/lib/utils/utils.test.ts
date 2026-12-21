@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { getLocalDateString } from './date-utils';
 import {
 	formatDueDate,
 	toPocketBaseDate,
@@ -112,6 +113,19 @@ describe('getLocalDateFromUTC', () => {
 	});
 });
 
+describe('getLocalDateString', () => {
+	it('returns date in YYYY-MM-DD format', () => {
+		const result = getLocalDateString();
+		expect(result).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+	});
+
+	it('returns today date', () => {
+		const result = getLocalDateString();
+		const expected = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+		expect(result).toBe(expected);
+	});
+});
+
 describe('groupCompletionsByDay', () => {
 	it('groups completions by local date', () => {
 		const completions: HabitCompletion[] = [
@@ -136,7 +150,7 @@ describe('groupCompletionsByDay', () => {
 		] as HabitCompletion[];
 
 		const result = groupCompletionsByDay(completions);
-		
+
 		expect(Object.keys(result)).toHaveLength(2);
 		expect(result['2024-12-25']).toHaveLength(2);
 		expect(result['2024-12-26']).toHaveLength(1);

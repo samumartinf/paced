@@ -115,16 +115,9 @@
 
 	// Load data and filters on mount
 	$effect(() => {
-		tasksActions
-			.fetchAll()
-			.then(() => {
-				// Setup real-time subscriptions after successful data fetch
-				return tasksActions.setupRealTime();
-			})
-			.catch((err) => {
-				// Error is already handled in the store
-				console.error('fetchAll error:', err);
-			});
+		tasksActions.fetchAll().catch((err) => {
+			console.error('fetchAll error:', err);
+		});
 	});
 
 	// Load filters from localStorage on mount
@@ -316,7 +309,7 @@
 			size="icon"
 			variant="secondary"
 			disabled={isArchiving}
-			class="h-12 w-12 sm:h-14 sm:w-14 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:scale-110 hover:shadow-xl active:scale-95 disabled:opacity-70"
+			class="h-12 w-12 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:scale-110 hover:shadow-xl active:scale-95 disabled:opacity-70 sm:h-14 sm:w-14"
 		>
 			<Archive size={20} />
 		</Button>

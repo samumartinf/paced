@@ -14,9 +14,9 @@
 	let isDarkMode = $state(false);
 
 	let laptopWidthNum = 900;
-	let laptopWidth =  laptopWidthNum + 'px';
-	let laptopHeightNum = Math.round(900 * 10 / 16);
-	console.log(laptopHeightNum)
+	let laptopWidth = laptopWidthNum + 'px';
+	let laptopHeightNum = Math.round((900 * 10) / 16);
+	console.log(laptopHeightNum);
 	let laptopHeight = laptopHeightNum + 'px';
 
 	function checkDarkMode() {
@@ -65,7 +65,10 @@
 	<div class="relative">
 		<!-- MacBook Screen -->
 		<!-- Screen bezel -->
-		<div class="rounded-xl bg-black p-1 shadow-2xl" style="width: {laptopWidth}; height: {laptopHeight};">
+		<div
+			class="rounded-xl bg-black p-1 shadow-2xl"
+			style="width: {laptopWidth}; height: {laptopHeight};"
+		>
 			<!-- Screen content with notch -->
 			<div class="relative h-full w-full overflow-hidden rounded-lg bg-black">
 				<!-- Notch - smaller and more realistic -->
@@ -78,7 +81,9 @@
 					<!-- macOS Window Frame -->
 					<div class="relative h-full w-full pt-5">
 						<!-- Window title bar -->
-						<div class="absolute left-0 right-0 top-0 z-20 flex h-5 items-center rounded-t-lg bg-gray-100 px-3 dark:bg-gray-800">
+						<div
+							class="absolute left-0 right-0 top-0 z-20 flex h-5 items-center rounded-t-lg bg-gray-100 px-3 dark:bg-gray-800"
+						>
 							<!-- Traffic light buttons -->
 							<div class="flex gap-2">
 								<div class="h-2 w-2 rounded-full bg-red-500"></div>
@@ -90,7 +95,9 @@
 						<!-- App content -->
 						<img
 							src={image()}
-							alt="Paced on MacBook - {props.view === 'task' ? 'Task Management' : 'Habit Tracking'}"
+							alt="Paced on MacBook - {props.view === 'task'
+								? 'Task Management'
+								: 'Habit Tracking'}"
 							class="object-fit h-full w-full rounded-b-md"
 						/>
 					</div>

@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { type HabitsRecord as Habit, type HabitCompletionsRecord as HabitCompletion, HabitsColorOptions} from '$lib/types';
+	import {
+		type HabitsRecord as Habit,
+		type HabitCompletionsRecord as HabitCompletion,
+		HabitsColorOptions
+	} from '$lib/types';
+	import { asIso } from '$lib/types/helpers';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import HabitCompletionCalendar from './HabitCompletionCalendar.svelte';
@@ -14,26 +19,26 @@
 	import { quintOut } from 'svelte/easing';
 	import * as m from '$lib/paraglide/messages';
 
-    let {
-        habit,
-        habitCompletions,
-        open = $bindable(),
-        onClose
-    }: {
-        habit: Habit,
-        habitCompletions: HabitCompletion[],
-        open: boolean,
-        onClose: () => void;
-    } = $props();
+	let {
+		habit,
+		habitCompletions,
+		open = $bindable(),
+		onClose
+	}: {
+		habit: Habit;
+		habitCompletions: HabitCompletion[];
+		open: boolean;
+		onClose: () => void;
+	} = $props();
 
-    let selectedDate = $state(today(getLocalTimeZone()));
-    let isLoading = $state(false);
-    let localCompletions = $state<HabitCompletion[]>(habitCompletions);
+	let selectedDate = $state(today(getLocalTimeZone()));
+	let isLoading = $state(false);
+	let localCompletions = $state<HabitCompletion[]>(habitCompletions);
 
-    // Update local completions when props change
-    $effect(() => {
-        localCompletions = habitCompletions;
-    });
+	// Update local completions when props change
+	$effect(() => {
+		localCompletions = habitCompletions;
+	});
 
 	// Filter completions for the selected date
 	const selectedDateCompletions = $derived(() => {
@@ -42,12 +47,12 @@
 		const dateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
 		return localCompletions.filter((completion: HabitCompletion) => {
 			if (!completion.localDate) return false;
-			
+
 			// Convert the completion's localDate to the same format for comparison
 			// Use the same approach as the server to avoid timezone issues
 			const completionDate = new Date(completion.localDate);
 			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-			
+
 			return completionDateString === dateString;
 		});
 	});
@@ -63,10 +68,10 @@
 		const selectedDateObj = dateValueToDate(selectedDate);
 		const now = new Date();
 		now.setHours(23, 59, 59, 999); // End of today
-		
+
 		// Can't add completions for future dates
 		if (selectedDateObj > now) return false;
-		
+
 		// Check if we've reached the daily limit
 		const currentCount = selectedDateCompletions().length;
 		return currentCount < (habit.dailyCompletionGoal || 1);
@@ -86,19 +91,19 @@
 
 	// Check if fully completed for selected date
 	const fullyCompleted = $derived(() => {
-		console.log("goal: " + habit.dailyCompletionGoal + " and current: " + dailyCompletions())
+		console.log('goal: ' + habit.dailyCompletionGoal + ' and current: ' + dailyCompletions());
 		return dailyCompletions() >= (habit.dailyCompletionGoal || 1);
 	});
 
 	// Handle date selection - toggle completion for that date
 	async function handleDateClick() {
 		if (!selectedDate || isLoading) return;
-		
+
 		const selectedCompletions = selectedDateCompletions();
 		const currentCount = selectedCompletions.length;
 		const maxCompletions = habit.dailyCompletionGoal || 1;
 		const date = dateValueToDate(selectedDate);
-		
+
 		// Optimistically update UI
 		if (currentCount < maxCompletions) {
 			// Add a completion
@@ -111,12 +116,14 @@
 				localDate: date.toISOString(),
 				timezoneOffsetInMinutes: new Date().getTimezoneOffset(),
 				completionCount: 1,
+				createdAt: asIso(date.toISOString()),
+				updatedAt: asIso(date.toISOString())
 			};
 			localCompletions = [...localCompletions, tempCompletion];
 		} else {
 			// Delete all completions for this date
 			const targetDateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
-			localCompletions = localCompletions.filter(c => {
+			localCompletions = localCompletions.filter((c) => {
 				if (!c.localDate) return true;
 				const completionDate = new Date(c.localDate);
 				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
@@ -130,12 +137,12 @@
 				// Add completion
 				const dateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
 				const newCompletion = await habitsActions.createCompletion(habit.id, dateString);
-				
+
 				// Replace temp completion with real one
-				localCompletions = localCompletions.map(c => 
-					c.id.startsWith('temp-') ? newCompletion : c
+				localCompletions = localCompletions.map((c) =>
+					c.id.startsWith('temp-') ? (newCompletion as unknown as HabitCompletion) : c
 				);
-				
+
 				toast.success('Completion added successfully');
 			} else {
 				// Delete all completions for this date
@@ -151,8 +158,6 @@
 			isLoading = false;
 		}
 	}
-
-
 
 	// Format date for display
 	function formatSelectedDate(): string {
@@ -191,7 +196,7 @@
 </script>
 
 {#if open}
-	<div 
+	<div
 		class="fixed inset-0 z-[9999] flex items-start justify-center p-4 pt-[10vh] sm:items-center sm:pt-4"
 		in:fade={{ duration: 200, easing: quintOut }}
 		out:fade={{ duration: 150, easing: quintOut }}
@@ -214,8 +219,8 @@
 		></div>
 
 		<!-- Modal -->
-		<div 
-			class="relative w-full max-w-2xl rounded-xl bg-card border border-border shadow-2xl z-[10000]"
+		<div
+			class="relative z-[10000] w-full max-w-2xl rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center bottom;"
@@ -232,19 +237,19 @@
 				</div>
 				<button
 					onclick={handleClose}
-					class="ml-4 rounded-full p-1 text-muted-foreground hover:text-foreground transition-colors"
+					class="ml-4 rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
 				>
 					<X class="h-5 w-5" />
 				</button>
 			</div>
 
-			<div class="px-6 space-y-6">
+			<div class="space-y-6 px-6">
 				<!-- Calendar Component -->
 				<div class="space-y-4">
 					<div class="rounded-lg bg-muted/30 p-4">
-						<HabitCompletionCalendar 
-							{habit} 
-							completions={localCompletions} 
+						<HabitCompletionCalendar
+							{habit}
+							completions={localCompletions}
 							bind:value={selectedDate}
 							class="w-full"
 						/>
@@ -278,20 +283,19 @@
 										<Check class="h-8 w-8 transition-colors duration-500" />
 									</button>
 								{/if}
-								
+
 								<!-- Date Display -->
 								<div>
-									<h3 class="font-semibold text-lg text-card-foreground">
+									<h3 class="text-lg font-semibold text-card-foreground">
 										{formatSelectedDate()}
 									</h3>
 									<p class="text-sm text-muted-foreground">
-										{m.minor_maroon_goat_zip({currentCount, maxCompletions})}
+										{m.minor_maroon_goat_zip({ currentCount, maxCompletions })}
 									</p>
 								</div>
 							</div>
 						</div>
-						<div class="space-y-2">
-						</div>
+						<div class="space-y-2"></div>
 					</div>
 				{/if}
 			</div>

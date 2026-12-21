@@ -12,26 +12,26 @@ PocketBase returns validation errors per field:
 
 ```javascript
 try {
-    await pb.collection("example").create({
-       "title":       "ab", // require at least 3 characters
-       "description": "",   // must be nonempty
-    });
+	await pb.collection('example').create({
+		title: 'ab', // require at least 3 characters
+		description: '' // must be nonempty
+	});
 } catch (err) {
-    console.log(err.response);
-    // Output:
-    // {
-    //     "code": 400,
-    //     "message": "Failed to create record.",
-    //     "data": {
-    //         "description": {
-    //             "code": "validation_required",
-    //             "message": "Missing required value."
-    //         },
-    //         "title": {
-    //             "code": "validation_min_text_constraint",
-    //             "message": "Must be at least 3 character(s)."
-    //         }
-    //     }
-    // }
+	console.log(err.response);
+	// Output:
+	// {
+	//     "code": 400,
+	//     "message": "Failed to create record.",
+	//     "data": {
+	//         "description": {
+	//             "code": "validation_required",
+	//             "message": "Missing required value."
+	//         },
+	//         "title": {
+	//             "code": "validation_min_text_constraint",
+	//             "message": "Must be at least 3 character(s)."
+	//         }
+	//     }
+	// }
 }
 ```

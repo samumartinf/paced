@@ -2,12 +2,47 @@ import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion }
 import { toast } from 'svelte-sonner';
 import { pb } from '$lib/pocketbase';
 import { getUser } from '$lib/stores/auth-pocketbase.svelte';
+import { dataLayer } from '$lib/db/data-layer';
+import { liveQuery } from 'dexie';
+import { db } from '$lib/db/schema';
 
 let internalHabits = $state<Habit[]>([]);
 let internalCompletionsMap = $state<Record<string, HabitCompletion[]>>({});
 let internalIsLoading = $state(false);
 let internalIsInitialLoading = $state(false);
 let internalError = $state<string | null>(null);
+
+// Subscribe to Dexie liveQuery for reactive UI updates when Dexie changes
+// (from RT bridge, pullChanges, or local writes)
+if (typeof indexedDB !== 'undefined') {
+	liveQuery(() => db.habits.toArray()).subscribe({
+		next: (habits) => {
+			const uid = getUser()?.id;
+			internalHabits = uid
+				? (habits as unknown as Habit[]).filter((h) => h.userId === uid)
+				: (habits as unknown as Habit[]);
+		},
+		error: (err) => console.error('liveQuery error (habits):', err)
+	});
+	liveQuery(() => db.habitCompletions.toArray()).subscribe({
+		next: (completions) => {
+			const uid = getUser()?.id;
+			const filtered = uid
+				? (completions as unknown as HabitCompletion[]).filter((c) => c.userId === uid)
+				: (completions as unknown as HabitCompletion[]);
+			const map: Record<string, HabitCompletion[]> = {};
+			for (const c of filtered) {
+				const hc = c as unknown as HabitCompletion;
+				const hid = hc.habitId;
+				if (!hid) continue;
+				if (!map[hid]) map[hid] = [];
+				map[hid].push(hc);
+			}
+			internalCompletionsMap = map;
+		},
+		error: (err) => console.error('liveQuery error (completions):', err)
+	});
+}
 
 // Create state for habits and completions
 export function getHabits() {
@@ -48,10 +83,12 @@ export function getError() {
 
 // Helper function to check if error is due to being offline
 function isOfflineError(error: any): boolean {
-	return error instanceof TypeError && 
-		 (error.message.includes('Failed to fetch') || 
-		  error.message.includes('Network request failed') ||
-		  error.message.includes('fetch'));
+	return (
+		error instanceof TypeError &&
+		(error.message.includes('Failed to fetch') ||
+			error.message.includes('Network request failed') ||
+			error.message.includes('fetch'))
+	);
 }
 
 // Helper function to show appropriate error message
@@ -83,20 +120,15 @@ export const habitsActions = {
 				throw new Error('User not found');
 			}
 
-			console.log('Fetching habits...');
-			// Fetch habits from PocketBase
-			const habitsResult = await pb.collection('habits').getList<Habit>(1, 50, {
-				filter: `userId = "${user.id}"`,
-				sort: '-createdAt'
-			});
-			const fetchedHabits = habitsResult.items;
+			console.log('Fetching habits from Dexie...');
+			const fetchedHabits = await dataLayer.getHabits();
 			console.log('Fetched habits:', fetchedHabits);
 
 			if (!fetchedHabits || !Array.isArray(fetchedHabits)) {
 				throw new Error('Invalid habits response format');
 			}
 
-			internalHabits = fetchedHabits;
+			internalHabits = fetchedHabits as unknown as Habit[];
 
 			// Fetch completions for each habit and build map
 			console.log('Fetching completions for each habit...');
@@ -106,13 +138,9 @@ export const habitsActions = {
 				fetchedHabits.map(async (habit) => {
 					console.log(`Fetching completions for habit: ${habit.id}`);
 					try {
-						const completionsResult = await pb.collection('habit_completions').getList(1, 1000, {
-							filter: `habitId = "${habit.id}" && userId = "${user.id}"`,
-							sort: '-createdAt'
-						});
-						const habitCompletions = completionsResult.items;
+						const habitCompletions = await dataLayer.getCompletions(habit.id);
 						console.log(`Completions for habit ${habit.id}:`, habitCompletions);
-						completionsMap[habit.id] = habitCompletions || [];
+						completionsMap[habit.id] = (habitCompletions || []) as unknown as HabitCompletion[];
 					} catch (err) {
 						console.error(`Error fetching completions for habit ${habit.id}:`, err);
 						completionsMap[habit.id] = [];
@@ -146,26 +174,26 @@ export const habitsActions = {
 				throw new Error('User not found');
 			}
 			const createHabitData = {
-				"name": habitData.name,
-				"description": habitData.description,
-				"icon": habitData.icon,
-				"color": habitData.color,
-				"archived": habitData.archived,
-				"orderIndex": habitData.orderIndex,
-				"isInverse": habitData.isInverse,
-				"dailyCompletionGoal": habitData.dailyCompletionGoal,
-				"weeklyCompletionGoal": habitData.weeklyCompletionGoal,
-				"startDate": habitData.startDate,
-				"endDate": habitData.endDate,
-				"streak": habitData.streak,
-				"lastCompletedAt": habitData.lastCompletedAt,
-				"userId": user.id
+				name: habitData.name,
+				description: habitData.description,
+				icon: habitData.icon,
+				color: habitData.color,
+				archived: habitData.archived,
+				orderIndex: habitData.orderIndex,
+				isInverse: habitData.isInverse,
+				dailyCompletionGoal: habitData.dailyCompletionGoal,
+				weeklyCompletionGoal: habitData.weeklyCompletionGoal,
+				startDate: habitData.startDate,
+				endDate: habitData.endDate,
+				streak: habitData.streak,
+				lastCompletedAt: habitData.lastCompletedAt,
+				userId: user.id
 			};
 
-			const newHabit = await pb.collection('habits').create<Habit>(createHabitData);
+			const newHabit = await dataLayer.createHabit(createHabitData);
 
 			// Optimistically update UI
-			internalHabits = [...internalHabits, newHabit];
+			internalHabits = [...internalHabits, newHabit as unknown as Habit];
 			internalCompletionsMap = { ...internalCompletionsMap, [newHabit.id]: [] }; // Add empty completions for new habit
 			return newHabit;
 		} catch (err) {
@@ -183,9 +211,13 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			// Update habit in PocketBase
-			const habit = await pb.collection('habits').update<Habit>(updatedHabit.id, updatedHabit);
-			internalHabits = internalHabits.map((h) => (h.id === habit.id ? habit : h));
+			const habit = await dataLayer.updateHabit(
+				updatedHabit.id,
+				updatedHabit as unknown as Record<string, unknown>
+			);
+			internalHabits = internalHabits.map((h) =>
+				h.id === habit.id ? (habit as unknown as Habit) : h
+			);
 			return habit;
 		} catch (err) {
 			console.error('Failed to update habit:', err);
@@ -202,7 +234,7 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			await pb.collection('habits').delete(habitId);
+			await dataLayer.deleteHabit(habitId);
 
 			// Remove habit and its completions
 			internalHabits = internalHabits.filter((h) => h.id !== habitId);
@@ -223,33 +255,21 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			const habitCompletions = internalCompletionsMap[habitId] || [];
-
-			// Convert both dates to YYYY-MM-DD format for comparison
 			const targetDateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-			const completionsToDelete = habitCompletions.filter((c) => {
-				if (!c.localDate) return false;
-				const completionDate = new Date(c.localDate);
-				const completionDateStr = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateStr === targetDateStr;
-			});
 
-			// Delete from backend and update map
-			for (const completion of completionsToDelete) {
-				try {
-					await pb.collection('habit_completions').delete(completion.id);
+			await dataLayer.deleteDailyCompletions(habitId, targetDateStr);
 
-					// Update the completions map
-					internalCompletionsMap = {
-						...internalCompletionsMap,
-						[habitId]: internalCompletionsMap[habitId].filter((c) => c.id !== completion.id)
-					};
-				} catch (err) {
-					console.error(`Error deleting completion ${completion.id}:`, err);
-					handleError(err, 'delete completion');
-					return false;
-				}
-			}
+			// Update the completions map
+			const habitCompletions = internalCompletionsMap[habitId] || [];
+			internalCompletionsMap = {
+				...internalCompletionsMap,
+				[habitId]: habitCompletions.filter((c) => {
+					if (!c.localDate) return true;
+					const completionDate = new Date(c.localDate);
+					const completionDateStr = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
+					return completionDateStr !== targetDateStr;
+				})
+			};
 			console.log('Deleted daily completions for habit:', habitId, 'on date:', date);
 			return true;
 		} catch (err) {
@@ -272,6 +292,11 @@ export const habitsActions = {
 				throw new Error('Habit not found');
 			}
 
+			const user = getUser();
+			if (!user?.id) {
+				throw new Error('User not found');
+			}
+
 			const habitCompletions = internalCompletionsMap[habitId] || [];
 			const todayString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 			const todayCompletions = habitCompletions.filter((c) => {
@@ -281,14 +306,38 @@ export const habitsActions = {
 				return completionDateString === todayString;
 			});
 
+			const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 			if (habit.dailyCompletionGoal && todayCompletions.length >= habit.dailyCompletionGoal) {
-				// Delete daily completions
-				await habitsActions.deleteDailyCompletions(habitId, date);
+				await dataLayer.deleteDailyCompletions(habitId, dateString);
+				// Update completions map after deletion
+				internalCompletionsMap = {
+					...internalCompletionsMap,
+					[habitId]: (internalCompletionsMap[habitId] || []).filter((c) => {
+						if (!c.localDate) return false;
+						const cd = new Date(c.localDate);
+						const cds = `${cd.getFullYear()}-${String(cd.getMonth() + 1).padStart(2, '0')}-${String(cd.getDate()).padStart(2, '0')}`;
+						return cds !== dateString;
+					})
+				};
+				return; // Un-did the completion — nothing more to do
 			}
 
-			// Send the date in YYYY-MM-DD format to match server expectations
-			const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-			const completion = await habitsActions.createCompletion(habitId, dateString);
+			const completion = await dataLayer.completeHabit(habitId, dateString, user.id);
+
+			// Update completions map — replace existing record (multi-completion increments count on same record)
+			const existingCompletions = internalCompletionsMap[habitId] || [];
+			const existingIndex = existingCompletions.findIndex((c) => c.id === completion.id);
+			const updatedCompletions =
+				existingIndex >= 0
+					? Object.assign([...existingCompletions], {
+							[existingIndex]: completion as unknown as HabitCompletion
+						})
+					: [...existingCompletions, completion as unknown as HabitCompletion];
+			internalCompletionsMap = {
+				...internalCompletionsMap,
+				[habitId]: updatedCompletions
+			};
 
 			return completion;
 		} catch (err) {
@@ -311,23 +360,18 @@ export const habitsActions = {
 				throw new Error('User not found');
 			}
 
-			const completionData= {
-				"completedAt": date,
-				"localDate": date,
-				"completionCount": 1,
-				"timezoneOffsetInMinutes": 0,
-				"habitId": habitId,
-				"userId": user.id
-			};
-			const newCompletion = await pb.collection('habit_completions').create(completionData);
+			const completion = await dataLayer.completeHabit(habitId, date, user.id);
 
 			// Update completions map for the specific habit
 			internalCompletionsMap = {
 				...internalCompletionsMap,
-				[habitId]: [...(internalCompletionsMap[habitId] || []), newCompletion]
+				[habitId]: [
+					...(internalCompletionsMap[habitId] || []),
+					completion as unknown as HabitCompletion
+				]
 			};
 
-			return newCompletion;
+			return completion;
 		} catch (err) {
 			console.error('Failed to create completion:', err);
 			handleError(err, 'create completion');
@@ -343,7 +387,7 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			await pb.collection('habit_completions').delete(completionId);
+			await dataLayer.deleteCompletion(completionId);
 
 			// Update completions map
 			if (internalCompletionsMap[habitId]) {
@@ -377,10 +421,8 @@ export const habitsActions = {
 			// Update each habit in the database
 			try {
 				await Promise.all(
-					updatedHabits.map(habit =>
-						pb.collection('habits').update(habit.id, {
-							orderIndex: habit.orderIndex
-						})
+					updatedHabits.map((habit) =>
+						dataLayer.updateHabit(habit.id, { orderIndex: habit.orderIndex })
 					)
 				);
 			} catch (err) {

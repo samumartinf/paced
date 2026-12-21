@@ -22,8 +22,7 @@ xcrun altool --upload-app --type ios \
 If XCode reports `BuildScript "pnpm" not found`, edit `src-tauri/gen/apple/project.yml` and replace `pnpm tauri ...` with the full path to pnpm (find it with `which pnpm`), e.g.:
 
 ```yml
-buildScripts:
-    /opt/homebrew/bin/pnpm tauri ...
+buildScripts: /opt/homebrew/bin/pnpm tauri ...
 ```
 
 ## Android
@@ -46,8 +45,8 @@ For Google OAuth inside the iOS/Android shells see the PocketBase discussion on 
 
 ```javascript
 if ('__TAURI__' in window) {
-  // inside tauri
+	// inside tauri
 } else {
-  // not inside tauri
+	// not inside tauri
 }
 ```

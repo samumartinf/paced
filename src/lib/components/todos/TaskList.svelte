@@ -46,8 +46,8 @@
 	let expandedSections = $state({
 		todo: true,
 		'in-progress': true,
-		done: false,  // Collapse done section by default to save space
-		archived: true  // Show archived section by default when viewing archived tasks
+		done: false, // Collapse done section by default to save space
+		archived: true // Show archived section by default when viewing archived tasks
 	});
 
 	// Priority order for sorting (descending: urgent > high > medium > low)
@@ -65,10 +65,10 @@
 	// Group tasks by status and sort by priority
 	const tasksByStatus = $derived(() => {
 		const groups = {
-			todo: sortTasksByPriority(tasks.filter(task => task.status === 'todo')),
-			'in-progress': sortTasksByPriority(tasks.filter(task => task.status === 'in-progress')),
-			done: sortTasksByPriority(tasks.filter(task => task.status === 'done')),
-			archived: sortTasksByPriority(tasks.filter(task => task.status === 'archived'))
+			todo: sortTasksByPriority(tasks.filter((task) => task.status === 'todo')),
+			'in-progress': sortTasksByPriority(tasks.filter((task) => task.status === 'in-progress')),
+			done: sortTasksByPriority(tasks.filter((task) => task.status === 'done')),
+			archived: sortTasksByPriority(tasks.filter((task) => task.status === 'archived'))
 		};
 		return groups;
 	});
@@ -113,9 +113,10 @@
 	let allStatusConfig = $derived(getAllStatusConfig());
 
 	// Filter status config based on showArchived prop
-	const statusConfig = $derived(showArchived
-		? allStatusConfig.filter(status => status.key === 'archived')
-		: allStatusConfig.filter(status => status.key !== 'archived')
+	const statusConfig = $derived(
+		showArchived
+			? allStatusConfig.filter((status) => status.key === 'archived')
+			: allStatusConfig.filter((status) => status.key !== 'archived')
 	);
 
 	function createDragGhost(element: HTMLElement): HTMLElement {
@@ -239,7 +240,7 @@
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 
 		return () => {
-			dragHandlers.forEach(handler => handler.destroy());
+			dragHandlers.forEach((handler) => handler.destroy());
 			dragHandlers.clear();
 
 			removeDragGhost();
@@ -256,50 +257,64 @@
 	});
 </script>
 
-<div class="flex flex-col h-full w-full">
+<div class="flex h-full w-full flex-col">
 	<!-- Content -->
-	<div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden w-full touch-scroll scrollbar-hide">
-	 	{#if tasks.length > 0 || (hasActiveFilters && tasks.length === 0) || showArchived}
-		{#each statusConfig as status (status.key)}
-			<!-- Accordion Container with drop zone styling -->
+	<div class="touch-scroll scrollbar-hide min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
+		{#if tasks.length > 0 || (hasActiveFilters && tasks.length === 0) || showArchived}
+			{#each statusConfig as status (status.key)}
+				<!-- Accordion Container with drop zone styling -->
 				<div
 					role="button"
 					tabindex="0"
-					class="mb-2 sm:mb-4 border-2 border-dashed rounded-lg transition-colors duration-200 {draggedTask && draggedTask.status !== status.key ? 'bg-blue-100 dark:bg-blue-900/60 border-blue-400 dark:border-blue-500 shadow-lg shadow-blue-500/20' : 'border-transparent'}"
+					class="mb-2 rounded-lg border-2 border-dashed transition-colors duration-200 sm:mb-4 {draggedTask &&
+					draggedTask.status !== status.key
+						? 'border-blue-400 bg-blue-100 shadow-lg shadow-blue-500/20 dark:border-blue-500 dark:bg-blue-900/60'
+						: 'border-transparent'}"
 					data-drop-status={status.key}
 				>
 					<!-- Status Group Header (Collapsible) -->
 					<div
 						role="button"
 						tabindex="0"
-						class="sticky top-0 backdrop-blur-sm z-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 transition-all duration-200"
+						class="sticky top-0 z-10 rounded-lg bg-zinc-100 backdrop-blur-sm transition-all duration-200 dark:bg-zinc-800"
 					>
 						<button
 							aria-label={status.title}
 							onclick={() => toggleSection(status.key)}
-							class="w-full px-4 py-3 flex items-center gap-3 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 transition-colors text-left rounded-lg"
+							class="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800/50"
 						>
 							<!-- Expand/Collapse Icon -->
 							<svg
-								class="w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform {expandedSections[status.key] ? 'rotate-90' : ''}"
+								class="h-4 w-4 text-gray-500 transition-transform dark:text-gray-400 {expandedSections[
+									status.key
+								]
+									? 'rotate-90'
+									: ''}"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
 							>
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M9 5l7 7-7 7"
+								></path>
 							</svg>
 
 							<!-- Status Indicator -->
-							<div class="w-2 h-2 rounded-full {status.color.replace('text-', 'bg-')}"></div>
+							<div class="h-2 w-2 rounded-full {status.color.replace('text-', 'bg-')}"></div>
 
 							<!-- Status Title and Count -->
-							 <div class="flex items-center gap-3 text-gray-900 dark:text-gray-100">
-								 <status.icon size={20} class={status.color} />
-								 <span class="text-lg font-semibold">{status.title}</span>
-								 <span class="text-xs text-gray-500 dark:text-gray-400 {status.bgColor} px-2 py-1 rounded-full font-medium">
+							<div class="flex items-center gap-3 text-gray-900 dark:text-gray-100">
+								<status.icon size={20} class={status.color} />
+								<span class="text-lg font-semibold">{status.title}</span>
+								<span
+									class="text-xs text-gray-500 dark:text-gray-400 {status.bgColor} rounded-full px-2 py-1 font-medium"
+								>
 									{status.count()}
 								</span>
-							 </div>
+							</div>
 
 							<!-- Spacer -->
 							<div class="flex-1"></div>
@@ -309,7 +324,7 @@
 								<Button
 									variant="ghost"
 									size="sm"
-									class="h-8 px-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 mr-2"
+									class="mr-2 h-8 px-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
 									onclick={async () => {
 										try {
 											const result = await onArchiveDoneTasks();
@@ -321,14 +336,16 @@
 										}
 									}}
 								>
-									<Archive class="w-4 h-4 mr-1" />
+									<Archive class="mr-1 h-4 w-4" />
 									Archive
 								</Button>
 							{/if}
 
 							<!-- Drop Zone Indicator (appears during drag) -->
 							{#if draggedTask && draggedTask.status !== status.key}
-								<div class="text-sm text-white font-bold bg-blue-600 dark:bg-blue-500 px-4 py-2 rounded-lg shadow-lg">
+								<div
+									class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-lg dark:bg-blue-500"
+								>
 									Drop zone
 								</div>
 							{/if}
@@ -338,79 +355,88 @@
 					<!-- Task Items (Collapsible) -->
 					{#if expandedSections[status.key]}
 						<div
-							class="w-full transition-all duration-200 pb-2 pl-3 pr-2"
+							class="w-full pb-2 pl-3 pr-2 transition-all duration-200"
 							transition:slide={{ duration: 300, easing: quartOut }}
 						>
 							<!-- Left border indicator -->
-							<div class="border-l-2 border-zinc-200 dark:border-zinc-700 border-opacity-20">
-							{#if isLoading}
-								<!-- Skeleton loading state -->
-								{#each Array(3) as _, i (i)}
-									<div class="px-2 py-2">
-										<div class="flex items-center gap-4">
-											<Skeleton class="w-5 h-5 rounded-full" />
-											<Skeleton class="w-5 h-5" />
-											<div class="flex-1 space-y-2">
-												<Skeleton class="h-4 w-3/4" />
-												<Skeleton class="h-3 w-1/2" />
+							<div class="border-l-2 border-zinc-200 border-opacity-20 dark:border-zinc-700">
+								{#if isLoading}
+									<!-- Skeleton loading state -->
+									{#each Array(3) as _, i (i)}
+										<div class="px-2 py-2">
+											<div class="flex items-center gap-4">
+												<Skeleton class="h-5 w-5 rounded-full" />
+												<Skeleton class="h-5 w-5" />
+												<div class="flex-1 space-y-2">
+													<Skeleton class="h-4 w-3/4" />
+													<Skeleton class="h-3 w-1/2" />
+												</div>
+												<div class="flex gap-2">
+													<Skeleton class="h-4 w-4" />
+													<Skeleton class="h-4 w-4" />
+												</div>
+												<Skeleton class="h-4 w-12" />
+												<Skeleton class="h-4 w-4" />
 											</div>
-											<div class="flex gap-2">
-												<Skeleton class="w-4 h-4" />
-												<Skeleton class="w-4 h-4" />
-											</div>
-											<Skeleton class="w-12 h-4" />
-											<Skeleton class="w-4 h-4" />
 										</div>
-									</div>
-								{/each}
-							{:else}
-								{#each tasksByStatus()[status.key] as task (task.id)}
-									<TaskListItem
-										{task}
-										{projects}
-										{showArchived}
-										isDragging={draggedTask?.id === task.id}
-										onTaskClick={() => onTaskClick?.(task)}
-										onTaskStatusChange={onTaskMove}
-										onTaskUpdate={onTaskUpdate}
-										onTaskDelete={onTaskDelete}
-										onDragSetup={(element) => setupDrag(element, task)}
-										onDragCleanup={() => cleanupDrag(task.id)}
-									/>
-								{/each}
+									{/each}
+								{:else}
+									{#each tasksByStatus()[status.key] as task (task.id)}
+										<TaskListItem
+											{task}
+											{projects}
+											{showArchived}
+											isDragging={draggedTask?.id === task.id}
+											onTaskClick={() => onTaskClick?.(task)}
+											onTaskStatusChange={onTaskMove}
+											{onTaskUpdate}
+											{onTaskDelete}
+											onDragSetup={(element) => setupDrag(element, task)}
+											onDragCleanup={() => cleanupDrag(task.id)}
+										/>
+									{/each}
 
-								<!-- Empty state for each section -->
-								{#if tasksByStatus()[status.key].length === 0}
-									<div class="flex flex-col items-center justify-center py-8 text-center opacity-50">
-										<status.icon size={24} class={status.color} />
-										<p class="text-xs text-muted-foreground mt-2">
-											No tasks. Drag tasks here or create new ones
-										</p>
-									</div>
+									<!-- Empty state for each section -->
+									{#if tasksByStatus()[status.key].length === 0}
+										<div
+											class="flex flex-col items-center justify-center py-8 text-center opacity-50"
+										>
+											<status.icon size={24} class={status.color} />
+											<p class="mt-2 text-xs text-muted-foreground">
+												No tasks. Drag tasks here or create new ones
+											</p>
+										</div>
+									{/if}
 								{/if}
-							{/if}
 							</div>
 						</div>
 					{/if}
 				</div>
-		{/each}
+			{/each}
 		{/if}
 
 		<!-- Empty State (only show when no tasks exist AND no filters are active AND not loading) -->
 		{#if !isLoading && tasks.length === 0 && !hasActiveFilters && !showArchived}
-			<div class="flex flex-col items-center justify-center h-full min-h-96 text-center px-4">
-				<div class="w-16 h-16 bg-gray-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center mb-4">
-					<svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+			<div class="flex h-full min-h-96 flex-col items-center justify-center px-4 text-center">
+				<div
+					class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-zinc-800"
+				>
+					<svg class="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+						></path>
 					</svg>
 				</div>
-				<h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">No tasks yet</h3>
-				<p class="text-gray-500 dark:text-gray-400 mb-6 max-w-sm">
+				<h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">No tasks yet</h3>
+				<p class="mb-6 max-w-sm text-gray-500 dark:text-gray-400">
 					{m.petty_pretty_mouse_chop()}
 				</p>
 				<div class="">
 					<Button onclick={() => modalsActions.openCreateTask()} class="h-10 px-6">
-						<Plus class="w-4 h-4 mr-2" />
+						<Plus class="mr-2 h-4 w-4" />
 						{m.drab_keen_pony_believe()}
 					</Button>
 				</div>

@@ -150,7 +150,7 @@
 					{m.onboarding_welcome_title()}
 				</h1>
 				<p class="text-3xl font-light leading-tight text-gray-700 dark:text-gray-200">
-					{@html m.onboarding_welcome_description()}
+					{m.onboarding_welcome_description()}
 				</p>
 			</div>
 

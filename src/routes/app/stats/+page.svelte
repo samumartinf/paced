@@ -13,18 +13,30 @@
 
 <svelte:head>
 	<title>Progress Analytics & Statistics | Paced</title>
-	<meta name="description" content="View your productivity patterns and habit progress with detailed analytics and statistics. Track your growth, identify patterns, and optimize your routines with beautiful data visualizations." />
-	<meta name="keywords" content="productivity analytics, habit statistics, progress tracking, data visualization, personal analytics, habit insights, performance metrics" />
-	
+	<meta
+		name="description"
+		content="View your productivity patterns and habit progress with detailed analytics and statistics. Track your growth, identify patterns, and optimize your routines with beautiful data visualizations."
+	/>
+	<meta
+		name="keywords"
+		content="productivity analytics, habit statistics, progress tracking, data visualization, personal analytics, habit insights, performance metrics"
+	/>
+
 	<!-- Open Graph -->
 	<meta property="og:title" content="Progress Analytics & Statistics | Paced" />
-	<meta property="og:description" content="View your productivity patterns and habit progress with detailed analytics and statistics. Track your growth and optimize your routines." />
+	<meta
+		property="og:description"
+		content="View your productivity patterns and habit progress with detailed analytics and statistics. Track your growth and optimize your routines."
+	/>
 	<meta property="og:type" content="website" />
-	
+
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary" />
 	<meta name="twitter:title" content="Progress Analytics & Statistics | Paced" />
-	<meta name="twitter:description" content="View your productivity patterns and habit progress with detailed analytics and statistics." />
+	<meta
+		name="twitter:description"
+		content="View your productivity patterns and habit progress with detailed analytics and statistics."
+	/>
 </svelte:head>
 
 <div class="flex min-h-[80vh] items-center justify-center bg-background p-4">

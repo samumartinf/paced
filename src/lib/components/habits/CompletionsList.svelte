@@ -4,7 +4,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Trash2, Calendar, Clock } from '@lucide/svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
-	import type { HabitsRecord as Habit, HabitCompletionsResponse as HabitCompletion } from '$lib/types';
+	import type {
+		HabitsRecord as Habit,
+		HabitCompletionsResponse as HabitCompletion
+	} from '$lib/types';
 	import { Badge } from '$lib/components/ui/badge';
 	import { getColorWithBrightness } from '$lib/utils/utils';
 	import { HabitsColorOptions } from '$lib/types';
@@ -49,7 +52,7 @@
 				.map((completion) => ({
 					...completion,
 					habitName: habit.name,
-					habitColor: habit.color,
+					habitColor: habit.color
 				}))
 				.sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
 		} else {
@@ -64,7 +67,7 @@
 						allCompletions.push({
 							...completion,
 							habitName: habit.name,
-							habitColor: habit.color,
+							habitColor: habit.color
 						});
 					});
 				}

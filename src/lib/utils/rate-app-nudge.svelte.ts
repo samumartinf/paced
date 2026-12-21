@@ -30,7 +30,9 @@ function setShownAt(ts: number) {
 	if (!browser) return;
 	try {
 		localStorage.setItem(STORAGE_KEY_SHOWN, String(ts));
-	} catch { /* noop */ }
+	} catch {
+		/* noop */
+	}
 }
 
 function getRated(): boolean {
@@ -46,7 +48,9 @@ function setRated() {
 	if (!browser) return;
 	try {
 		localStorage.setItem(STORAGE_KEY_RATED, 'true');
-	} catch { /* noop */ }
+	} catch {
+		/* noop */
+	}
 }
 
 /**
@@ -65,7 +69,9 @@ export function shouldShowRating(): boolean {
 	let count = 0;
 	try {
 		count = parseInt(localStorage.getItem(STORAGE_KEY_COUNT) || '0', 10);
-	} catch { /* noop */ }
+	} catch {
+		/* noop */
+	}
 	if (count < RATING_THRESHOLD) return false;
 
 	const shownAt = getShownAt();
@@ -118,7 +124,9 @@ if (browser) {
 		try {
 			localStorage.removeItem(STORAGE_KEY_SHOWN);
 			localStorage.removeItem(STORAGE_KEY_RATED);
-		} catch { /* noop */ }
+		} catch {
+			/* noop */
+		}
 		console.log('Rating nudge reset. Refresh the page and check again.');
 	};
 	(window as any).__paced.getRatingState = () => ({
@@ -126,7 +134,11 @@ if (browser) {
 		rated: getRated(),
 		shouldShow: shouldShowRating(),
 		completedTasks: (() => {
-			try { return parseInt(localStorage.getItem(STORAGE_KEY_COUNT) || '0', 10); } catch { return 0; }
+			try {
+				return parseInt(localStorage.getItem(STORAGE_KEY_COUNT) || '0', 10);
+			} catch {
+				return 0;
+			}
 		})()
 	});
 }
