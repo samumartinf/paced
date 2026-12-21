@@ -4,12 +4,38 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. v0.1.19)'
+        description: 'Tag to build (e.g. paced-v0.1.24)'
         required: true
         type: string
+      upload:
+        description: 'Upload the builds (TestFlight + Google Play)'
+        required: false
+        default: false
+        type: boolean
+      play_track:
+        description: 'Google Play track'
+        required: false
+        default: internal
+        type: string
+      play_status:
+        description: 'Google Play release status'
+        required: false
+        default: draft
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-mobile-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  CI: true
+  PUBLIC_POCKETBASE_URL: ${{ vars.PUBLIC_POCKETBASE_URL }}
 
 jobs:
-  build-android:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,13 +45,13 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools ndk;27.0.12077973'
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -34,27 +60,65 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'pnpm'
+          cache: pnpm
 
-      - name: Install Rust stable
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate i18n messages
+        run: pnpm run gen:i18n
+
+      - name: Configure Android signing
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          if [ -n "$ANDROID_KEY_BASE64" ]; then
+            echo "$ANDROID_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+            {
+              echo "keyAlias=${ANDROID_KEY_ALIAS:-upload}"
+              echo "password=${ANDROID_KEY_PASSWORD}"
+              echo "storeFile=$RUNNER_TEMP/upload-keystore.jks"
+            } > src-tauri/gen/android/keystore.properties
+            echo "Android keystore configured"
+          else
+            echo "::warning::ANDROID_KEY_BASE64 secret is not set — building an unsigned AAB"
+          fi
 
       - name: Build Android AAB
-        run: |
-          cargo tauri android build --ci
-        env:
-          PUBLIC_POCKETBASE_URL: ${{ vars.PUBLIC_POCKETBASE_URL }}
+        run: pnpm tauri android build --ci --aab true --apk false
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-aab
           path: src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
 
-  build-ios:
+      - name: Upload to Google Play
+        if: inputs.upload == true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.paced.samuelmf
+          releaseFiles: src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.play_track }}
+          status: ${{ inputs.play_status }}
+          releaseName: ${{ inputs.tag }}
+
+  ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,25 +137,71 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'pnpm'
+          cache: pnpm
 
-      - name: Install Rust stable
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
 
-      - name: Install frontend dependencies
-        run: pnpm install
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
 
-      - name: Build iOS
-        run: |
-          cargo tauri ios build --ci
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate i18n messages
+        run: pnpm run gen:i18n
+
+      - name: Configure Apple signing
         env:
-          PUBLIC_POCKETBASE_URL: ${{ vars.PUBLIC_POCKETBASE_URL }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          if [ -n "$APPLE_API_KEY_CONTENT" ] && [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_ISSUER" ]; then
+            mkdir -p "$RUNNER_TEMP/private_keys"
+            printf '%s' "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+            {
+              echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+              echo "APPLE_API_KEY=${APPLE_API_KEY}"
+              echo "APPLE_API_ISSUER=${APPLE_API_ISSUER}"
+            } >> "$GITHUB_ENV"
+            echo "Apple API key configured"
+          else
+            echo "::warning::Apple API key secrets are not set — building an unsigned IPA"
+          fi
+
+      - name: Stamp version and build number
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          VERSION="${TAG#paced-v}"
+          BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" src-tauri/gen/apple/app_iOS/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" src-tauri/gen/apple/app_iOS/Info.plist
+          echo "iOS ${VERSION} (${BUILD_NUMBER})"
+
+      - name: Build iOS IPA
+        run: pnpm tauri ios build --ci --export-method app-store-connect
+
+      - name: Locate IPA
+        id: ipa
+        run: echo "path=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
-          path: |
-            src-tauri/gen/apple/build/*.ipa
+          path: ${{ steps.ipa.outputs.path }}
+          if-no-files-found: error
+
+      - name: Upload to TestFlight
+        if: inputs.upload == true
+        run: |
+          xcrun altool --upload-app --type ios \
+            --file "${{ steps.ipa.outputs.path }}" \
+            --apiKey "$APPLE_API_KEY" \
+            --apiIssuer "$APPLE_API_ISSUER"

@@ -41,6 +41,41 @@ Upload the generated `.aab` through the [Play Console](https://play.google.com/c
 
 For Google OAuth inside the iOS/Android shells see the PocketBase discussion on [OAuth providers for mobile clients](https://github.com/pocketbase/pocketbase/discussions/5726).
 
+## CI: GitHub Actions
+
+`.github/workflows/release-mobile.yml` builds both apps and can upload them to
+TestFlight and Google Play. Dispatch it from the Actions tab (or with `gh`):
+
+```bash
+gh workflow run release-mobile.yml --ref main -f tag=paced-v0.1.24 -f upload=false
+```
+
+With `upload=false` (the default) it only builds and stores the `.aab` / `.ipa`
+as run artifacts. With `upload=true` it also uploads the AAB to the chosen Play
+track (`play_track`, default `internal`, `play_status` default `draft`) and the
+IPA to TestFlight via `xcrun altool`.
+
+The Android Studio project (`src-tauri/gen/android`) is committed. Its
+`app/build.gradle.kts` reads release signing from `src-tauri/gen/android/keystore.properties`
+(gitignored). Locally, create that file with `keyAlias`, `password` and
+`storeFile`; without it the release build is simply unsigned.
+
+Secrets the workflow reads:
+
+| Secret                      | Used by                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| `ANDROID_KEY_BASE64`        | base64 of `upload-keystore.jks` (`base64 -i upload-keystore.jks`) |
+| `ANDROID_KEY_PASSWORD`      | keystore / key password                                           |
+| `ANDROID_KEY_ALIAS`         | key alias (defaults to `upload` if unset)                         |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account JSON with Release manager access      |
+| `APPLE_API_KEY`             | App Store Connect API key ID (e.g. `V27VDZHL6N`)                  |
+| `APPLE_API_ISSUER`          | App Store Connect issuer ID                                       |
+| `APPLE_API_KEY_CONTENT`     | contents of `AuthKey_<id>.p8` (the whole file)                    |
+
+The Apple key must be **Admin** so xcodebuild can provision the distribution
+certificate automatically in CI. Build numbers are stamped from the UTC
+timestamp (`YYYYmmddHHMM`) and the version from the tag (`paced-vX.Y.Z`).
+
 ## Checking if you are inside Tauri
 
 ```javascript
