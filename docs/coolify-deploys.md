@@ -43,21 +43,44 @@ data before touching prod.
 
 ### 2. Point production at the repo image
 
-In Coolify, the production PB resource uses this repo as its source with
-the same Dockerfile, keeping the **existing** `/app/pb_data` volume.
+In Coolify, create the production PB as an **application** (not a compose
+service) from this repo with `deploy/pocketbase.Dockerfile`, branch
+`main`, domain `paced-pb.samuelmf.com`, port `8080`, health check
+`/api/health`, and attach the **existing** `pb_data` volume:
+
+- the legacy compose service `pocketbase-paced` created docker volumes
+  `eo4c4cokggs8kogs80sskows_pocketbase-data` (and `…_pocketbase-hooks`,
+  no longer needed — hooks ship in the image);
+- add a persistent storage on the new app with volume name
+  `eo4c4cokggs8kogs80sskows_pocketbase-data`, mount path `/app/pb_data`;
+- stop the old service (`POST /api/v1/services/{uuid}/applications/{app_uuid}/stop`)
+  **before** deploying the new app: both would otherwise claim the same
+  Traefik router for the domain. Keep the old service (stopped) until the
+  new one is verified — deleting a compose service can remove its volumes;
+- the legacy image ran as root, so the volume is root-owned. The image's
+  entrypoint chowns `/app/pb_data` to `pb` and drops privileges via
+  `su-exec`, so the existing volume works without manual chowning.
+
 Note: the image ships PocketBase **0.40.3** while prod currently runs
 0.29.2 — the first prod deploy is also a PB upgrade, which is exactly
 why dev exists: rehearse it there first (ideally with the restored
 backup), then approve prod.
 
-### 3. Webhooks + secrets
+### 3. Coolify API token, app uuids, approval gate
 
-- Copy both deploy webhook URLs (resource → Webhooks → Deploy Webhook).
+- Coolify → Keys & Tokens → API tokens: create a token with deploy
+  permission.
 - Repo → Settings → Secrets and variables → Actions:
-  - `COOLIFY_PB_DEV_WEBHOOK` = dev instance's URL
-  - `COOLIFY_PB_PROD_WEBHOOK` = production instance's URL
+  - secret `COOLIFY_API_TOKEN` = that token
+  - variable `COOLIFY_PB_DEV_APP_UUID` = Coolify uuid of `paced:dev-pb`
+  - variable `COOLIFY_PB_PROD_APP_UUID` = Coolify uuid of `paced:prod-pb`
 - Repo → Settings → Environments → create **production** → add yourself
   under **Required reviewers** (this is the approval gate).
+- The workflow calls `POST /api/v1/deploy?uuid=<app>&force=true` with the
+  bearer token, polls `GET /api/v1/deployments/<uuid>` until
+  `finished`/`failed`, then health-checks the instance. Coolify's own
+  auto-deploy must be **off** on the prod app (it would bypass the
+  approval gate); the workflow is the only deployer.
 
 ### 4. Trigger once manually
 
