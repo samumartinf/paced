@@ -90,7 +90,10 @@
 
 <!-- FAB -->
 {#if !isAndroid()}
-	<div class="fixed bottom-6 right-6 z-40" in:fly={{ y: 20, duration: 300, delay: 200 }}>
+	<div
+		class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-40"
+		in:fly={{ y: 20, duration: 300, delay: 200 }}
+	>
 		<Button
 			onclick={() => (showNewHabitSheet = true)}
 			size="icon"
@@ -102,7 +105,10 @@
 {/if}
 
 {#if isAndroid()}
-	<div class="fixed bottom-16 right-6 z-40 lg:hidden" in:fly={{ y: 20, duration: 300, delay: 200 }}>
+	<div
+		class="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-6 z-40 lg:hidden"
+		in:fly={{ y: 20, duration: 300, delay: 200 }}
+	>
 		<Button
 			onclick={() => (showNewHabitSheet = true)}
 			size="icon"

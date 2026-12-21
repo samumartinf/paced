@@ -91,4 +91,4 @@
 	</Button>
 {/if}
 
-<InstallInstructionsModal isOpen={showModal} on:close={() => (showModal = false)} />
+<InstallInstructionsModal open={showModal} onClose={() => (showModal = false)} />
