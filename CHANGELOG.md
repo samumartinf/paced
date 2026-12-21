@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.24](https://github.com/samumartinf/paced/compare/paced-v0.1.23...paced-v0.1.24) (2026-12-21)
+
+
+### Features
+
+* Offline-first architecture ([bdad5b8](https://github.com/samumartinf/paced/commit/bdad5b8c4dd5767f759e514ed502eb0464c4932e))
+* **pb:** schema migrations + verified tombstone pipeline, dev/prod promote flow ([a4b9de8](https://github.com/samumartinf/paced/commit/a4b9de8b162957c54437f155dc18f589661cfcda))
+
+
+### Bug Fixes
+
+* **auth:** own the local DB on bootstrap; single onChange handler ([ed82ead](https://github.com/samumartinf/paced/commit/ed82ead759ac24b5dcd4fe807c20ddd4fc896dd7))
+* **db:** index projectId in Dexie schema (v2) ([4433bef](https://github.com/samumartinf/paced/commit/4433befd1ff6b68a78ff644e9fd084164b61655d))
+* **db:** normalise Svelte $state proxies before Dexie writes ([0c513d4](https://github.com/samumartinf/paced/commit/0c513d40cfbbf31905dafbf6774aa175e91586f7))
+* **debug:** reset per-user bootstrapped:&lt;id&gt; markers ([2274177](https://github.com/samumartinf/paced/commit/2274177590722a57e5b0d335078a296f37fadac1))
+* **pb:** add created autodate field to deletions collection ([0efc27e](https://github.com/samumartinf/paced/commit/0efc27e560790419037199673d9a5f9db36674ba))
+* **pb:** backfill habits.updatedAt on prod schema drift ([6b74c71](https://github.com/samumartinf/paced/commit/6b74c71a43b46c8ffb7952dfb9874309cd8caec8))
+* **pb:** build native-arch PocketBase image via TARGETARCH ([38855a9](https://github.com/samumartinf/paced/commit/38855a9b48a54296324327d6c93e5ef5b8da8ada))
+* **pb:** disable MFA on _superusers (init_schema exported it enabled) ([a69f9f4](https://github.com/samumartinf/paced/commit/a69f9f4535ffbbd686b110a646ba3d4acc40a16d))
+* **pb:** pre-create /app/pb_data owned by pb so the mounted volume is writable ([9abaa62](https://github.com/samumartinf/paced/commit/9abaa6232a56cabb755846ec36281a19c4626b6b))
+* **pb:** superuser MFA follows SMTP availability ([a3be25e](https://github.com/samumartinf/paced/commit/a3be25e3a31e65f8307b775f5b7f8f9ececc8895))
+* **sync:** integrity check compares mapped records canonically ([8c295da](https://github.com/samumartinf/paced/commit/8c295da640c0af180177c8c160e5b11c4a48aba5))
+* **sync:** PB-format sync token, guarded tombstones, terminal 404 update ([d392b26](https://github.com/samumartinf/paced/commit/d392b26d4113e559714717767194720283d38142))
+* **sync:** shared-project visibility + store mapped server rows ([9995d31](https://github.com/samumartinf/paced/commit/9995d31d65fe31ade791172554284ea2a869d50f))
+
 ## 0.1.23 (2026-06-06)
 
 ### Features
