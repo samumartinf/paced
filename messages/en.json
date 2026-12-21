@@ -351,5 +351,8 @@
 	"settings_ai_setup_desc": "Paste the config below into your assistant's settings and replace YOUR_TOKEN_HERE with a token you created.",
 	"settings_ai_token_name_hint": "Give this token a name so you remember where it's used.",
 	"settings_ai_token_created_title": "Token created",
-	"settings_ai_token_created_desc": "Here's the access token for {name}."
+	"settings_ai_token_created_desc": "Here's the access token for {name}.",
+	"settings_group_integrations": "Integrations",
+	"settings_group_data": "Data",
+	"settings_appearance_title": "Appearance"
 }
