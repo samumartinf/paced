@@ -55,7 +55,7 @@ jobs:
             echo "::error::COOLIFY_API_TOKEN secret is not set"
             exit 1
           fi
-          resp=$(curl -fsS --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+          resp=$(curl -fsS -X POST --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
             "${COOLIFY_URL}/api/v1/deploy?uuid=${APP_UUID}&force=true")
           echo "$resp"
           dep=$(echo "$resp" | jq -r '.deployments[0].deployment_uuid // empty')
@@ -114,7 +114,7 @@ jobs:
             echo "::error::COOLIFY_API_TOKEN secret is not set"
             exit 1
           fi
-          resp=$(curl -fsS --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+          resp=$(curl -fsS -X POST --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
             "${COOLIFY_URL}/api/v1/deploy?uuid=${APP_UUID}&force=true")
           echo "$resp"
           dep=$(echo "$resp" | jq -r '.deployments[0].deployment_uuid // empty')
