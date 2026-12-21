@@ -21,16 +21,16 @@ Dockerfile, no `pb_migrations` volume → baked migrations).
 
 All 8 migrations applied, in order, with no errors:
 
-| migration                        | on prod data                                          |
-| -------------------------------- | ----------------------------------------------------- |
-| 1757160000_init_schema           | skipped (guard: `habits` exists)                      |
-| 1757160001_fix_habits_updated    | skipped (`onUpdate` already true)                     |
-| 1757160002_add_deletions         | created `deletions` + unique index                    |
-| 1757160003_add_indexes           | 6 indexes added (habits/tasks/projects/completions)   |
-| 1757160004_completions_cascade   | no-op (`cascadeDelete` already true on prod)          |
-| 1757160005_add_deletions_created | `created` autodate field added                        |
-| 1757160006_superuser_mfa_off     | `_superusers` mfa.enabled → false                     |
-| 1757160007_habits_updatedat_…    | `habits.updatedAt` onCreate=true; 65 rows backfilled  |
+| migration                        | on prod data                                         |
+| -------------------------------- | ---------------------------------------------------- |
+| 1757160000_init_schema           | skipped (guard: `habits` exists)                     |
+| 1757160001_fix_habits_updated    | skipped (`onUpdate` already true)                    |
+| 1757160002_add_deletions         | created `deletions` + unique index                   |
+| 1757160003_add_indexes           | 6 indexes added (habits/tasks/projects/completions)  |
+| 1757160004_completions_cascade   | no-op (`cascadeDelete` already true on prod)         |
+| 1757160005_add_deletions_created | `created` autodate field added                       |
+| 1757160006_superuser_mfa_off     | `_superusers` mfa.enabled → false                    |
+| 1757160007*habits_updatedat*…    | `habits.updatedAt` onCreate=true; 65 rows backfilled |
 
 Verified on the migrated copy:
 
