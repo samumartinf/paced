@@ -258,12 +258,12 @@
 	<div class="min-h-0 flex-1 overflow-hidden">
 		<div class="mx-auto h-full max-w-7xl px-0 py-4 sm:px-6 sm:py-6 lg:px-8">
 			<div
-				class="scrollbar-hide flex h-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:snap-none sm:justify-center sm:gap-6 sm:overflow-x-visible sm:px-0 sm:pb-0"
+				class="scrollbar-hide flex h-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-[7.5vw] pb-2 sm:snap-none sm:justify-center sm:gap-6 sm:overflow-x-visible sm:px-0 sm:pb-0"
 				style="max-width: 100%;"
 			>
 				{#each columns as column (column.id)}
 					<div
-						class="flex min-h-0 w-[85vw] max-w-sm shrink-0 snap-start flex-col sm:w-auto sm:min-w-0 sm:flex-1 sm:shrink"
+						class="flex min-h-0 w-[85vw] max-w-sm shrink-0 snap-center flex-col sm:w-auto sm:min-w-0 sm:flex-1 sm:shrink"
 						data-column-status={column.status}
 					>
 						<!-- Column Header -->

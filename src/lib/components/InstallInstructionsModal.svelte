@@ -69,66 +69,120 @@
 			badge: '/images/play-store/DownloadPlay.svg'
 		}
 	];
+
+	function openGuide() {
+		onClose();
+		goto('/app/install');
+	}
+
+	// ----- swipe down to dismiss (bottom sheet only) -----
+	let sheetEl = $state<HTMLElement | null>(null);
+	let dragging = $state(false);
+	let dragY = $state(0);
+	let startY = 0;
+	let startTime = 0;
+
+	$effect(() => {
+		if (!sheetEl) return;
+		sheetEl.style.transform = dragY ? `translateY(${dragY}px)` : '';
+		sheetEl.style.transition = dragging ? 'none' : '';
+	});
+
+	function onDragStart(e: PointerEvent) {
+		if (!isMobile) return;
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
+		dragging = true;
+		startY = e.clientY;
+		startTime = Date.now();
+		dragY = 0;
+		(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+	}
+
+	function onDragMove(e: PointerEvent) {
+		if (!dragging) return;
+		const dy = e.clientY - startY;
+		dragY = dy > 0 ? dy : 0;
+	}
+
+	function onDragEnd(e: PointerEvent) {
+		if (!dragging) return;
+		dragging = false;
+		const dy = dragY;
+		const dt = Math.max(1, Date.now() - startTime);
+		const velocity = dy / dt;
+		dragY = 0;
+		if (dy > 110 || (dy > 30 && velocity > 0.5)) {
+			onClose();
+		}
+		(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+	}
 </script>
 
 {#snippet body()}
-	<div class="space-y-5">
-		<div class="flex items-start gap-3">
-			<div
-				class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
-			>
-				<PlatformIcon class="h-5 w-5" />
-			</div>
-			<div class="min-w-0 flex-1">
-				<h2 class="text-lg font-semibold tracking-tight">{m.install_title()}</h2>
-				<p class="mt-0.5 text-sm text-muted-foreground">{m.install_subtitle()}</p>
+	<div class="space-y-4">
+		<div
+			class="touch-none select-none {isMobile ? 'cursor-grab active:cursor-grabbing' : ''}"
+			role="presentation"
+			onpointerdown={onDragStart}
+			onpointermove={onDragMove}
+			onpointerup={onDragEnd}
+			onpointercancel={onDragEnd}
+		>
+			{#if isMobile}
+				<div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted"></div>
+			{/if}
+			<div class="flex items-center gap-3 pr-10">
+				<div
+					class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+				>
+					<PlatformIcon class="h-5 w-5" />
+				</div>
+				<div class="min-w-0">
+					<h2 class="text-base font-semibold tracking-tight">{m.install_title()}</h2>
+					<p class="text-sm text-muted-foreground">{m.install_subtitle()}</p>
+				</div>
 			</div>
 		</div>
 
-		<div class="overflow-hidden rounded-xl border border-border bg-card">
-			<p
-				class="px-4 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-			>
-				{m.install_steps_title()}
-			</p>
-			<ol class="divide-y divide-border border-t border-border">
-				{#each instructions as step, i (i)}
-					<li class="flex items-start gap-3 px-4 py-3">
-						<span
-							class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground"
-						>
-							{i + 1}
-						</span>
-						<div class="min-w-0">
-							<p class="text-sm font-medium">{step.title}</p>
-							<p class="mt-0.5 text-sm text-muted-foreground">{step.desc}</p>
-						</div>
-					</li>
-				{/each}
-			</ol>
-		</div>
-
-		<div>
-			<p class="mb-2 px-1 text-xs text-muted-foreground">{m.install_stores_title()}</p>
-			<div class="flex items-center gap-3">
-				{#each storeLinks as store (store.name)}
-					<a
-						href={store.url}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="transition-opacity hover:opacity-80 active:opacity-70"
+		<ol class="space-y-3">
+			{#each instructions as step, i (i)}
+				<li class="flex items-start gap-3">
+					<span
+						class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground"
 					>
-						<img src={store.badge} alt={store.name} class="h-10 w-auto" />
-					</a>
-				{/each}
-			</div>
+						{i + 1}
+					</span>
+					<div class="min-w-0">
+						<p class="text-sm font-medium">{step.title}</p>
+						<p class="text-sm text-muted-foreground">{step.desc}</p>
+					</div>
+				</li>
+			{/each}
+		</ol>
+
+		<div class="flex items-center gap-3">
+			<span class="text-xs text-muted-foreground">{m.install_or_store()}</span>
+			{#each storeLinks as store (store.name)}
+				<a
+					href={store.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="transition-opacity hover:opacity-80 active:opacity-70"
+				>
+					<img src={store.badge} alt={store.name} class="h-9 w-auto" />
+				</a>
+			{/each}
 		</div>
 
-		<div class="flex gap-2">
-			<Button variant="outline" class="h-11 flex-1" onclick={() => goto('/app/install')}>
+		<div class="flex flex-col items-center gap-1 pt-1">
+			<Button class="h-11 w-full" onclick={onClose}>{m.install_done()}</Button>
+			<button
+				type="button"
+				class="h-10 px-3 text-sm font-medium text-primary hover:underline"
+				onclick={openGuide}
+			>
 				{m.install_full_guide()}
-			</Button>
-			<Button class="h-11 flex-1" onclick={onClose}>{m.install_done()}</Button>
+			</button>
 		</div>
 	</div>
 {/snippet}
@@ -141,10 +195,10 @@
 		}}
 	>
 		<Sheet.Content
+			bind:ref={sheetEl}
 			side="bottom"
-			class="max-h-[90dvh] rounded-t-2xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3"
+			class="max-h-[90dvh] rounded-t-2xl border-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-xl"
 		>
-			<div class="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-muted"></div>
 			<div class="-mx-1 overflow-y-auto px-1">
 				{@render body()}
 			</div>
@@ -157,7 +211,7 @@
 			if (!o) onClose();
 		}}
 	>
-		<Dialog.Content class="max-w-md">
+		<Dialog.Content class="max-w-sm">
 			{@render body()}
 		</Dialog.Content>
 	</Dialog.Root>
