@@ -27,32 +27,38 @@ Navigate to `https://your-pocketbase-instance.example.com/_/` and log in with yo
 Use the schemas defined in `src/lib/pocketbase-schemas.ts` to create the following collections:
 
 #### Users Collection (Auth)
+
 - **Type**: Auth
-- **Fields**: 
+- **Fields**:
   - `username` (text, required, unique)
   - `email` (email, required, unique)
   - `emailVisibility` (bool, default: true)
   - `name` (text, optional)
 
 #### Habits Collection
+
 - **Type**: Base
 - **Fields**: See schema file for complete field definitions
 - **Indexes**: Create index on `userId` field
 
 #### Habit Completions Collection
+
 - **Type**: Base
 - **Fields**: See schema file for complete field definitions
 - **Indexes**: Create indexes on `habitId` and `localDate` fields
 
 #### Habit Categories Collection
+
 - **Type**: Base
 - **Fields**: See schema file for complete field definitions
 
 #### Projects Collection
+
 - **Type**: Base
 - **Fields**: See schema file for complete field definitions
 
 #### Tasks Collection
+
 - **Type**: Base
 - **Fields**: See schema file for complete field definitions
 - **Indexes**: Create indexes on `userId` and `projectId` fields
@@ -91,6 +97,7 @@ node scripts/migrate-to-pocketbase.js
 ```
 
 This script will:
+
 - Migrate all users (with temporary passwords)
 - Migrate habit categories
 - Migrate habits
@@ -107,6 +114,7 @@ Check your Pocketbase admin panel to ensure all data was migrated correctly.
 ### 3.1 Visit Test Page
 
 Navigate to `/pocketbase-test` in your app to test:
+
 - Pocketbase connection
 - Authentication flow
 - Basic CRUD operations
@@ -151,8 +159,8 @@ Replace your current API routes with client-side Pocketbase calls:
 ```typescript
 // Old: Server-side API
 export async function GET() {
-  const habits = await db.select().from(habits);
-  return json(habits);
+	const habits = await db.select().from(habits);
+	return json(habits);
 }
 
 // New: Client-side service
@@ -164,6 +172,7 @@ const habits = await habitsService.getAll();
 ### 5.1 Test SPA Mode
 
 Ensure your app works as a Single Page Application:
+
 - All routing works client-side
 - No server-side dependencies
 - Authentication state persists
@@ -171,11 +180,13 @@ Ensure your app works as a Single Page Application:
 ### 5.2 Choose Mobile Framework
 
 **Option A: Tauri v2 (Recommended)**
+
 - Single codebase for all platforms
 - Better performance
 - Rust backend
 
 **Option B: Capacitor**
+
 - Web-first approach
 - Easier setup
 - Larger bundle sizes
@@ -183,17 +194,22 @@ Ensure your app works as a Single Page Application:
 ## 🚨 Important Notes
 
 ### Password Reset Required
+
 After migration, all users will have temporary passwords (`temporary-password-123`). They'll need to reset their passwords through the Pocketbase password reset flow.
 
 ### Data Validation
+
 The migration script includes basic error handling, but verify all data was migrated correctly, especially:
+
 - User relationships
 - Foreign key constraints
 - Date formats
 - JSON fields
 
 ### Testing
+
 Test thoroughly before deploying:
+
 - Authentication flows
 - CRUD operations
 - Data relationships

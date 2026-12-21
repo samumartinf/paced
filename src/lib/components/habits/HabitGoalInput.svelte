@@ -31,8 +31,8 @@
 	const previewCompletion = $derived(props.value);
 </script>
 
-<div class="space-y-2">
-	<label class="block text font-medium text-card-foreground">{props.label}</label>
+<div class="space-y-2" role="group" aria-label={props.label}>
+	<span class="text block font-medium text-card-foreground">{props.label}</span>
 	<div class="flex items-center justify-between gap-4">
 		<!-- Decrease Button -->
 		<Button

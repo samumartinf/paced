@@ -4,7 +4,7 @@
 	import HabitForm from './HabitForm.svelte';
 	import type { HabitsRecord as Habit } from '$lib/types';
 	import { habitsActions } from '$lib/stores/habits.svelte';
-import * as m from '$lib/paraglide/messages';
+	import * as m from '$lib/paraglide/messages';
 	import { toPocketBaseDate } from '$lib/utils/utils';
 
 	// Props
@@ -73,16 +73,23 @@ import * as m from '$lib/paraglide/messages';
 		class="flex h-full w-full flex-col overflow-hidden border-none px-0 pt-10 sm:w-full md:w-[500px] lg:w-[600px] xl:w-[700px]"
 		side="right"
 	>
-		<div class="scrollbar-hide flex h-full flex-col overflow-y-auto" style="padding-top: env(--safe-area-inset-top, 0px);">
+		<div
+			class="scrollbar-hide flex h-full flex-col overflow-y-auto"
+			style="padding-top: env(--safe-area-inset-top, 0px);"
+		>
 			<!-- Header -->
-			<Sheet.Header class="px-6 pt-6 pb-4 border-b border-border/50">
+			<Sheet.Header class="border-b border-border/50 px-6 pb-4 pt-6">
 				<div class="flex items-center gap-3">
 					<div class="rounded-full bg-primary p-2.5 text-primary-foreground shadow-sm">
 						<Plus size={20} />
 					</div>
 					<div>
-						<Sheet.Title class="text-xl font-semibold text-foreground">{m.habits_new_habit()}</Sheet.Title>
-						<Sheet.Description class="text-sm text-muted-foreground">{m.habits_create_description()}</Sheet.Description>
+						<Sheet.Title class="text-xl font-semibold text-foreground"
+							>{m.habits_new_habit()}</Sheet.Title
+						>
+						<Sheet.Description class="text-sm text-muted-foreground"
+							>{m.habits_create_description()}</Sheet.Description
+						>
 					</div>
 				</div>
 			</Sheet.Header>
@@ -92,15 +99,20 @@ import * as m from '$lib/paraglide/messages';
 				<HabitForm onClose={handleSheetClose} onSave={handleSaveHabit} />
 
 				{#if error}
-					<div class="mt-4 rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
-						<strong>{m.habits_error_prefix()}</strong> {error}
+					<div
+						class="mt-4 rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive"
+					>
+						<strong>{m.habits_error_prefix()}</strong>
+						{error}
 					</div>
 				{/if}
 
 				{#if isLoading}
 					<div class="mt-6 flex justify-center">
 						<div class="flex items-center gap-2 text-sm text-muted-foreground">
-							<div class="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+							<div
+								class="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"
+							></div>
 							{m.habits_creating()}
 						</div>
 					</div>

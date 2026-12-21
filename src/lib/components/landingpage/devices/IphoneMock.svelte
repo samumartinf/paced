@@ -1,11 +1,11 @@
 <script lang="ts">
 	import IphoneTaskLight from '$lib/assets/screenshots/iphone-task-light.png';
 	import IphoneTaskDark from '$lib/assets/screenshots/iphone-task-dark.png';
-    import IphoneHabitLight from '$lib/assets/screenshots/iphone-habit-light.png';
+	import IphoneHabitLight from '$lib/assets/screenshots/iphone-habit-light.png';
 	import IphoneHabitDark from '$lib/assets/screenshots/iphone-habit-dark.png';
 	import { onMount } from 'svelte';
 
-    // Props
+	// Props
 	const props = $props<{
 		view: 'task' | 'habit';
 		theme?: 'light' | 'dark';
@@ -14,7 +14,7 @@
 
 	// Detect dark mode from document class if theme prop is not provided
 	let isDarkMode = $state(false);
-	
+
 	// Function to check dark mode
 	function checkDarkMode() {
 		if (props.theme) {
@@ -41,12 +41,12 @@
 			const observer = new MutationObserver(() => {
 				isDarkMode = checkDarkMode();
 			});
-			
+
 			observer.observe(document.documentElement, {
 				attributes: true,
 				attributeFilter: ['class']
 			});
-			
+
 			return () => observer.disconnect();
 		}
 	});
@@ -76,7 +76,7 @@
 		<div
 			class="absolute -bottom-4 left-1/2 -translate-x-1/2 translate-y-1/2 transform text-lg text-gray-500 dark:text-gray-400"
 		>
-            {props.message || (props.view === 'task' ? 'Task view' : 'Habit view')}
+			{props.message || (props.view === 'task' ? 'Task view' : 'Habit view')}
 		</div>
 	</div>
 </div>

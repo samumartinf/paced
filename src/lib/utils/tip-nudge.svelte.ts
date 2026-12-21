@@ -26,7 +26,9 @@ function setCount(n: number) {
 	if (!browser) return;
 	try {
 		localStorage.setItem(STORAGE_KEY_COUNT, String(n));
-	} catch { /* noop */ }
+	} catch {
+		/* noop */
+	}
 }
 
 function getDismissedAt(): number | null {
@@ -43,7 +45,9 @@ function setDismissedAt(ts: number) {
 	if (!browser) return;
 	try {
 		localStorage.setItem(STORAGE_KEY_DISMISSED, String(ts));
-	} catch { /* noop */ }
+	} catch {
+		/* noop */
+	}
 }
 
 function shouldShow(): boolean {
@@ -111,7 +115,9 @@ if (browser) {
 		try {
 			localStorage.removeItem(STORAGE_KEY_COUNT);
 			localStorage.removeItem(STORAGE_KEY_DISMISSED);
-		} catch { /* noop */ }
+		} catch {
+			/* noop */
+		}
 		console.log('Tip nudge reset. The counter is back to 0.');
 	};
 	(window as any).__paced.getTipState = () => ({

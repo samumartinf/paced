@@ -10,30 +10,19 @@
 		TasksRecord as Task,
 		ProjectsRecord as Project
 	} from '$lib/types';
-	import {
-		getHabits,
-		getCompletions,
-		habitsActions
-	} from '$lib/stores/habits.svelte';
+	import { getHabits, getCompletions, habitsActions } from '$lib/stores/habits.svelte';
 	import {
 		getTasks,
 		getProjects,
 		getIsInitialLoading as getTasksLoading,
 		tasksActions
 	} from '$lib/stores/tasks.svelte';
-	import {
-		getShowEditTask,
-		getEditingTask,
-		modalsActions
-	} from '$lib/stores/modals.svelte';
+	import { getShowEditTask, getEditingTask, modalsActions } from '$lib/stores/modals.svelte';
 	import { onMount } from 'svelte';
 
 	onMount(async () => {
 		try {
-			await Promise.all([
-				habitsActions.fetchAll(),
-				tasksActions.fetchAll()
-			]);
+			await Promise.all([habitsActions.fetchAll(), tasksActions.fetchAll()]);
 		} catch (err) {
 			console.error('Failed to fetch dashboard data:', err);
 		}
@@ -51,32 +40,35 @@
 	// Top tasks: overdue first, then due today, then priority, then in-progress — max 6
 	let dashboardTasks = $derived.by(() => {
 		const now = new Date();
-		const active = tasks.filter(t => t.status !== 'done' && t.status !== 'archived');
+		const active = tasks.filter((t) => t.status !== 'done' && t.status !== 'archived');
 
 		const overdue = active
-			.filter(t => t.dueDate && new Date(t.dueDate) < now)
+			.filter((t) => t.dueDate && new Date(t.dueDate) < now)
 			.sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime());
 
 		const dueToday = active
-			.filter(t => {
+			.filter((t) => {
 				if (!t.dueDate) return false;
 				const d = new Date(t.dueDate);
 				const today = new Date();
 				return d.toDateString() === today.toDateString();
 			})
-			.filter(t => !overdue.includes(t));
+			.filter((t) => !overdue.includes(t));
 
 		const priority = active
-			.filter(t => t.priority === 'urgent' || t.priority === 'high')
-			.filter(t => !overdue.includes(t) && !dueToday.includes(t))
+			.filter((t) => t.priority === 'urgent' || t.priority === 'high')
+			.filter((t) => !overdue.includes(t) && !dueToday.includes(t))
 			.sort((a, b) => {
 				const prio = { urgent: 0, high: 1, medium: 2, low: 3 };
-				return (prio[a.priority as keyof typeof prio] || 2) - (prio[b.priority as keyof typeof prio] || 2);
+				return (
+					(prio[a.priority as keyof typeof prio] || 2) -
+					(prio[b.priority as keyof typeof prio] || 2)
+				);
 			});
 
 		const inProgress = active
-			.filter(t => t.status === 'in-progress')
-			.filter(t => !overdue.includes(t) && !dueToday.includes(t) && !priority.includes(t));
+			.filter((t) => t.status === 'in-progress')
+			.filter((t) => !overdue.includes(t) && !dueToday.includes(t) && !priority.includes(t));
 
 		return [...overdue, ...dueToday, ...priority, ...inProgress].slice(0, 6);
 	});
@@ -116,14 +108,18 @@
 	<title>Today | Paced</title>
 </svelte:head>
 
-<div class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pt-4 pb-6 sm:px-6">
-
+<div
+	class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4 sm:px-6"
+>
 	<!-- Habits -->
 	<section>
 		{#if topHabits.length > 0}
 			<div class="mb-2 flex items-center justify-between">
 				<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Today's Habits</h2>
-				<a href="/app/habits" class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400">
+				<a
+					href="/app/habits"
+					class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
+				>
 					View all <ArrowRight size={12} />
 				</a>
 			</div>
@@ -133,8 +129,14 @@
 				{/each}
 			</div>
 		{:else}
-			<a href="/app/habits" class="group flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 transition-all hover:border-purple-200 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-purple-800">
-				<span class="text-sm font-medium text-zinc-500 group-hover:text-purple-600 dark:text-zinc-400">Get started with habits →</span>
+			<a
+				href="/app/habits"
+				class="group flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 transition-all hover:border-purple-200 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-purple-800"
+			>
+				<span
+					class="text-sm font-medium text-zinc-500 group-hover:text-purple-600 dark:text-zinc-400"
+					>Get started with habits →</span
+				>
 			</a>
 		{/if}
 	</section>
@@ -143,7 +145,10 @@
 	<section>
 		<div class="mb-2 flex items-center justify-between">
 			<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Tasks</h2>
-			<a href="/app/todos" class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400">
+			<a
+				href="/app/todos"
+				class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
+			>
 				View all <ArrowRight size={12} />
 			</a>
 		</div>
@@ -155,7 +160,9 @@
 				{/each}
 			</div>
 		{:else if dashboardTasks.length > 0}
-			<div class="rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 overflow-hidden">
+			<div
+				class="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900"
+			>
 				{#each dashboardTasks as task}
 					<div class="border-b border-zinc-100 last:border-0 dark:border-zinc-800">
 						<TaskListItem
@@ -169,12 +176,9 @@
 				{/each}
 			</div>
 		{:else}
-			<p class="py-4 text-center text-sm text-zinc-400">
-				All clear! No tasks need attention.
-			</p>
+			<p class="py-4 text-center text-sm text-zinc-400">All clear! No tasks need attention.</p>
 		{/if}
 	</section>
-
 </div>
 
 <!-- Edit Task Modal (for when user taps a task on dashboard) -->
@@ -184,5 +188,5 @@
 	task={getEditingTask()}
 	onUpdateTask={handleTaskUpdate}
 	onDeleteTask={handleTaskDelete}
-	projects={projects}
+	{projects}
 />

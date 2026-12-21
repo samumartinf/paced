@@ -1,0 +1,386 @@
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { db } from './schema';
+import { syncQueue } from './sync-queue';
+
+describe('syncQueue', () => {
+	beforeEach(async () => {
+		await db.syncQueue.clear();
+		await db.syncMeta.clear();
+	});
+
+	it('exports a syncQueue object', () => {
+		expect(syncQueue).toBeDefined();
+		expect(syncQueue.enqueue).toBeInstanceOf(Function);
+		expect(syncQueue.getPending).toBeInstanceOf(Function);
+		expect(syncQueue.markSynced).toBeInstanceOf(Function);
+		expect(syncQueue.markFailed).toBeInstanceOf(Function);
+		expect(syncQueue.getStats).toBeInstanceOf(Function);
+		expect(syncQueue.clearSynced).toBeInstanceOf(Function);
+		expect(syncQueue.requeueFailed).toBeInstanceOf(Function);
+	});
+
+	describe('enqueue', () => {
+		it('adds an item to the sync queue with pending status and 0 retries', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: { name: 'Test' },
+				timestamp: 1000
+			});
+
+			expect(id).toBe(1);
+			const item = await db.syncQueue.get(id);
+			expect(item).toMatchObject({
+				id: 1,
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: { name: 'Test' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			});
+		});
+
+		it('auto-increments ids', async () => {
+			const id1 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2
+			});
+			expect(id2).toBe(id1 + 1);
+		});
+	});
+
+	describe('getPending', () => {
+		it('returns pending items ordered by timestamp', async () => {
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 3000
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 1000
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 2000
+			});
+
+			const pending = await syncQueue.getPending();
+
+			expect(pending).toHaveLength(3);
+			expect(pending[0].recordId).toBe('t1');
+			expect(pending[1].recordId).toBe('p1');
+			expect(pending[2].recordId).toBe('h1');
+		});
+
+		it('does not return synced or failed items', async () => {
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
+			});
+
+			await syncQueue.markSynced(id2);
+
+			const pending = await syncQueue.getPending();
+			expect(pending).toHaveLength(2);
+			expect(pending.every((i) => i.status === 'pending')).toBe(true);
+		});
+
+		it('returns empty array when no pending items', async () => {
+			const pending = await syncQueue.getPending();
+			expect(pending).toEqual([]);
+		});
+	});
+
+	describe('markSynced', () => {
+		it('marks an item as synced', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+
+			await syncQueue.markSynced(id);
+
+			const item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('synced');
+		});
+	});
+
+	describe('markFailed', () => {
+		it('marks an item as failed, increments retries, sets error', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+
+			await syncQueue.markFailed(id, 'Network error');
+
+			const item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('failed');
+			expect(item?.retries).toBe(1);
+			expect(item?.error).toBe('Network error');
+		});
+
+		it('increments retries on repeated failures', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+
+			await syncQueue.markFailed(id, 'Error 1');
+			await syncQueue.markFailed(id, 'Error 2');
+
+			const item = await db.syncQueue.get(id);
+			expect(item?.retries).toBe(2);
+			expect(item?.error).toBe('Error 2');
+		});
+
+		it('does nothing if item does not exist', async () => {
+			await expect(syncQueue.markFailed(999, 'error')).resolves.toBeUndefined();
+		});
+	});
+
+	describe('getStats', () => {
+		it('returns counts of pending, synced, and failed items', async () => {
+			const id1 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+			const id3 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
+			});
+
+			await syncQueue.markSynced(id1);
+			await syncQueue.markFailed(id3, 'error');
+
+			const stats = await syncQueue.getStats();
+			expect(stats).toEqual({ pending: 1, synced: 1, failed: 1 });
+		});
+
+		it('returns zeroes when queue is empty', async () => {
+			const stats = await syncQueue.getStats();
+			expect(stats).toEqual({ pending: 0, synced: 0, failed: 0 });
+		});
+	});
+
+	describe('clearSynced', () => {
+		it('removes all synced items from the queue', async () => {
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
+			});
+
+			await syncQueue.markSynced(id2);
+			await syncQueue.clearSynced();
+
+			const all = await db.syncQueue.toArray();
+			expect(all).toHaveLength(2);
+			expect(all.every((i) => i.status !== 'synced')).toBe(true);
+		});
+
+		it('does nothing when no synced items exist', async () => {
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+
+			await syncQueue.clearSynced();
+
+			const all = await db.syncQueue.toArray();
+			expect(all).toHaveLength(1);
+		});
+	});
+
+	describe('requeueFailed', () => {
+		it('respects maxRetries limit', async () => {
+			const id1 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+			const id3 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'projects',
+				recordId: 'p1',
+				payload: {},
+				timestamp: 3000
+			});
+
+			await syncQueue.markFailed(id1, 'err');
+			await syncQueue.markFailed(id2, 'err');
+			await syncQueue.markFailed(id3, 'err');
+
+			// Manually set retries: id1 = 0, id2 = 1, id3 = 5
+			await db.syncQueue.update(id1, { retries: 0 });
+			await db.syncQueue.update(id2, { retries: 1 });
+			await db.syncQueue.update(id3, { retries: 5 });
+
+			await syncQueue.requeueFailed(3);
+
+			const item1 = await db.syncQueue.get(id1);
+			const item2 = await db.syncQueue.get(id2);
+			const item3 = await db.syncQueue.get(id3);
+			expect(item1?.status).toBe('pending'); // retries 0 < 3
+			expect(item2?.status).toBe('pending'); // retries 1 < 3
+			expect(item3?.status).toBe('failed'); // retries 5 >= 3, stays failed
+		});
+
+		it('resets failed items back to pending', async () => {
+			const id1 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+
+			await syncQueue.markFailed(id1, 'error');
+			await syncQueue.markFailed(id2, 'error');
+			await syncQueue.requeueFailed();
+
+			const item1 = await db.syncQueue.get(id1);
+			const item2 = await db.syncQueue.get(id2);
+			expect(item1?.status).toBe('pending');
+			expect(item1?.retries).toBe(1);
+			expect(item2?.status).toBe('pending');
+			expect(item2?.retries).toBe(1);
+		});
+
+		it('does not affect non-failed items', async () => {
+			const id1 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const id2 = await syncQueue.enqueue({
+				op: 'create',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 2000
+			});
+
+			await syncQueue.markFailed(id1, 'error');
+			await syncQueue.markSynced(id2);
+			await syncQueue.requeueFailed();
+
+			const item2 = await db.syncQueue.get(id2);
+			expect(item2?.status).toBe('synced');
+		});
+
+		it('does nothing when no failed items exist', async () => {
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+
+			await syncQueue.requeueFailed();
+
+			const all = await db.syncQueue.toArray();
+			expect(all).toHaveLength(1);
+		});
+	});
+});

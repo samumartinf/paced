@@ -98,10 +98,10 @@
 				toast.success('Welcome back! ✨');
 				onLogin(result.user);
 			} else {
-				error = result.error || 'That code doesn\'t look right 🤔';
+				error = result.error || "That code doesn't look right 🤔";
 			}
 		} catch (err) {
-			error = 'Hmm, that didn\'t work. Try again?';
+			error = "Hmm, that didn't work. Try again?";
 			console.error('OTP verification error:', err);
 		} finally {
 			isLoading = false;
@@ -140,22 +140,20 @@
 	}
 </script>
 
-<div class="w-full max-w-md mx-auto space-y-8">
+<div class="mx-auto w-full max-w-md space-y-8">
 	{#if isOTPMode}
 		<!-- OTP Mode with smooth transition -->
 		<div in:fade={{ duration: 400, delay: 350 }} out:fade={{ duration: 300 }} class="space-y-8">
 			<!-- Logo and Header for OTP -->
-			<div class="text-center space-y-4">
+			<div class="space-y-4 text-center">
 				<div class="flex justify-center">
 					<Logo size="xl" class="drop-shadow-lg" />
 				</div>
-				
+
 				<div>
-					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-						Check your email
-					</h1>
-					<p class="text-gray-600 dark:text-gray-400 mt-2">
-						We sent a magic code to<br>
+					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">Check your email</h1>
+					<p class="mt-2 text-gray-600 dark:text-gray-400">
+						We sent a magic code to<br />
 						<span class="font-medium text-gray-900 dark:text-white">{otpEmail}</span>
 					</p>
 				</div>
@@ -163,7 +161,7 @@
 
 			<!-- OTP Input -->
 			<div class="space-y-6">
-				<OTPInput 
+				<OTPInput
 					email={otpEmail}
 					{isLoading}
 					{error}
@@ -172,11 +170,11 @@
 					{resendTimer}
 				/>
 			</div>
-			
+
 			<Button
 				type="button"
 				variant="ghost"
-				class="w-full text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+				class="w-full text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
 				onclick={backToEmail}
 				disabled={isLoading}
 			>
@@ -187,17 +185,15 @@
 		<!-- Apple Review Password Mode -->
 		<div in:fade={{ duration: 400, delay: 350 }} out:fade={{ duration: 300 }} class="space-y-8">
 			<!-- Logo and Header for Demo -->
-			<div class="text-center space-y-4">
+			<div class="space-y-4 text-center">
 				<div class="flex justify-center">
 					<Logo size="xl" class="drop-shadow-lg" />
 				</div>
-				
+
 				<div>
-					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-						Demo Access
-					</h1>
-					<p class="text-gray-600 dark:text-gray-400 mt-2">
-						Welcome Apple Review Team!<br>
+					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">Demo Access</h1>
+					<p class="mt-2 text-gray-600 dark:text-gray-400">
+						Welcome Apple Review Team!<br />
 						Please enter your demo credentials
 					</p>
 				</div>
@@ -211,7 +207,7 @@
 						<Label for="demo-email" class="text-sm font-medium text-gray-700 dark:text-gray-300">
 							Email
 						</Label>
-						<div class="relative group">
+						<div class="group relative">
 							<MailIcon class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
 							<Input
 								id="demo-email"
@@ -219,7 +215,7 @@
 								type="email"
 								readonly
 								disabled={isLoading}
-								class="pl-11 h-12 bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
+								class="h-12 border-gray-200 bg-gray-100 pl-11 text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
 							/>
 						</div>
 					</div>
@@ -229,8 +225,10 @@
 						<Label for="demo-password" class="text-sm font-medium text-gray-700 dark:text-gray-300">
 							Password
 						</Label>
-						<div class="relative group">
-							<LockIcon class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors duration-200" />
+						<div class="group relative">
+							<LockIcon
+								class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-purple-500"
+							/>
 							<Input
 								id="demo-password"
 								bind:value={password}
@@ -238,7 +236,7 @@
 								placeholder="Enter demo password"
 								required
 								disabled={isLoading}
-								class="pl-11 h-12 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:border-purple-500 focus:ring-purple-500 dark:focus:border-purple-400 transition-all duration-200 text-base"
+								class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
 							/>
 						</div>
 					</div>
@@ -246,7 +244,10 @@
 
 				{#if error}
 					<div in:fly={{ y: -10, duration: 300 }}>
-						<Alert.Root variant="destructive" class="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+						<Alert.Root
+							variant="destructive"
+							class="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20"
+						>
 							<Alert.Description class="text-red-800 dark:text-red-200">{error}</Alert.Description>
 						</Alert.Root>
 					</div>
@@ -254,12 +255,14 @@
 
 				<Button
 					type="submit"
-					class="w-full h-12 bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-medium rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+					class="h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={isLoading || !email || !password}
 				>
 					{#if isLoading}
 						<div class="flex items-center gap-2">
-							<div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+							<div
+								class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+							></div>
 							Signing in...
 						</div>
 					{:else}
@@ -270,11 +273,11 @@
 					{/if}
 				</Button>
 			</form>
-			
+
 			<Button
 				type="button"
 				variant="ghost"
-				class="w-full text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+				class="w-full text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
 				onclick={backToEmail}
 				disabled={isLoading}
 			>
@@ -285,32 +288,33 @@
 		<!-- Email Entry Mode with animations -->
 		<div in:fade={{ duration: 400, delay: 350 }} out:fade={{ duration: 200 }} class="space-y-8">
 			<!-- Logo and Header -->
-			<div class="text-center space-y-4">
+			<div class="space-y-4 text-center">
 				<div class="flex justify-center">
 					<Logo size="xl" class="drop-shadow-lg" />
 				</div>
-				
+
 				<div in:fly={{ y: 20, duration: 500, delay: 400 }}>
-					<h1 class="text-3xl font-bold">
-						Paced	
-					</h1>
-					<p class="text-gray-600 dark:text-gray-400 mt-2">
+					<h1 class="text-3xl font-bold">Paced</h1>
+					<p class="mt-2 text-gray-600 dark:text-gray-400">
 						{m.ready_to_build_habits()}
 					</p>
 				</div>
 			</div>
 
 			<!-- Email Form -->
-			<form onsubmit={handleEmailSubmit} 
-				  in:fly={{ y: 30, duration: 500, delay: 600 }} 
-				  class="space-y-6">
-				
+			<form
+				onsubmit={handleEmailSubmit}
+				in:fly={{ y: 30, duration: 500, delay: 600 }}
+				class="space-y-6"
+			>
 				<div class="space-y-2">
 					<Label for="email" class="text-sm font-medium text-gray-700 dark:text-gray-300">
 						Your email address
 					</Label>
-					<div class="relative group">
-						<MailIcon class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 group-focus-within:text-purple-500 transition-colors duration-200" />
+					<div class="group relative">
+						<MailIcon
+							class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-purple-500"
+						/>
 						<Input
 							id="email"
 							bind:value={email}
@@ -318,14 +322,17 @@
 							placeholder="you@example.com"
 							required
 							disabled={isLoading}
-							class="pl-11 h-12 bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:border-purple-500 focus:ring-purple-500 dark:focus:border-purple-400 transition-all duration-200 text-base"
+							class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
 						/>
 					</div>
 				</div>
 
 				{#if error}
 					<div in:fly={{ y: -10, duration: 300 }}>
-						<Alert.Root variant="destructive" class="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+						<Alert.Root
+							variant="destructive"
+							class="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20"
+						>
 							<Alert.Description class="text-red-800 dark:text-red-200">{error}</Alert.Description>
 						</Alert.Root>
 					</div>
@@ -333,18 +340,20 @@
 
 				<Button
 					type="submit"
-					class="w-full h-12 bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-medium rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed group"
+					class="group h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={isLoading || !email || !email.includes('@')}
 				>
 					{#if isLoading}
 						<div class="flex items-center gap-2">
-							<div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+							<div
+								class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+							></div>
 							Sending magic link...
 						</div>
 					{:else}
 						<div class="flex items-center gap-2">
-							<Sparkles class="h-4 w-4 group-hover:rotate-12 transition-transform duration-200" />
-							{ m.send_magic_link_button() }
+							<Sparkles class="h-4 w-4 transition-transform duration-200 group-hover:rotate-12" />
+							{m.send_magic_link_button()}
 						</div>
 					{/if}
 				</Button>

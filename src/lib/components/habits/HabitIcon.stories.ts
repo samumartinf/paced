@@ -8,7 +8,8 @@ const meta: Meta<HabitIcon> = {
 		layout: 'centered',
 		docs: {
 			description: {
-				component: 'A flexible icon component for habits that converts string names to Lucide icons with configurable sizes.'
+				component:
+					'A flexible icon component for habits that converts string names to Lucide icons with configurable sizes.'
 			}
 		}
 	},
@@ -18,7 +19,7 @@ const meta: Meta<HabitIcon> = {
 			control: 'select',
 			options: [
 				'activity',
-				'alert-triangle', 
+				'alert-triangle',
 				'book',
 				'calendar',
 				'coffee',
@@ -89,7 +90,7 @@ export const AllIcons: Story = {
 			<div class="grid grid-cols-4 gap-4 p-4">
 				${[
 					'activity',
-					'alert-triangle', 
+					'alert-triangle',
 					'book',
 					'calendar',
 					'coffee',
@@ -100,12 +101,16 @@ export const AllIcons: Story = {
 					'target',
 					'user',
 					'zap'
-				].map(icon => `
+				]
+					.map(
+						(icon) => `
 					<div class="flex flex-col items-center gap-2 p-2 border rounded">
 						<HabitIcon icon="${icon}" size="lg" />
 						<span class="text-xs text-gray-600">${icon}</span>
 					</div>
-				`).join('')}
+				`
+					)
+					.join('')}
 			</div>
 		`
 	})

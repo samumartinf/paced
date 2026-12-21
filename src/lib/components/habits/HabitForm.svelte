@@ -5,9 +5,9 @@
 	import IconSelector from '$lib/components/IconSelector.svelte';
 	import ColorSelector from '$lib/components/color-selector.svelte';
 	import HabitGoalInput from './HabitGoalInput.svelte';
-	import type { HabitsRecord as Habit } from '$lib/types';
+	import { HabitsColorOptions, type HabitsRecord as Habit } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';
-	
+
 	// Props
 	const props = $props<{
 		habitData?: Habit;
@@ -19,7 +19,7 @@
 	let name = $state(props.habitData?.name || '');
 	let description = $state(props.habitData?.description || '');
 	let selectedIcon = $state(props.habitData?.icon || 'activity');
-	let selectedColor = $state(props.habitData?.color || '#3b82f6');
+	let selectedColor = $state(props.habitData?.color || HabitsColorOptions.blue);
 
 	// Additional advanced options
 	let dailyCompletionGoal = $state(props.habitData?.dailyCompletionGoal || 1);
@@ -66,20 +66,22 @@
 
 <form id="habit-form" onsubmit={handleFormSubmit} class="space-y-3">
 	<div class="space-y-1">
-		<label for="name" class="block text font-medium text-card-foreground">{m.habit_form_name_label()}</label>
+		<label for="name" class="text block font-medium text-card-foreground"
+			>{m.habit_form_name_label()}</label
+		>
 		<Input
 			id="name"
 			bind:value={name}
 			placeholder={m.habit_form_name_placeholder()}
-			class="bg-background border-input text-foreground placeholder:text-muted-foreground"
+			class="border-input bg-background text-foreground placeholder:text-muted-foreground"
 			required
 		/>
 	</div>
-		<div class="space-y-1">
-		<p class="block text font-medium text-card-foreground">{m.habit_form_color_label()}</p>
+	<div class="space-y-1">
+		<p class="text block font-medium text-card-foreground">{m.habit_form_color_label()}</p>
 		<ColorSelector bind:selectedColor />
 	</div>
-		<HabitGoalInput
+	<HabitGoalInput
 		label={m.habit_form_daily_goal_label()}
 		value={dailyCompletionGoal}
 		min={1}
@@ -88,16 +90,16 @@
 		onValueChange={(val) => (dailyCompletionGoal = val)}
 	/>
 	<div class="space-y-1">
-		<p class="block text font-medium text-card-foreground">{m.habit_form_icon_label()}</p>
+		<p class="text block font-medium text-card-foreground">{m.habit_form_icon_label()}</p>
 		<IconSelector bind:selectedIcon onSelectIcon={handleIconSelect} />
 	</div>
-
 
 	<div class="pt-3">
 		<Button
 			variant="default"
 			type="submit"
-			class="h-10 w-full text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm transition-colors"
-			>{isEditing ? m.habit_form_save_changes() : m.habit_form_create_habit()}</Button>
+			class="h-10 w-full bg-primary text-base font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+			>{isEditing ? m.habit_form_save_changes() : m.habit_form_create_habit()}</Button
+		>
 	</div>
 </form>

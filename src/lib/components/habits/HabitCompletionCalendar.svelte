@@ -1,11 +1,14 @@
 <script lang="ts">
-	import { Calendar as CalendarPrimitive } from "bits-ui";
-	import * as Calendar from "$lib/components/ui/calendar/index.js";
-	import { cn } from "$lib/utils.js";
-	import { getColorRGB } from "$lib/utils/utils";
-	import type { HabitCompletionsRecord as HabitCompletion, HabitsRecord as Habit } from '$lib/types';
+	import { Calendar as CalendarPrimitive } from 'bits-ui';
+	import * as Calendar from '$lib/components/ui/calendar/index.js';
+	import { cn } from '$lib/utils.js';
+	import { getColorRGB } from '$lib/utils/utils';
+	import type {
+		HabitCompletionsRecord as HabitCompletion,
+		HabitsRecord as Habit
+	} from '$lib/types';
 	import type { DateValue } from '@internationalized/date';
-	import { getLocale } from "$lib/paraglide/runtime";
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let {
 		habit,
@@ -21,20 +24,19 @@
 		class?: string;
 	} = $props();
 
-
 	// Helper function to get completion count for a specific date
 	function getCompletionCountForDate(date: DateValue): number {
 		if (!completions || !Array.isArray(completions)) return 0;
-		
+
 		const dateString = `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 		return completions
 			.filter((completion: HabitCompletion) => {
 				if (!completion.localDate) return false;
-				
+
 				// Use the same approach as the modal to avoid timezone issues
 				const completionDate = new Date(completion.localDate);
 				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				
+
 				return completionDateString === dateString;
 			})
 			.reduce((sum, completion: HabitCompletion) => {
@@ -48,7 +50,6 @@
 		return Math.min(count, maxDots);
 	}
 
-
 	// Check if a date is selected
 	function isDateSelected(date: DateValue): boolean {
 		if (!value) return false;
@@ -61,14 +62,14 @@
 	bind:placeholder
 	weekdayFormat="short"
 	type="single"
-	class={cn("p-3 w-full", className)}
+	class={cn('w-full p-3', className)}
 	locale={getLocale()}
 >
 	{#snippet children({ months, weekdays })}
 		<Calendar.Header class="flex items-center justify-between">
-			<Calendar.PrevButton class="rounded-full p-2 hover:bg-muted/50 transition-colors" />
+			<Calendar.PrevButton class="rounded-full p-2 transition-colors hover:bg-muted/50" />
 			<Calendar.Heading class="text-center font-semibold text-card-foreground" />
-			<Calendar.NextButton class="rounded-full p-2 hover:bg-muted/50 transition-colors" />
+			<Calendar.NextButton class="rounded-full p-2 transition-colors hover:bg-muted/50" />
 		</Calendar.Header>
 		<Calendar.Months class="mt-4 flex justify-center">
 			{#each months as month (month)}
@@ -76,7 +77,9 @@
 					<Calendar.GridHead>
 						<Calendar.GridRow class="flex w-full">
 							{#each weekdays as weekday (weekday)}
-								<Calendar.HeadCell class="flex-1 text-center text-sm font-medium text-muted-foreground">
+								<Calendar.HeadCell
+									class="flex-1 text-center text-sm font-medium text-muted-foreground"
+								>
 									{weekday.slice(0, 2)}
 								</Calendar.HeadCell>
 							{/each}
@@ -90,34 +93,43 @@
 										{@const completionCount = getCompletionCountForDate(date)}
 										{@const dots = generateCompletionDots(completionCount)}
 										{@const isSelected = isDateSelected(date)}
-										
-										<Calendar.Day 
-											class="relative hover:bg-muted/50 hover:text-accent-foreground transition-colors w-full h-9 flex items-center justify-center rounded-md {isSelected ? 'bg-transparent' : ''}"
+
+										<Calendar.Day
+											class="relative flex h-9 w-full items-center justify-center rounded-md transition-colors hover:bg-muted/50 hover:text-accent-foreground {isSelected
+												? 'bg-transparent'
+												: ''}"
 										>
 											<!-- Date number -->
 											<span class="relative z-10 {isSelected ? 'font-semibold' : ''}">
 												{date.day}
 											</span>
-											
+
 											<!-- Completion dots -->
 											{#if completionCount > 0}
-												<div class="absolute bottom-0.5 left-1/2 transform -translate-x-1/2 flex gap-0.5 justify-center z-20">
+												<div
+													class="absolute bottom-0.5 left-1/2 z-20 flex -translate-x-1/2 transform justify-center gap-0.5"
+												>
 													{#each Array(dots).fill(0) as _, i (i)}
 														<span
-															class="w-1 h-1 rounded-full shadow-sm"
+															class="h-1 w-1 rounded-full shadow-sm"
 															style="background-color: {getColorRGB(habit.color)}"
 														>
 														</span>
 													{/each}
 													{#if completionCount > 4}
-														<span class="text-[6px] leading-none ml-0.5 font-bold" style="color: {getColorRGB(habit.color)}">+</span>
+														<span
+															class="ml-0.5 text-[6px] font-bold leading-none"
+															style="color: {getColorRGB(habit.color)}">+</span
+														>
 													{/if}
 												</div>
 											{/if}
-											
+
 											<!-- Custom selected state styling -->
 											{#if isSelected}
-												<div class="absolute inset-0 rounded-md border-2 border-primary/40 bg-primary/10 pointer-events-none z-0"></div>
+												<div
+													class="pointer-events-none absolute inset-0 z-0 rounded-md border-2 border-primary/40 bg-primary/10"
+												></div>
 											{/if}
 										</Calendar.Day>
 									</Calendar.Cell>

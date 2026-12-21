@@ -4,7 +4,7 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import * as InputOTP from '$lib/components/ui/input-otp';
 
-	let { 
+	let {
 		email,
 		onVerify,
 		onResend,
@@ -44,12 +44,17 @@
 
 <div class="space-y-6">
 	<div class="space-y-4">
-		<Label class="text-center block text-sm font-medium text-gray-700 dark:text-gray-300">
+		<Label class="block text-center text-sm font-medium text-gray-700 dark:text-gray-300">
 			Enter the 6-digit code
 		</Label>
-		
+
 		<div class="flex justify-center">
-			<InputOTP.Root bind:value={otpValue} maxlength={6} disabled={isLoading} autocomplete="one-time-code">
+			<InputOTP.Root
+				bind:value={otpValue}
+				maxlength={6}
+				disabled={isLoading}
+				autocomplete="one-time-code"
+			>
 				{#snippet children({ cells })}
 					<InputOTP.Group>
 						{#each cells.slice(0, 3) as cell}
@@ -67,19 +72,24 @@
 		</div>
 
 		{#if error}
-			<Alert.Root variant="destructive" class="bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+			<Alert.Root
+				variant="destructive"
+				class="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20"
+			>
 				<Alert.Description class="text-red-800 dark:text-red-200">{error}</Alert.Description>
 			</Alert.Root>
 		{/if}
 
 		<Button
 			onclick={handleVerify}
-			class="w-full h-12 bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-medium rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50"
+			class="h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:opacity-50"
 			disabled={isLoading || otpValue.length < 6}
 		>
 			{#if isLoading}
 				<div class="flex items-center gap-2">
-					<div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+					<div
+						class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+					></div>
 					Verifying magic...
 				</div>
 			{:else}
@@ -92,7 +102,7 @@
 				Didn't receive the code?
 				<button
 					type="button"
-					class="ml-1 font-medium text-purple-600 dark:text-purple-400 underline hover:text-purple-700 dark:hover:text-purple-300 disabled:opacity-50 disabled:cursor-not-allowed"
+					class="ml-1 font-medium text-purple-600 underline hover:text-purple-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-purple-400 dark:hover:text-purple-300"
 					onclick={handleResend}
 					disabled={isLoading || resendTimer > 0}
 				>

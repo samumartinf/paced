@@ -37,9 +37,9 @@
 		--sidebar-accent-foreground: 9 9 11;
 		--sidebar-border: 228 228 231;
 		--sidebar-ring: 147 197 253;
-	   }
-		
-	   .dark {
+	}
+
+	.dark {
 		--background: 9 9 11;
 		--foreground: 250 250 250;
 		--card: 24 24 27;
@@ -72,11 +72,12 @@
 		--sidebar-accent-foreground: 250 250 250;
 		--sidebar-border: 39 39 42;
 		--sidebar-ring: 147 197 253;
-	   }
+	}
 
 	/* Ensure padding is correctly applied */
 	/* Lock page scroll for native app experience */
-	html, body {
+	html,
+	body {
 		height: 100%;
 		overflow: hidden;
 		position: fixed;
@@ -103,8 +104,8 @@
 	/* PWA: Allow selection for input elements and content areas */
 	input,
 	textarea,
-	[contenteditable="true"],
-	[contenteditable=""],
+	[contenteditable='true'],
+	[contenteditable=''],
 	.selectable {
 		-webkit-user-select: text !important;
 		-moz-user-select: text !important;
@@ -137,14 +138,13 @@
 }
 
 @layer utilities {
-
 	/* Mobile-friendly touch interactions */
 	@media (hover: none) and (pointer: coarse) {
 		/* Disable hover effects on touch devices */
 		.group:hover .group-hover\:opacity-100 {
 			opacity: 0 !important;
 		}
-		
+
 		/* Ensure buttons are properly sized for touch */
 		.touch-friendly {
 			min-height: 44px;
@@ -181,15 +181,14 @@
 		justify-content: center;
 	}
 
-
 	/* Hide scrollbars completely */
 	.scrollbar-hide {
-		-ms-overflow-style: none;  /* Internet Explorer 10+ */
-		scrollbar-width: none;  /* Firefox */
+		-ms-overflow-style: none; /* Internet Explorer 10+ */
+		scrollbar-width: none; /* Firefox */
 	}
-	
+
 	.scrollbar-hide::-webkit-scrollbar {
-		display: none;  /* Safari and Chrome */
+		display: none; /* Safari and Chrome */
 	}
 
 	/* Optimize scrollbars for touch devices */
@@ -199,16 +198,16 @@
 			width: 3px;
 			height: 3px;
 		}
-		
+
 		.touch-scroll::-webkit-scrollbar-track {
 			background: transparent;
 		}
-		
+
 		.touch-scroll::-webkit-scrollbar-thumb {
 			background: rgba(0, 0, 0, 0.2);
 			border-radius: 3px;
 		}
-		
+
 		.touch-scroll::-webkit-scrollbar-thumb:hover {
 			background: rgba(0, 0, 0, 0.3);
 		}

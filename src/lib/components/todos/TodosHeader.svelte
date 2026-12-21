@@ -69,7 +69,7 @@
 					<h1 class="hidden text-xl font-semibold text-foreground sm:block">
 						{isArchived ? '' : m.todos_header_tasks()}
 					</h1>
-					<span class="rounded-md px-1 sm:px-2 text-xs sm:text-sm text-muted-foreground">
+					<span class="rounded-md px-1 text-xs text-muted-foreground sm:px-2 sm:text-sm">
 						{tasks.length}
 					</span>
 				{/if}

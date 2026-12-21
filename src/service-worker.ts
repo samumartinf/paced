@@ -7,7 +7,7 @@ const CACHE = `cache-${version}`;
 
 const ASSETS = [
 	...build, // the app itself
-	...files,  // everything in `static`
+	...files, // everything in `static`
 	'/offline.html' // offline fallback page
 ];
 
@@ -52,14 +52,11 @@ self.addEventListener('message', (event) => {
 	if (event.data && event.data.type === 'CLEAR_CACHE') {
 		(event as any).waitUntil(
 			caches.keys().then((cacheNames) => {
-				return Promise.all(
-					cacheNames.map((cacheName) => caches.delete(cacheName))
-				);
+				return Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)));
 			})
 		);
 	}
 });
-
 
 // self.addEventListener('push', function(event) {
 // 	const notificationEvent = event as NotificationEvent;
@@ -74,7 +71,6 @@ self.addEventListener('message', (event) => {
 //     })
 //   );
 // });
-
 
 // // Push notifications
 // self.addEventListener('push', (event) => {
@@ -156,16 +152,16 @@ self.addEventListener('fetch', (event) => {
 			// For API requests, return a JSON error response
 			if (url.pathname.startsWith('/api/')) {
 				return new Response(
-					JSON.stringify({ 
-						error: 'Offline', 
-						message: 'You are currently offline. Please check your connection and try again.' 
+					JSON.stringify({
+						error: 'Offline',
+						message: 'You are currently offline. Please check your connection and try again.'
 					}),
 					{
 						status: 503,
 						statusText: 'Service Unavailable',
 						headers: {
-							'Content-Type': 'application/json',
-						},
+							'Content-Type': 'application/json'
+						}
 					}
 				);
 			}

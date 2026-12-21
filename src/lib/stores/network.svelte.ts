@@ -10,7 +10,7 @@ class NetworkStore {
 		if (browser) {
 			// Initialize with current status
 			this._isOnline = navigator.onLine;
-			
+
 			// Listen for network changes
 			window.addEventListener('online', this.handleOnline);
 			window.addEventListener('offline', this.handleOffline);
@@ -53,7 +53,7 @@ class NetworkStore {
 	// Manual network check (useful for testing actual connectivity)
 	async checkConnectivity(): Promise<boolean> {
 		if (!browser) return true;
-		
+
 		try {
 			const response = await fetch('/api/health', {
 				method: 'HEAD',
@@ -66,4 +66,4 @@ class NetworkStore {
 	}
 }
 
-export const networkStore = new NetworkStore(); 
+export const networkStore = new NetworkStore();

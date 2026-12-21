@@ -26,18 +26,30 @@
 
 <svelte:head>
 	<title>Habit Completions & Progress History | Paced</title>
-	<meta name="description" content="View your habit completion history and track your progress over time. Analyze your patterns, celebrate achievements, and stay motivated with detailed completion records." />
-	<meta name="keywords" content="habit completions, progress history, habit tracking, achievement tracking, habit analytics, completion records, habit patterns" />
-	
+	<meta
+		name="description"
+		content="View your habit completion history and track your progress over time. Analyze your patterns, celebrate achievements, and stay motivated with detailed completion records."
+	/>
+	<meta
+		name="keywords"
+		content="habit completions, progress history, habit tracking, achievement tracking, habit analytics, completion records, habit patterns"
+	/>
+
 	<!-- Open Graph -->
 	<meta property="og:title" content="Habit Completions & Progress History | Paced" />
-	<meta property="og:description" content="View your habit completion history and track your progress over time. Analyze patterns and celebrate achievements." />
+	<meta
+		property="og:description"
+		content="View your habit completion history and track your progress over time. Analyze patterns and celebrate achievements."
+	/>
 	<meta property="og:type" content="website" />
-	
+
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary" />
 	<meta name="twitter:title" content="Habit Completions & Progress History | Paced" />
-	<meta name="twitter:description" content="View your habit completion history and track your progress over time." />
+	<meta
+		name="twitter:description"
+		content="View your habit completion history and track your progress over time."
+	/>
 </svelte:head>
 
 <div class="container mx-auto max-w-5xl p-6 lg:py-10">

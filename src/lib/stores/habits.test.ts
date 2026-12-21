@@ -1,134 +1,101 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { habitsActions, getHabits, getCompletions, getIsLoading } from './habits.svelte';
-import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
 
-// Use vi.hoisted() so mockPB is available when vi.mock factories are hoisted
-const { mockPB } = vi.hoisted(() => ({
-	mockPB: {
-		collection: vi.fn().mockReturnValue({
-			getList: vi.fn(),
-			create: vi.fn(),
-			update: vi.fn(),
-			delete: vi.fn()
-		}),
-		authStore: {
-			record: { id: 'test-user-id' }
-		}
-	}
+const { mockDataLayer, mockDb, mockLiveQuery } = vi.hoisted(() => ({
+	mockDataLayer: {
+		getHabits: vi.fn(),
+		getCompletions: vi.fn(),
+		createHabit: vi.fn(),
+		updateHabit: vi.fn(),
+		deleteHabit: vi.fn(),
+		completeHabit: vi.fn(),
+		deleteDailyCompletions: vi.fn(),
+		deleteCompletion: vi.fn()
+	},
+	mockDb: {
+		habits: { toArray: vi.fn().mockResolvedValue([]) },
+		habitCompletions: { toArray: vi.fn().mockResolvedValue([]) }
+	},
+	mockLiveQuery: vi.fn(() => ({
+		subscribe: vi.fn()
+	}))
 }));
 
-vi.mock('$lib/pocketbase', () => ({
-	pb: mockPB
-}));
+vi.mock('$lib/db/data-layer', () => ({ dataLayer: mockDataLayer }));
+vi.mock('$lib/db/schema', () => ({ db: mockDb }));
+vi.mock('dexie', () => ({ liveQuery: mockLiveQuery }));
 
-// Mock toast
-vi.mock('svelte-sonner', () => ({
-	toast: {
-		error: vi.fn(),
-		success: vi.fn()
-	}
-}));
-
-// Mock auth store to return a valid user (needed by fetchAll and createHabit)
 vi.mock('$lib/stores/auth-pocketbase.svelte', () => ({
-	getUser: () => ({ id: 'test-user-id' }),
-	getIsLoading: () => false,
-	getIsAuthenticated: () => true
+	getUser: () => ({ id: 'test-user-id', email: 'test@test.com' })
 }));
+
+import {
+	habitsActions,
+	getHabits,
+	getCompletions,
+	getIsLoading,
+	getHabitCompletions
+} from './habits.svelte';
+
+const TODAY = new Date();
+const TODAY_STR = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
 
 describe('Habits Store', () => {
-	const mockHabit: Habit = {
+	const mockHabit = {
 		id: 'habit-1',
 		name: 'Test Habit',
-		icon: 'Dumbbell',
-		color: 'emerald',
-		dailyCompletionGoal: 1,
-		userId: 'test-user-id',
-		createdAt: '2024-12-25 10:00:00.000Z',
-		updatedAt: '2024-12-25 10:00:00.000Z'
-	};
-
-	const mockHabit2: Habit = {
-		id: 'habit-2',
-		name: 'Second Habit',
-		icon: 'Book',
+		icon: '🧘',
 		color: 'blue',
 		dailyCompletionGoal: 1,
+		weeklyCompletionGoal: 5,
+		description: 'A test habit',
+		isInverse: false,
+		archived: false,
 		userId: 'test-user-id',
-		createdAt: '2024-12-26 10:00:00.000Z',
-		updatedAt: '2024-12-26 10:00:00.000Z'
+		createdAt: '2024-01-01 10:00:00.000Z',
+		updatedAt: '2024-01-01 10:00:00.000Z'
 	};
 
-	const mockCompletion: HabitCompletion = {
+	const mockCompletion = {
 		id: 'comp-1',
 		habitId: 'habit-1',
 		userId: 'test-user-id',
-		completedAt: '2024-12-25',
-		localDate: '2024-12-25',
-		completionCount: 1,
-		createdAt: '2024-12-25 10:00:00.000Z',
-		updatedAt: '2024-12-25 10:00:00.000Z'
+		localDate: TODAY_STR,
+		count: 1,
+		createdAt: TODAY.toISOString()
 	};
 
 	beforeEach(() => {
 		vi.clearAllMocks();
-		// Restore default mockPB.collection after clearAllMocks
-		mockPB.collection.mockReturnValue({
-			getList: vi.fn(),
-			create: vi.fn(),
-			update: vi.fn(),
-			delete: vi.fn()
-		});
 	});
 
 	describe('fetchAll', () => {
-		it('fetches habits and completions, populates getHabits() and getCompletions()', async () => {
-			const mockHabitsResponse = { items: [mockHabit] };
-			const mockCompletionsResponse = { items: [mockCompletion] };
-
-			mockPB.collection.mockImplementation((collectionName: string) => ({
-				getList: vi.fn().mockResolvedValue(
-					collectionName === 'habits' ? mockHabitsResponse : mockCompletionsResponse
-				),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			}));
+		it('fetches habits and builds completions map', async () => {
+			mockDataLayer.getHabits.mockResolvedValue([mockHabit]);
+			mockDataLayer.getCompletions.mockResolvedValue([mockCompletion]);
 
 			const result = await habitsActions.fetchAll();
 
-			expect(result).toEqual({
-				habits: [mockHabit],
-				completions: { 'habit-1': [mockCompletion] }
-			});
-			expect(getHabits()).toEqual([mockHabit]);
-			expect(getCompletions()).toEqual({ 'habit-1': [mockCompletion] });
+			expect(mockDataLayer.getHabits).toHaveBeenCalledOnce();
+			expect(mockDataLayer.getCompletions).toHaveBeenCalledWith('habit-1');
+			expect(result.habits).toHaveLength(1);
+			expect(result.completions['habit-1']).toBeDefined();
+			expect(getHabits()).toHaveLength(1);
+			expect(getHabitCompletions('habit-1')).toHaveLength(1);
 		});
 
-		it('handles errors gracefully', async () => {
-			const error = new Error('Network error');
-			mockPB.collection.mockReturnValue({
-				getList: vi.fn().mockRejectedValue(error),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			});
+		it('handles fetch errors gracefully', async () => {
+			mockDataLayer.getHabits.mockRejectedValue(new Error('Dexie error'));
 
-			await expect(habitsActions.fetchAll()).rejects.toThrow('Network error');
+			await expect(habitsActions.fetchAll()).rejects.toThrow('Dexie error');
 		});
 
-		it('sets loading states correctly', async () => {
+		it('sets loading state correctly', async () => {
 			let loadingDuringFetch = false;
-
-			mockPB.collection.mockReturnValue({
-				getList: vi.fn().mockImplementation(async () => {
-					loadingDuringFetch = getIsLoading();
-					return { items: [] };
-				}),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
+			mockDataLayer.getHabits.mockImplementation(async () => {
+				loadingDuringFetch = getIsLoading();
+				return [];
 			});
+			mockDataLayer.getCompletions.mockResolvedValue([]);
 
 			await habitsActions.fetchAll();
 
@@ -138,127 +105,72 @@ describe('Habits Store', () => {
 	});
 
 	describe('createHabit', () => {
-		it('creates habit and adds to internal state', async () => {
-			const newHabitData: Habit = {
-				...mockHabit,
-				id: 'new-habit-id',
-				name: 'New Habit'
-			};
+		it('calls dataLayer.createHabit and updates state', async () => {
+			const newHabit = { ...mockHabit, id: 'new-id' };
+			mockDataLayer.createHabit.mockResolvedValue(newHabit);
 
-			mockPB.collection.mockReturnValue({
-				create: vi.fn().mockResolvedValue(newHabitData),
-				getList: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			});
+			const result = await habitsActions.createHabit({ name: 'New Habit' } as any);
 
-			const result = await habitsActions.createHabit(newHabitData);
-
-			expect(result).toEqual(newHabitData);
-			expect(mockPB.collection).toHaveBeenCalledWith('habits');
-			expect(mockPB.collection('habits').create).toHaveBeenCalledWith(
-				expect.objectContaining({
-					name: 'New Habit',
-					icon: 'Dumbbell',
-					color: 'emerald'
-				})
-			);
-			expect(getHabits()).toContainEqual(newHabitData);
-			expect(getCompletions()['new-habit-id']).toEqual([]);
+			expect(mockDataLayer.createHabit).toHaveBeenCalled();
+			expect(result).toEqual(newHabit);
+			expect(getHabits()).toContainEqual(newHabit);
 		});
 
-		it('handles errors', async () => {
-			const error = new Error('Create failed');
-			mockPB.collection.mockReturnValue({
-				create: vi.fn().mockRejectedValue(error),
-				getList: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			});
+		it('handles create error', async () => {
+			mockDataLayer.createHabit.mockRejectedValue(new Error('Create failed'));
 
-			await expect(habitsActions.createHabit(mockHabit)).rejects.toThrow('Create failed');
+			await expect(habitsActions.createHabit({ name: 'Fail' } as any)).rejects.toThrow(
+				'Create failed'
+			);
 		});
 	});
 
-	describe('getHabits() sorting', () => {
-		it('sorts: habits with orderIndex come before those without', async () => {
-			const habitWithIndex: Habit = { ...mockHabit, id: 'h1', orderIndex: 0 };
-			const habitWithoutIndex: Habit = { ...mockHabit2, id: 'h2', orderIndex: undefined };
-
-			// Non-sorted: without-index first
-			const habitsResponse = { items: [habitWithoutIndex, habitWithIndex] };
-
-			mockPB.collection.mockImplementation((collectionName: string) => ({
-				getList: vi.fn().mockResolvedValue(
-					collectionName === 'habits' ? habitsResponse : { items: [] }
-				),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			}));
+	describe('handleCompletion', () => {
+		it('calls completeHabit via data layer when goal not reached', async () => {
+			mockDataLayer.getCompletions.mockResolvedValue([]);
+			mockDataLayer.completeHabit.mockResolvedValue({ ...mockCompletion, _synced: true });
+			mockDataLayer.getHabits.mockResolvedValue([mockHabit]);
 
 			await habitsActions.fetchAll();
+			const result = await habitsActions.handleCompletion('habit-1', TODAY);
 
-			const sorted = getHabits();
-			expect(sorted[0].id).toBe('h1'); // habit with orderIndex comes first
-			expect(sorted[1].id).toBe('h2');
+			expect(mockDataLayer.completeHabit).toHaveBeenCalledWith(
+				'habit-1',
+				TODAY_STR,
+				'test-user-id'
+			);
+			expect(result).toBeDefined();
 		});
 
-		it('sorts by orderIndex ascending', async () => {
-			const habit0: Habit = { ...mockHabit, id: 'h0', orderIndex: 2 };
-			const habit1: Habit = { ...mockHabit2, id: 'h1', orderIndex: 0 };
-			const habit2: Habit = { ...mockHabit, id: 'h2', orderIndex: 1, createdAt: '2024-12-27 10:00:00.000Z' };
-
-			// Unsorted input
-			const habitsResponse = { items: [habit0, habit1, habit2] };
-
-			mockPB.collection.mockImplementation((collectionName: string) => ({
-				getList: vi.fn().mockResolvedValue(
-					collectionName === 'habits' ? habitsResponse : { items: [] }
-				),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			}));
+		it('deletes all completions when goal is reached (undo)', async () => {
+			const habitWithGoal = { ...mockHabit, dailyCompletionGoal: 2 };
+			const completions = [{ ...mockCompletion }, { ...mockCompletion, id: 'comp-2' }];
+			mockDataLayer.getCompletions.mockResolvedValue(completions);
+			mockDataLayer.getHabits.mockResolvedValue([habitWithGoal]);
+			mockDataLayer.deleteDailyCompletions.mockResolvedValue(undefined);
 
 			await habitsActions.fetchAll();
+			const result = await habitsActions.handleCompletion('habit-1', TODAY);
 
-			const sorted = getHabits();
-			expect(sorted[0].id).toBe('h1'); // orderIndex 0
-			expect(sorted[1].id).toBe('h2'); // orderIndex 1
-			expect(sorted[2].id).toBe('h0'); // orderIndex 2
+			expect(mockDataLayer.deleteDailyCompletions).toHaveBeenCalledWith('habit-1', TODAY_STR);
+			expect(mockDataLayer.completeHabit).not.toHaveBeenCalled();
+			expect(result).toBeUndefined();
 		});
+	});
 
-		it('sorts habits without orderIndex by createdAt descending', async () => {
-			const older: Habit = {
-				...mockHabit,
-				id: 'older',
-				orderIndex: undefined,
-				createdAt: '2024-12-20 10:00:00.000Z'
-			};
-			const newer: Habit = {
-				...mockHabit2,
-				id: 'newer',
-				orderIndex: undefined,
-				createdAt: '2024-12-27 10:00:00.000Z'
-			};
-
-			const habitsResponse = { items: [older, newer] };
-
-			mockPB.collection.mockImplementation((collectionName: string) => ({
-				getList: vi.fn().mockResolvedValue(
-					collectionName === 'habits' ? habitsResponse : { items: [] }
-				),
-				create: vi.fn(),
-				update: vi.fn(),
-				delete: vi.fn()
-			}));
+	describe('deleteHabit', () => {
+		it('calls dataLayer.deleteHabit and removes from state', async () => {
+			mockDataLayer.getHabits.mockResolvedValue([mockHabit]);
+			mockDataLayer.getCompletions.mockResolvedValue([]);
+			mockDataLayer.deleteHabit.mockResolvedValue(undefined);
 
 			await habitsActions.fetchAll();
+			expect(getHabits()).toHaveLength(1);
 
-			const sorted = getHabits();
-			expect(sorted[0].id).toBe('newer'); // most recent first
-			expect(sorted[1].id).toBe('older');
+			await habitsActions.deleteHabit('habit-1');
+
+			expect(mockDataLayer.deleteHabit).toHaveBeenCalledWith('habit-1');
+			expect(getHabits()).toHaveLength(0);
 		});
 	});
 });

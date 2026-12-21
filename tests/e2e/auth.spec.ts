@@ -9,7 +9,7 @@ test.describe('Authentication Flow', () => {
 
 	test('should display login form for unauthenticated users', async ({ page }) => {
 		await expect(page).toHaveURL('/');
-		
+
 		// Should show login form elements
 		await expect(page.getByPlaceholder('Email')).toBeVisible();
 		await expect(page.getByText('Continue with Email')).toBeVisible();
@@ -24,7 +24,7 @@ test.describe('Authentication Flow', () => {
 		// Should switch to OTP mode
 		await expect(page.getByText('Enter verification code')).toBeVisible();
 		await expect(page.getByText('We sent a code to test@example.com')).toBeVisible();
-		
+
 		// Should show OTP input fields
 		const otpInputs = page.locator('[data-testid="otp-input"] input');
 		await expect(otpInputs).toHaveCount(6);
@@ -62,7 +62,7 @@ test.describe('Authentication Flow', () => {
 		// Get to OTP mode
 		await page.fill('input[placeholder="Email"]', 'test@example.com');
 		await page.click('button:has-text("Continue with Email")');
-		
+
 		await expect(page.getByText('Enter verification code')).toBeVisible();
 
 		// Click back button
@@ -77,12 +77,12 @@ test.describe('Authentication Flow', () => {
 		// Get to OTP mode
 		await page.fill('input[placeholder="Email"]', 'test@example.com');
 		await page.click('button:has-text("Continue with Email")');
-		
+
 		await expect(page.getByText('Enter verification code')).toBeVisible();
 
 		// Wait for resend button to be available (after countdown)
 		await page.waitForTimeout(3000);
-		
+
 		// Click resend
 		const resendButton = page.getByText('Resend code');
 		if (await resendButton.isVisible()) {
@@ -113,7 +113,7 @@ test.describe('Authentication Flow', () => {
 		// Set up authenticated state
 		await context.addCookies([
 			{
-				name: 'pb_auth', 
+				name: 'pb_auth',
 				value: 'mock-auth-token',
 				domain: 'localhost',
 				path: '/'
@@ -121,7 +121,7 @@ test.describe('Authentication Flow', () => {
 		]);
 
 		await page.goto('/app');
-		
+
 		// Find and click logout button (might be in a menu)
 		await page.click('[data-testid="user-menu"]');
 		await page.click('text=Logout');
@@ -133,7 +133,7 @@ test.describe('Authentication Flow', () => {
 
 	test('should handle network errors gracefully', async ({ page }) => {
 		// Block network requests to simulate offline
-		await page.route('**/*', route => route.abort());
+		await page.route('**/*', (route) => route.abort());
 
 		await page.fill('input[placeholder="Email"]', 'test@example.com');
 		await page.click('button:has-text("Continue with Email")');
