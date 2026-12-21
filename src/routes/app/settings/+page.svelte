@@ -1,10 +1,37 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages';
-	import { Bot, ArrowRight, Database, AlertTriangle } from '@lucide/svelte';
+	import { Bot, ArrowRight, Database, AlertTriangle, User } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
+	import { toast } from 'svelte-sonner';
+	import { Button } from '$lib/components/ui/button';
+	import { authActions, getUser } from '$lib/stores/auth-pocketbase.svelte';
 
 	let showResetConfirm = $state(false);
 	let resetting = $state(false);
+
+	let user = $derived(getUser());
+	let nameDraft = $state('');
+	let nameDirty = $state(false);
+	let savingName = $state(false);
+
+	$effect(() => {
+		if (!nameDirty) nameDraft = user?.name ?? '';
+	});
+
+	async function saveName() {
+		if (savingName) return;
+		savingName = true;
+		try {
+			await authActions.updateDisplayName(nameDraft);
+			nameDirty = false;
+			toast.success(m.settings_name_saved());
+		} catch (err) {
+			console.error('Failed to save display name:', err);
+			toast.error(m.settings_name_save());
+		} finally {
+			savingName = false;
+		}
+	}
 
 	async function resetLocalData() {
 		resetting = true;
@@ -59,6 +86,38 @@
 					<ArrowRight class="h-5 w-5 text-muted-foreground" />
 				</div>
 			</button>
+
+			<!-- Profile card -->
+			<div class="rounded-xl border border-border bg-card p-5 shadow-sm">
+				<div class="mb-4 flex items-center gap-3">
+					<div class="flex h-10 w-10 items-center justify-center rounded-full bg-sky-500/10">
+						<User class="h-5 w-5 text-sky-500" />
+					</div>
+					<div>
+						<h2 class="font-semibold">{m.settings_profile_title()}</h2>
+						<p class="text-sm text-muted-foreground">{m.settings_profile_desc()}</p>
+					</div>
+				</div>
+				<form
+					class="flex items-center gap-2"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveName();
+					}}
+				>
+					<input
+						type="text"
+						autocomplete="name"
+						placeholder={m.settings_name_placeholder()}
+						bind:value={nameDraft}
+						oninput={() => (nameDirty = true)}
+						class="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+					/>
+					<Button type="submit" class="h-11 shrink-0" disabled={savingName || !nameDirty}>
+						{m.settings_name_save()}
+					</Button>
+				</form>
+			</div>
 
 			<!-- Data section -->
 			<div class="rounded-xl border border-border bg-card p-5 shadow-sm">

@@ -163,6 +163,18 @@ export const authActions = {
 		}
 	},
 
+	// Update the display name (shown to people you share projects with).
+	updateDisplayName: async (name: string) => {
+		const user = internalUser;
+		if (!user?.id) {
+			throw new Error('User not found');
+		}
+		const trimmed = name.trim().slice(0, 80);
+		const record = await pb.collection('users').update(user.id, { name: trimmed });
+		internalUser = { ...user, name: (record as any).name || trimmed };
+		return internalUser;
+	},
+
 	// Logout function
 	logout: async () => {
 		const currentUserId = internalUser?.id;
