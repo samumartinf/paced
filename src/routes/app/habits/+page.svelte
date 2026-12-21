@@ -61,24 +61,7 @@
 	<meta name="description" content={m.dashboard_page_description()} />
 </svelte:head>
 
-<div
-	class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pb-20 pt-4 sm:px-6"
->
-	<!-- Header -->
-	<div class="flex items-center justify-between">
-		<div>
-			<h1 class="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Habits</h1>
-			{#if !isLoading}
-				<p class="text-sm text-zinc-500 dark:text-zinc-400">
-					{habits.length} habit{habits.length !== 1 ? 's' : ''}
-				</p>
-			{/if}
-		</div>
-		<Button onclick={() => (showNewHabitSheet = true)} size="sm" class="gap-1.5">
-			<Plus size={16} /> New Habit
-		</Button>
-	</div>
-
+<div class="container mx-auto flex h-full max-w-3xl flex-col overflow-hidden px-4 pt-4 sm:px-6">
 	<!-- Habit list -->
 	<HabitList
 		{habits}
@@ -106,7 +89,7 @@
 
 {#if isAndroid()}
 	<div
-		class="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-6 z-40 lg:hidden"
+		class="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-6 z-40"
 		in:fly={{ y: 20, duration: 300, delay: 200 }}
 	>
 		<Button
