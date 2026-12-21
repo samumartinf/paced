@@ -11,6 +11,7 @@
 	import DueDateTaskList from '$lib/components/todos/DueDateTaskList.svelte';
 	import CreateTaskModal from '$lib/components/todos/CreateTaskModal.svelte';
 	import CreateProjectModal from '$lib/components/todos/CreateProjectModal.svelte';
+	import ShareProjectSheet from '$lib/components/todos/ShareProjectSheet.svelte';
 	import CreateTaskFloatingButton from '$lib/components/todos/CreateTaskFloatingButton.svelte';
 	import {
 		getShowCreateTask,
@@ -18,6 +19,7 @@
 		getShowEditTask,
 		getEditingProject,
 		getEditingTask,
+		getSharingProject,
 		getDefaultProjectId,
 		getDefaultPriority,
 		modalsActions
@@ -195,6 +197,10 @@
 		modalsActions.openEditProject(project);
 	}
 
+	function handleShareProject(project: Project) {
+		modalsActions.openShareProject(project);
+	}
+
 	function handleTaskClick(task: Task) {
 		modalsActions.openEditTask(task);
 	}
@@ -233,6 +239,7 @@
 		onSearchClear={handleSearchClear}
 		onClearAllFilters={handleClearAllFilters}
 		onEditProject={handleEditProject}
+		onShareProject={handleShareProject}
 		onDeleteTask={handleTaskDelete}
 	/>
 
@@ -346,4 +353,11 @@
 	open={getShowCreateProject()}
 	project={getEditingProject()}
 	onClose={() => modalsActions.closeCreateProject()}
+/>
+
+<!-- Share Project Sheet -->
+<ShareProjectSheet
+	open={!!getSharingProject()}
+	project={getSharingProject()}
+	onClose={() => modalsActions.closeShareProject()}
 />
