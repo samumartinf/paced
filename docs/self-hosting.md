@@ -54,6 +54,17 @@ PUBLIC_DEMO_PASSWORD=...
 
 With these unset, the demo flow is disabled entirely.
 
+## 6. Sharing and the people lookup
+
+Sharing a project stores the other person's email address in `projects.sharedWith`. That works with no extra setup — visibility is an email match, so it also works before the other person has signed up.
+
+The Share sheet also offers name lookup: `POST /api/paced/people/lookup` tells it whether an account exists for an exact email and, if so, its display name. It is a PocketBase JS hook and needs two things:
+
+1. the `pb_hooks/` folder (`pb_hooks/people_lookups.pb.js`) next to the PocketBase binary — PocketBase loads it on start;
+2. the `people_lookups` collection from migration `1757160009_people_lookups.js`. If you imported `pb_schema.json` instead of running migrations, create it by hand with superuser-only API rules.
+
+The hook requires a signed-in user, accepts exact full email addresses only, and answers `{"found":true,"name":"…"}` or `{"found":false}`. It is rate limited to **20 lookups per hour per user** and **60 per hour per IP**. Every lookup is logged in `people_lookups` (email checked, user, IP, timestamp) and pruned after 30 days. Without the hook the app still works — the sheet falls back to the email's local part and shows "we couldn't check" feedback.
+
 ## Notes
 
 - **Backups**: PocketBase is a single SQLite file — snapshot `pb_data/` regularly.
