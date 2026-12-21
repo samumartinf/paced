@@ -19,8 +19,9 @@ deploys to the existing Coolify instance automatic, before that migration.
 ```
 push to main (pb_* paths)
   └─> CI: deploy DEV  (paced-pb-dev.samuelmf.com)  — automatic
-        └─> CI: deploy PROD (paced-pb.samuelmf.com) — only after your
-            approval on the "production" GitHub Environment
+
+manual: Actions -> "Deploy PocketBase" -> Run workflow, target=prod
+  └─> CI: deploy DEV, then deploy PROD (paced-pb.samuelmf.com)
 ```
 
 Both jobs health-check their instance (`/api/health`, 5 min budget) and
@@ -74,13 +75,15 @@ backup), then approve prod.
   - secret `COOLIFY_API_TOKEN` = that token
   - variable `COOLIFY_PB_DEV_APP_UUID` = Coolify uuid of `paced:dev-pb`
   - variable `COOLIFY_PB_PROD_APP_UUID` = Coolify uuid of `paced:prod-pb`
-- Repo → Settings → Environments → create **production** → add yourself
-  under **Required reviewers** (this is the approval gate).
+- Repo → Settings → Environments → **production** (exists; the
+  required-reviewer rule is not available for private repos on this
+  plan, so it carries no protection rules).
+- Prod deploys are gated by the manual `workflow_dispatch` with
+  `target=prod` — the workflow is the only deployer.
 - The workflow calls `POST /api/v1/deploy?uuid=<app>&force=true` with the
   bearer token, polls `GET /api/v1/deployments/<uuid>` until
   `finished`/`failed`, then health-checks the instance. Coolify's own
-  auto-deploy must be **off** on the prod app (it would bypass the
-  approval gate); the workflow is the only deployer.
+  auto-deploy must be **off** on the prod app (it would bypass the gate).
 
 ### 4. Trigger once manually
 

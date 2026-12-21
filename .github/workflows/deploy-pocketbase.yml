@@ -4,15 +4,16 @@ name: Deploy PocketBase
 # instances through the Coolify API:
 #   - push to main touching pb paths -> deploys the DEV instance
 #     (paced-pb-dev.samuelmf.com) automatically
-#   - production (paced-pb.samuelmf.com) deploys only after deploy-dev
-#     succeeds AND the "production" environment approval (see repo
-#     Settings -> Environments -> production -> Required reviewers)
+#   - production (paced-pb.samuelmf.com) deploys only when a human runs
+#     this workflow manually with target=prod (Actions -> Run workflow).
+#     (The "production" environment exists but GitHub's required-reviewer
+#     protection rule is not available for private repos on this plan, so
+#     the manual dispatch IS the approval gate.)
 #
 # Configuration (see docs/coolify-deploys.md):
 #   secret  COOLIFY_API_TOKEN         Coolify API token (Bearer)
 #   vars    COOLIFY_PB_DEV_APP_UUID   Coolify app uuid of paced:dev-pb
 #   vars    COOLIFY_PB_PROD_APP_UUID  Coolify app uuid of paced:prod-pb
-#   environment "production" with required reviewers
 #
 # Each job is inert (skips with a notice) while its app uuid is unset.
 
@@ -25,6 +26,12 @@ on:
       - 'deploy/pocketbase.Dockerfile'
       - 'deploy/pocketbase-entrypoint.sh'
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Deploy target (prod also deploys dev first)'
+        type: choice
+        options: [dev, prod]
+        default: dev
 
 env:
   COOLIFY_URL: https://coolify.samuelmf.com
@@ -92,6 +99,8 @@ jobs:
 
   deploy-prod:
     needs: deploy-dev
+    # Manual gate: only a workflow_dispatch run with target=prod deploys prod.
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'prod'
     runs-on: ubuntu-latest
     environment: production
     steps:
