@@ -351,5 +351,8 @@
 	"settings_ai_setup_desc": "Pega la configuración en tu asistente y sustituye YOUR_TOKEN_HERE por un token creado arriba.",
 	"settings_ai_token_name_hint": "Ponle un nombre al token para recordar dónde se usa.",
 	"settings_ai_token_created_title": "Token creado",
-	"settings_ai_token_created_desc": "Este es el token de acceso para {name}."
+	"settings_ai_token_created_desc": "Este es el token de acceso para {name}.",
+	"settings_group_integrations": "Integraciones",
+	"settings_group_data": "Datos",
+	"settings_appearance_title": "Apariencia"
 }

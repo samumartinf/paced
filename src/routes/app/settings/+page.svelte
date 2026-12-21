@@ -1,23 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, replaceState } from '$app/navigation';
 	import { mode, setMode } from 'mode-watcher';
 	import {
 		User,
-		SlidersHorizontal,
 		Sparkles,
 		Heart,
-		Database,
 		LogOut,
 		Search,
 		Sun,
 		Moon,
 		Monitor,
+		Languages,
 		RotateCcw,
 		GraduationCap,
 		Trash2,
-		AlertTriangle
+		AlertTriangle,
+		Check,
+		ChevronLeft
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from 'svelte-sonner';
@@ -27,42 +29,58 @@
 	import { pb } from '$lib/pocketbase';
 	import DeleteAccountModal from '$lib/components/auth/DeleteAccountModal.svelte';
 	import SettingsAiAccess from '$lib/components/settings/SettingsAiAccess.svelte';
+	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 
-	type SectionId = 'profile' | 'preferences' | 'ai' | 'support' | 'data' | 'account';
-	const SECTION_IDS: SectionId[] = ['profile', 'preferences', 'ai', 'support', 'data', 'account'];
+	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'data';
+	type GroupId = 'account' | 'preferences' | 'integrations' | 'data';
+	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data'];
 
-	let section = $state<SectionId>('profile');
+	// Old ?section= values (from the sidebar version) still resolve.
+	const SECTION_ALIASES: Record<string, DetailId> = {
+		profile: 'profile',
+		preferences: 'appearance',
+		appearance: 'appearance',
+		language: 'language',
+		ai: 'ai',
+		data: 'data',
+		account: 'profile'
+	};
+
+	let detail = $state<DetailId | null>(null);
 	let query = $state('');
+	let isWide = $state(false);
 	let showDeleteAccountModal = $state(false);
 
-	const sections = $derived([
-		{ id: 'profile' as const, label: m.settings_nav_profile(), icon: User },
-		{ id: 'preferences' as const, label: m.settings_nav_preferences(), icon: SlidersHorizontal },
-		{ id: 'ai' as const, label: m.settings_nav_ai(), icon: Sparkles },
-		{ id: 'support' as const, label: m.settings_nav_support(), icon: Heart },
-		{ id: 'data' as const, label: m.settings_nav_data(), icon: Database },
-		{ id: 'account' as const, label: m.settings_nav_account(), icon: LogOut }
-	]);
-
-	const results = $derived(
-		query.trim()
-			? sections.filter((s) => s.label.toLowerCase().includes(query.trim().toLowerCase()))
-			: []
-	);
-
 	onMount(() => {
+		const mq = window.matchMedia('(min-width: 768px)');
+		isWide = mq.matches;
+		const onChange = (e: MediaQueryListEvent) => (isWide = e.matches);
+		mq.addEventListener('change', onChange);
+
 		const initial = page.url.searchParams.get('section');
-		if (initial && (SECTION_IDS as string[]).includes(initial)) section = initial as SectionId;
+		if (initial && SECTION_ALIASES[initial]) detail = SECTION_ALIASES[initial];
+		if (isWide && !detail) detail = 'profile';
+
+		return () => mq.removeEventListener('change', onChange);
 	});
 
-	function select(id: SectionId) {
-		section = id;
+	$effect(() => {
+		if (isWide && !detail) detail = 'profile';
+	});
+
+	function openDetail(id: DetailId) {
+		detail = id;
 		query = '';
 		try {
 			replaceState(`/app/settings?section=${id}`, {});
 		} catch {
 			/* prerendered page without router state — ignore */
 		}
+	}
+
+	function back() {
+		detail = null;
+		query = '';
 	}
 
 	// ----- profile -----
@@ -98,6 +116,9 @@
 	]);
 
 	const currentMode = $derived(mode.current);
+	const currentThemeLabel = $derived(
+		themeOptions.find((t) => t.id === currentMode)?.label ?? m.settings_theme_system()
+	);
 	const locale = $derived(getLocale());
 
 	function handleLanguageChange(value: string) {
@@ -156,322 +177,394 @@
 			console.error('Failed to reset onboarding:', error);
 		}
 	}
+
+	// ----- rows -----
+	interface Row {
+		id: string;
+		group: GroupId;
+		label: string;
+		value?: string;
+		icon: Component<{ class?: string }>;
+		iconClass: string;
+		chevron?: boolean;
+		destructive?: boolean;
+		action: () => void;
+	}
+
+	function groupLabel(id: GroupId): string {
+		switch (id) {
+			case 'account':
+				return m.settings_nav_account();
+			case 'preferences':
+				return m.settings_nav_preferences();
+			case 'integrations':
+				return m.settings_group_integrations();
+			case 'data':
+				return m.settings_group_data();
+		}
+	}
+
+	const rows = $derived<Row[]>([
+		{
+			id: 'profile',
+			group: 'account',
+			label: m.settings_nav_profile(),
+			value: user?.name || user?.email || '',
+			icon: User,
+			iconClass: 'bg-sky-500 text-white',
+			chevron: true,
+			action: () => openDetail('profile')
+		},
+		{
+			id: 'walkthrough',
+			group: 'account',
+			label: m.settings_replay_walkthrough(),
+			icon: GraduationCap,
+			iconClass: 'bg-purple-500 text-white',
+			action: handleReplayWalkthrough
+		},
+		{
+			id: 'logout',
+			group: 'account',
+			label: m.settings_logout(),
+			icon: LogOut,
+			iconClass: 'bg-destructive/10 text-destructive',
+			destructive: true,
+			action: handleLogout
+		},
+		{
+			id: 'delete',
+			group: 'account',
+			label: m.settings_delete_title(),
+			icon: Trash2,
+			iconClass: 'bg-destructive/10 text-destructive',
+			destructive: true,
+			action: () => (showDeleteAccountModal = true)
+		},
+		{
+			id: 'appearance',
+			group: 'preferences',
+			label: m.settings_appearance_title(),
+			value: currentThemeLabel,
+			icon: Monitor,
+			iconClass: 'bg-indigo-500 text-white',
+			chevron: true,
+			action: () => openDetail('appearance')
+		},
+		{
+			id: 'language',
+			group: 'preferences',
+			label: m.settings_language(),
+			value: getLanguageName(locale),
+			icon: Languages,
+			iconClass: 'bg-teal-500 text-white',
+			chevron: true,
+			action: () => openDetail('language')
+		},
+		{
+			id: 'ai',
+			group: 'integrations',
+			label: m.settings_nav_ai(),
+			icon: Sparkles,
+			iconClass: 'bg-violet-500 text-white',
+			chevron: true,
+			action: () => openDetail('ai')
+		},
+		{
+			id: 'support',
+			group: 'integrations',
+			label: m.settings_nav_support(),
+			icon: Heart,
+			iconClass: 'bg-rose-500 text-white',
+			chevron: true,
+			action: () => goto('/support')
+		},
+		{
+			id: 'reset',
+			group: 'data',
+			label: m.settings_data_reset_title(),
+			icon: RotateCcw,
+			iconClass: 'bg-amber-500 text-white',
+			chevron: true,
+			action: () => openDetail('data')
+		}
+	]);
+
+	const filtered = $derived(
+		query.trim()
+			? rows.filter(
+					(r) =>
+						r.label.toLowerCase().includes(query.trim().toLowerCase()) ||
+						groupLabel(r.group).toLowerCase().includes(query.trim().toLowerCase())
+				)
+			: rows
+	);
+
+	const grouped = $derived(
+		GROUP_ORDER.map((g) => ({
+			id: g,
+			label: groupLabel(g),
+			rows: filtered.filter((r) => r.group === g)
+		})).filter((g) => g.rows.length > 0)
+	);
+
+	const showList = $derived(isWide || detail === null);
+	const showDetail = $derived(isWide || detail !== null);
 </script>
 
 <svelte:head>
 	<title>{m.settings_title()}</title>
 </svelte:head>
 
-<div class="flex h-full min-h-0 flex-col bg-background sm:flex-row">
-	<!-- Section nav: horizontal strip on phones, sidebar from sm up -->
-	<nav
-		class="flex shrink-0 gap-1 overflow-x-auto border-b border-border p-2 sm:w-56 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-3"
-		aria-label={m.settings_title()}
-	>
-		<p
-			class="hidden px-2.5 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:block"
+<div class="flex h-full min-h-0 bg-background">
+	<!-- List column (full screen on phones, left panel from md up) -->
+	{#if showList}
+		<div
+			class="flex min-h-0 w-full min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-border lg:w-96"
 		>
-			{m.settings_title()}
-		</p>
-		{#each sections as s (s.id)}
-			<button
-				type="button"
-				onclick={() => select(s.id)}
-				aria-current={section === s.id ? 'page' : undefined}
-				class="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm transition-colors sm:min-h-0 sm:w-full sm:py-2 {section ===
-				s.id
-					? 'bg-muted font-medium text-foreground'
-					: 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
-			>
-				<s.icon class="h-4 w-4 shrink-0" />
-				{s.label}
-			</button>
-		{/each}
-		<p class="mt-auto hidden px-2.5 pt-4 text-xs text-muted-foreground sm:block">
-			v{__APP_VERSION__}
-		</p>
-	</nav>
-
-	<main class="min-h-0 flex-1 overflow-y-auto">
-		<div class="mx-auto w-full max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
-			<!-- Search -->
-			<div class="relative mb-6">
-				<Search
-					class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-				/>
-				<input
-					type="search"
-					bind:value={query}
-					placeholder={m.settings_search_placeholder()}
-					aria-label={m.settings_search_placeholder()}
-					class="h-11 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-base outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-					onkeydown={(e) => {
-						if (e.key === 'Enter' && results.length) select(results[0].id);
-						if (e.key === 'Escape') query = '';
-					}}
-				/>
-				{#if query.trim()}
-					<div
-						class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-md"
-					>
-						{#if results.length === 0}
-							<p class="px-3 py-2.5 text-sm text-muted-foreground">
-								{m.settings_search_no_results()}
-							</p>
-						{:else}
-							{#each results as r (r.id)}
-								<button
-									type="button"
-									onclick={() => select(r.id)}
-									class="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-muted"
-								>
-									<r.icon class="h-4 w-4 text-muted-foreground" />
-									{r.label}
-								</button>
-							{/each}
-						{/if}
-					</div>
-				{/if}
+			<div class="shrink-0 px-4 pb-2 pt-4 md:pt-6">
+				<h1 class="text-[28px] font-bold tracking-tight md:text-2xl">{m.settings_title()}</h1>
+			</div>
+			<div class="shrink-0 px-4 pb-2">
+				<div class="relative">
+					<Search
+						class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+					/>
+					<input
+						type="search"
+						bind:value={query}
+						placeholder={m.settings_search_placeholder()}
+						aria-label={m.settings_search_placeholder()}
+						class="h-10 w-full rounded-[10px] border-none bg-muted pl-8 pr-3 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/60"
+						onkeydown={(e) => {
+							if (e.key === 'Enter' && filtered.length === 1) {
+								filtered[0].action();
+							}
+							if (e.key === 'Escape') query = '';
+						}}
+					/>
+				</div>
 			</div>
 
-			{#if section === 'profile'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_profile_title()}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">{m.settings_profile_desc()}</p>
-
-					<form
-						class="mt-5 rounded-xl border border-border bg-card p-4"
-						onsubmit={(e) => {
-							e.preventDefault();
-							saveName();
-						}}
+			<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
+				{#each grouped as g (g.id)}
+					<p
+						class="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
 					>
-						<label
-							for="display-name"
-							class="mb-1.5 block text-xs font-medium text-muted-foreground"
-						>
-							{m.settings_name_label()}
-						</label>
-						<div class="flex items-center gap-2">
-							<input
-								id="display-name"
-								type="text"
-								autocomplete="name"
-								placeholder={m.settings_name_placeholder()}
-								bind:value={nameDraft}
-								oninput={() => (nameDirty = true)}
-								class="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+						{g.label}
+					</p>
+					<div
+						class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+					>
+						{#each g.rows as r (r.id)}
+							<SettingsRow
+								icon={r.icon}
+								iconClass={r.iconClass}
+								label={r.label}
+								value={r.value}
+								chevron={r.chevron}
+								destructive={r.destructive}
+								selected={detail === r.id}
+								onclick={r.action}
 							/>
-							<Button type="submit" class="h-11 shrink-0" disabled={savingName || !nameDirty}>
-								{m.settings_name_save()}
-							</Button>
-						</div>
-						<p class="mt-2 text-xs text-muted-foreground">{m.settings_profile_hint()}</p>
-					</form>
-
-					<div
-						class="mt-3 flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
-					>
-						<div class="min-w-0">
-							<p class="text-sm font-medium">{m.settings_email_label()}</p>
-							<p class="truncate text-sm text-muted-foreground">{user?.email ?? ''}</p>
-						</div>
-						<span class="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-							{m.settings_email_note()}
-						</span>
+						{/each}
 					</div>
-				</section>
-			{:else if section === 'preferences'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_nav_preferences()}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">{m.settings_preferences_desc()}</p>
+				{/each}
 
-					<div
-						class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-					>
-						<div>
-							<p class="text-sm font-medium">{m.settings_theme_title()}</p>
-							<p class="text-sm text-muted-foreground">{m.settings_theme_desc()}</p>
-						</div>
-						<div
-							role="group"
-							aria-label={m.settings_theme_title()}
-							class="inline-flex rounded-lg border border-border bg-muted p-0.5"
-						>
-							{#each themeOptions as t (t.id)}
-								<button
-									type="button"
-									onclick={() => setMode(t.id)}
-									aria-pressed={currentMode === t.id}
-									class="flex h-10 items-center gap-1.5 rounded-md px-3 text-sm transition-colors {currentMode ===
-									t.id
-										? 'bg-background font-medium text-foreground shadow-sm'
-										: 'text-muted-foreground hover:text-foreground'}"
-								>
-									<t.icon class="h-4 w-4" />
-									{t.label}
-								</button>
-							{/each}
-						</div>
-					</div>
-
-					<div
-						class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
-					>
-						<div>
-							<p class="text-sm font-medium">{m.settings_language()}</p>
-							<p class="text-sm text-muted-foreground">{m.settings_language_desc()}</p>
-						</div>
-						<select
-							value={locale}
-							aria-label={m.settings_language()}
-							onchange={(e) => handleLanguageChange(e.currentTarget.value)}
-							class="h-11 rounded-lg border border-input bg-background px-3 text-base outline-none focus:ring-1 focus:ring-ring"
-						>
-							{#each locales as code}
-								<option value={code}>{getLanguageName(code)}</option>
-							{/each}
-						</select>
-					</div>
-				</section>
-			{:else if section === 'ai'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_nav_ai()}</h2>
-					<div class="mt-4">
-						<SettingsAiAccess />
-					</div>
-				</section>
-			{:else if section === 'support'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_support_title()}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">{m.settings_support_desc()}</p>
-
-					<div class="mt-5 flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-						<div
-							class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10"
-						>
-							<Heart class="h-5 w-5 text-rose-500" />
-						</div>
-						<p class="text-sm text-muted-foreground">{m.settings_support_plans()}</p>
-					</div>
-
-					<Button href="/support" class="mt-3 h-11 w-full sm:w-auto">
-						{m.settings_support_cta()}
-					</Button>
-				</section>
-			{:else if section === 'data'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_nav_data()}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">{m.settings_data_desc()}</p>
-
-					<div class="mt-5 rounded-xl border border-border bg-card p-4">
-						{#if showResetConfirm}
-							<div
-								class="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30"
-							>
-								<div class="mb-3 flex items-start gap-2">
-									<AlertTriangle
-										class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
-									/>
-									<div>
-										<p class="font-medium text-amber-900 dark:text-amber-100">
-											{m.settings_data_reset_confirm_title()}
-										</p>
-										<p class="mt-1 text-sm text-amber-700 dark:text-amber-300">
-											{m.settings_data_reset_confirm_desc()}
-										</p>
-									</div>
-								</div>
-								<div class="flex gap-2">
-									<button
-										onclick={resetLocalData}
-										disabled={resetting}
-										class="h-11 flex-1 rounded-lg bg-amber-600 px-4 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 sm:flex-none"
-									>
-										{resetting
-											? m.settings_data_resetting()
-											: m.settings_data_reset_confirm_action()}
-									</button>
-									<button
-										onclick={() => (showResetConfirm = false)}
-										disabled={resetting}
-										class="h-11 flex-1 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-accent disabled:opacity-50 sm:flex-none"
-									>
-										{m.settings_data_cancel()}
-									</button>
-								</div>
-							</div>
-						{:else}
-							<div class="flex flex-wrap items-center justify-between gap-3">
-								<div class="min-w-0 flex-1">
-									<p class="text-sm font-medium">{m.settings_data_reset_title()}</p>
-									<p class="text-sm text-muted-foreground">{m.settings_data_reset_desc()}</p>
-								</div>
-								<Button
-									variant="outline"
-									class="h-11 shrink-0"
-									onclick={() => (showResetConfirm = true)}
-								>
-									<RotateCcw class="h-4 w-4" />
-									{m.settings_data_reset_action()}
-								</Button>
-							</div>
-						{/if}
-					</div>
-				</section>
-			{:else if section === 'account'}
-				<section>
-					<h2 class="text-lg font-semibold tracking-tight">{m.settings_nav_account()}</h2>
-					<p class="mt-1 text-sm text-muted-foreground">{m.settings_account_desc()}</p>
-
-					<div class="mt-5 overflow-hidden rounded-xl border border-border bg-card">
-						<div class="flex items-center justify-between gap-4 border-b border-border p-4">
-							<div class="flex min-w-0 items-center gap-3">
-								<GraduationCap class="h-5 w-5 shrink-0 text-muted-foreground" />
-								<div class="min-w-0">
-									<p class="text-sm font-medium">{m.settings_replay_walkthrough()}</p>
-									<p class="text-sm text-muted-foreground">{m.settings_walkthrough_desc()}</p>
-								</div>
-							</div>
-							<Button variant="outline" class="h-11 shrink-0" onclick={handleReplayWalkthrough}>
-								{m.settings_walkthrough_action()}
-							</Button>
-						</div>
-
-						<div class="flex items-center justify-between gap-4 border-b border-border p-4">
-							<div class="flex min-w-0 items-center gap-3">
-								<LogOut class="h-5 w-5 shrink-0 text-muted-foreground" />
-								<div class="min-w-0">
-									<p class="text-sm font-medium">{m.settings_logout()}</p>
-									<p class="text-sm text-muted-foreground">{m.settings_logout_desc()}</p>
-								</div>
-							</div>
-							<Button variant="outline" class="h-11 shrink-0" onclick={handleLogout}>
-								{m.settings_logout()}
-							</Button>
-						</div>
-
-						<div class="flex items-center justify-between gap-4 p-4">
-							<div class="flex min-w-0 items-center gap-3">
-								<Trash2 class="h-5 w-5 shrink-0 text-destructive" />
-								<div class="min-w-0">
-									<p class="text-sm font-medium text-destructive">{m.settings_delete_title()}</p>
-									<p class="text-sm text-muted-foreground">{m.settings_delete_desc()}</p>
-								</div>
-							</div>
-							<Button
-								variant="outline"
-								class="h-11 shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-								onclick={() => (showDeleteAccountModal = true)}
-							>
-								{m.settings_delete_action()}
-							</Button>
-						</div>
-					</div>
-				</section>
-			{/if}
+				{#if grouped.length === 0}
+					<p class="px-3 py-8 text-center text-sm text-muted-foreground">
+						{m.settings_search_no_results()}
+					</p>
+				{/if}
+			</div>
 		</div>
-	</main>
+	{/if}
+
+	<!-- Detail column -->
+	{#if showDetail && detail}
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+			<!-- Phone-only back bar -->
+			<div
+				class="flex shrink-0 items-center border-b border-border px-2 py-1.5 md:hidden"
+				style="padding-top: max(0.375rem, env(safe-area-inset-top));"
+			>
+				<button
+					type="button"
+					onclick={back}
+					class="flex h-11 items-center gap-0.5 rounded-md pl-1 pr-3 text-[15px] text-primary active:bg-accent"
+				>
+					<ChevronLeft class="h-5 w-5" />
+					{m.settings_title()}
+				</button>
+			</div>
+
+			<div class="min-h-0 flex-1 overflow-y-auto">
+				<div class="mx-auto w-full max-w-2xl px-4 py-5 md:px-8 md:py-8">
+					{#if detail === 'profile'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_profile_title()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_profile_desc()}</p>
+
+							<form
+								class="mt-4 rounded-xl border border-border bg-card p-4"
+								onsubmit={(e) => {
+									e.preventDefault();
+									saveName();
+								}}
+							>
+								<label
+									for="display-name"
+									class="mb-1.5 block text-xs font-medium text-muted-foreground"
+								>
+									{m.settings_name_label()}
+								</label>
+								<div class="flex items-center gap-2">
+									<input
+										id="display-name"
+										type="text"
+										autocomplete="name"
+										placeholder={m.settings_name_placeholder()}
+										bind:value={nameDraft}
+										oninput={() => (nameDirty = true)}
+										class="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+									/>
+									<Button type="submit" class="h-11 shrink-0" disabled={savingName || !nameDirty}>
+										{m.settings_name_save()}
+									</Button>
+								</div>
+								<p class="mt-2 text-xs text-muted-foreground">{m.settings_profile_hint()}</p>
+							</form>
+
+							<div
+								class="mt-3 flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4"
+							>
+								<div class="min-w-0">
+									<p class="text-sm font-medium">{m.settings_email_label()}</p>
+									<p class="truncate text-sm text-muted-foreground">{user?.email ?? ''}</p>
+								</div>
+								<span
+									class="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
+								>
+									{m.settings_email_note()}
+								</span>
+							</div>
+						</section>
+					{:else if detail === 'appearance'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_appearance_title()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_theme_desc()}</p>
+
+							<div
+								class="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+							>
+								{#each themeOptions as t (t.id)}
+									<button
+										type="button"
+										onclick={() => setMode(t.id)}
+										aria-pressed={currentMode === t.id}
+										class="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-accent/60"
+									>
+										<span class="flex items-center gap-3">
+											<t.icon class="h-4 w-4 text-muted-foreground" />
+											<span class="text-[15px]">{t.label}</span>
+										</span>
+										{#if currentMode === t.id}
+											<Check class="h-4 w-4 text-primary" />
+										{/if}
+									</button>
+								{/each}
+							</div>
+						</section>
+					{:else if detail === 'language'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_language()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_language_desc()}</p>
+
+							<div
+								class="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+							>
+								{#each locales as code}
+									<button
+										type="button"
+										onclick={() => handleLanguageChange(code)}
+										aria-pressed={locale === code}
+										class="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-accent/60"
+									>
+										<span class="text-[15px]">{getLanguageName(code)}</span>
+										{#if locale === code}
+											<Check class="h-4 w-4 text-primary" />
+										{/if}
+									</button>
+								{/each}
+							</div>
+						</section>
+					{:else if detail === 'ai'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_nav_ai()}</h2>
+							<div class="mt-3">
+								<SettingsAiAccess />
+							</div>
+						</section>
+					{:else if detail === 'data'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_data_reset_title()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_data_desc()}</p>
+
+							<div class="mt-4 rounded-xl border border-border bg-card p-4">
+								{#if showResetConfirm}
+									<div
+										class="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30"
+									>
+										<div class="mb-3 flex items-start gap-2">
+											<AlertTriangle
+												class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+											/>
+											<div>
+												<p class="font-medium text-amber-900 dark:text-amber-100">
+													{m.settings_data_reset_confirm_title()}
+												</p>
+												<p class="mt-1 text-sm text-amber-700 dark:text-amber-300">
+													{m.settings_data_reset_confirm_desc()}
+												</p>
+											</div>
+										</div>
+										<div class="flex gap-2">
+											<button
+												onclick={resetLocalData}
+												disabled={resetting}
+												class="h-11 flex-1 rounded-lg bg-amber-600 px-4 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 sm:flex-none"
+											>
+												{resetting
+													? m.settings_data_resetting()
+													: m.settings_data_reset_confirm_action()}
+											</button>
+											<button
+												onclick={() => (showResetConfirm = false)}
+												disabled={resetting}
+												class="h-11 flex-1 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-accent disabled:opacity-50 sm:flex-none"
+											>
+												{m.settings_data_cancel()}
+											</button>
+										</div>
+									</div>
+								{:else}
+									<p class="text-sm text-muted-foreground">{m.settings_data_reset_desc()}</p>
+									<Button
+										variant="outline"
+										class="mt-3 h-11 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+										onclick={() => (showResetConfirm = true)}
+									>
+										<RotateCcw class="h-4 w-4" />
+										{m.settings_data_reset_action()}
+									</Button>
+								{/if}
+							</div>
+						</section>
+					{/if}
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>
 
 <DeleteAccountModal bind:open={showDeleteAccountModal} />
