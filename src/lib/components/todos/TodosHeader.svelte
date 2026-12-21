@@ -35,13 +35,15 @@
 		onSearchClear,
 		onClearAllFilters,
 		onDeleteTask,
-		onEditProject
+		onEditProject,
+		onShareProject
 	}: Props & {
 		onSearch: (query: string) => void;
 		onSearchClear: () => void;
 		onClearAllFilters: () => void;
 		onDeleteTask: (taskId: string) => void;
 		onEditProject?: (project: Project) => void;
+		onShareProject?: (project: Project) => void;
 	} = $props();
 
 	function goBackToActive() {
@@ -95,6 +97,7 @@
 				{projects}
 				onCreateProject={() => modalsActions.openCreateProject()}
 				{onEditProject}
+				{onShareProject}
 				{onClearAllFilters}
 			/>
 		</div>
