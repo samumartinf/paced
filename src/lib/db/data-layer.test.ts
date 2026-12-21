@@ -943,6 +943,39 @@ describe('dataLayer', () => {
 			expect(result._synced).toBe(true);
 			expect(result.id).toBe('server-proj-id');
 		});
+
+		it('normalises a Proxy payload (Svelte $state) so Dexie can structured-clone it', async () => {
+			// Regression: CreateProjectModal passed its `$state` sharedEmails array
+			// (a Proxy) straight into createProject; IndexedDB.add then threw
+			// DataCloneError and the project was never created.
+			const sharedWith = new Proxy(['mate@example.com'], {});
+			const data = new Proxy({ name: 'Shared', userId: 'u1', sharedWith }, {}) as unknown as Record<
+				string,
+				unknown
+			>;
+			const pbCollectionMock = {
+				create: vi.fn().mockResolvedValue({
+					id: 'server-proj-id',
+					name: 'Shared',
+					userId: 'u1',
+					sharedWith: ['mate@example.com']
+				}),
+				update: vi.fn(),
+				delete: vi.fn(),
+				getList: vi.fn()
+			};
+			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
+			mockDb.projects.add.mockResolvedValue(TEST_UUID);
+			mockDb.projects.get.mockResolvedValue(undefined);
+
+			await dataLayer.createProject(data);
+
+			const stored = mockDb.projects.add.mock.calls[0][0];
+			expect(() => structuredClone(stored)).not.toThrow();
+			expect(stored.sharedWith).toEqual(['mate@example.com']);
+			const queued = mockSyncQueue.enqueue.mock.calls[0][0];
+			expect(() => structuredClone(queued)).not.toThrow();
+		});
 	});
 
 	describe('updateProject', () => {

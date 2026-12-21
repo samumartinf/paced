@@ -11,6 +11,19 @@ function mapPBToRecord<T>(record: Record<string, unknown>): T {
 	return { ...record, _synced: true, _updatedAt: Date.now() } as unknown as T;
 }
 
+// Svelte 5 `$state` values are Proxies, and Proxies cannot be structured-
+// cloned into IndexedDB: Dexie rejects them with "DataCloneError: ... could
+// not be cloned". Every payload that arrives from a component/store (and the
+// copy stored in the sync queue) is normalised to a plain value first.
+function plainClone<T>(value: T): T {
+	if (value === null || typeof value !== 'object') return value;
+	try {
+		return structuredClone(value);
+	} catch {
+		return JSON.parse(JSON.stringify(value)) as T;
+	}
+}
+
 // Shared projects are visible to the people listed in `sharedWith`
 // (emails), mirroring the PocketBase list rules. Offline reads must apply
 // the same visibility rules as the server or collaborators lose access to
@@ -239,7 +252,8 @@ export const dataLayer = {
 	async createHabit(data: Record<string, unknown>): Promise<HabitRecord> {
 		const localId = crypto.randomUUID();
 		const now = Date.now();
-		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as HabitRecord;
+		const plainData = plainClone(data);
+		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as HabitRecord;
 		await db.habits.add(record);
 		const qid = await syncQueue.enqueue({
 			op: 'create',
@@ -249,7 +263,7 @@ export const dataLayer = {
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('habits').create(data as any);
+			const pbRecord = await pb.collection('habits').create(plainData as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('habits', localId, serverId);
 			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
@@ -264,16 +278,17 @@ export const dataLayer = {
 
 	async updateHabit(id: string, data: Record<string, unknown>): Promise<HabitRecord> {
 		const now = Date.now();
-		await db.habits.update(id, { ...data, _synced: false, _updatedAt: now });
+		const plainData = plainClone(data);
+		await db.habits.update(id, { ...plainData, _synced: false, _updatedAt: now });
 		const qid = await syncQueue.enqueue({
 			op: 'update',
 			table: 'habits',
 			recordId: id,
-			payload: data,
+			payload: plainData,
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('habits').update(id, data);
+			const pbRecord = await pb.collection('habits').update(id, plainData);
 			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
 			await db.habits.put(mapped);
 			await syncQueue.markSynced(qid);
@@ -446,7 +461,8 @@ export const dataLayer = {
 	async createTask(data: Record<string, unknown>): Promise<TaskRecord> {
 		const localId = crypto.randomUUID();
 		const now = Date.now();
-		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as TaskRecord;
+		const plainData = plainClone(data);
+		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as TaskRecord;
 		await db.tasks.add(record);
 		const qid = await syncQueue.enqueue({
 			op: 'create',
@@ -456,7 +472,7 @@ export const dataLayer = {
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('tasks').create(data as any);
+			const pbRecord = await pb.collection('tasks').create(plainData as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('tasks', localId, serverId);
 			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
@@ -471,16 +487,17 @@ export const dataLayer = {
 
 	async updateTask(id: string, data: Record<string, unknown>): Promise<TaskRecord> {
 		const now = Date.now();
-		await db.tasks.update(id, { ...data, _synced: false, _updatedAt: now });
+		const plainData = plainClone(data);
+		await db.tasks.update(id, { ...plainData, _synced: false, _updatedAt: now });
 		const qid = await syncQueue.enqueue({
 			op: 'update',
 			table: 'tasks',
 			recordId: id,
-			payload: data,
+			payload: plainData,
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('tasks').update(id, data);
+			const pbRecord = await pb.collection('tasks').update(id, plainData);
 			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
 			await db.tasks.put(mapped);
 			await syncQueue.markSynced(qid);
@@ -511,7 +528,8 @@ export const dataLayer = {
 	async createProject(data: Record<string, unknown>): Promise<ProjectRecord> {
 		const localId = crypto.randomUUID();
 		const now = Date.now();
-		const record = { id: localId, ...data, _synced: false, _updatedAt: now } as ProjectRecord;
+		const plainData = plainClone(data);
+		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as ProjectRecord;
 		await db.projects.add(record);
 		const qid = await syncQueue.enqueue({
 			op: 'create',
@@ -521,7 +539,7 @@ export const dataLayer = {
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('projects').create(data as any);
+			const pbRecord = await pb.collection('projects').create(plainData as any);
 			const serverId = pbRecord.id;
 			await replaceLocalId('projects', localId, serverId);
 			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
@@ -536,16 +554,17 @@ export const dataLayer = {
 
 	async updateProject(id: string, data: Record<string, unknown>): Promise<ProjectRecord> {
 		const now = Date.now();
-		await db.projects.update(id, { ...data, _synced: false, _updatedAt: now });
+		const plainData = plainClone(data);
+		await db.projects.update(id, { ...plainData, _synced: false, _updatedAt: now });
 		const qid = await syncQueue.enqueue({
 			op: 'update',
 			table: 'projects',
 			recordId: id,
-			payload: data,
+			payload: plainData,
 			timestamp: Date.now()
 		});
 		try {
-			const pbRecord = await pb.collection('projects').update(id, data);
+			const pbRecord = await pb.collection('projects').update(id, plainData);
 			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
 			await db.projects.put(mapped);
 			await syncQueue.markSynced(qid);
