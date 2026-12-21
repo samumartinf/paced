@@ -4,6 +4,7 @@ import type { ProjectsRecord as Project, TasksRecord as Task } from '$lib/types'
 let showCreateTask = $state(false);
 let showCreateProject = $state(false);
 let showEditTask = $state(false);
+let sharingProject = $state<Project | undefined>(undefined);
 let editingProject = $state<Project | undefined>(undefined);
 let editingTask = $state<Task | undefined>(undefined);
 // Used to pre-populate project when creating tasks from filtered views
@@ -25,6 +26,10 @@ export function getShowEditTask() {
 
 export function getEditingProject() {
 	return editingProject;
+}
+
+export function getSharingProject() {
+	return sharingProject;
 }
 
 export function getEditingTask() {
@@ -80,11 +85,21 @@ export const modalsActions = {
 		editingProject = undefined;
 	},
 
+	// Actions for the share sheet
+	openShareProject(project: Project) {
+		sharingProject = project;
+	},
+
+	closeShareProject() {
+		sharingProject = undefined;
+	},
+
 	// Reset all modals
 	closeAll() {
 		showCreateTask = false;
 		showCreateProject = false;
 		showEditTask = false;
+		sharingProject = undefined;
 		editingProject = undefined;
 		editingTask = undefined;
 		defaultProjectId = undefined;

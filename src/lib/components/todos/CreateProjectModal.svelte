@@ -32,9 +32,10 @@
 	let color = $state<HabitsColorOptions>(HabitsColorOptions.blue);
 	let status = $state<Project['status']>('todo');
 	let showDeleteConfirm = $state(false);
-	let sharedEmails = $state<string[]>([]);
-	let emailInputValue = $state('');
-	let emailError = $state('');
+
+	const sharedCount = $derived(
+		Array.isArray(project?.sharedWith) ? (project!.sharedWith as string[]).length : 0
+	);
 
 	// Reference to the name textarea for programmatic focus
 	let nameTextareaRef = $state<HTMLTextAreaElement | undefined>(undefined);
@@ -47,17 +48,13 @@
 			description = project.description || '';
 			color = project.color ? getHabitColorFromString(project.color) : HabitsColorOptions.blue;
 			status = project.status;
-			sharedEmails = project.sharedWith ? [...(project.sharedWith as string[])] : [];
 		} else if (open && !project) {
 			// Creating mode - reset form
 			name = '';
 			description = '';
 			color = HabitsColorOptions.blue;
 			status = 'todo';
-			sharedEmails = [];
 		}
-		emailInputValue = '';
-		emailError = '';
 	});
 
 	// Handle autofocus when modal opens and resize textarea for existing content
@@ -97,30 +94,6 @@
 		}
 	});
 
-	function addEmail() {
-		const email = emailInputValue.trim().toLowerCase();
-		if (!email) return;
-		if (
-			!email.includes('@') ||
-			email.split('@').length !== 2 ||
-			!email.split('@')[1].includes('.')
-		) {
-			emailError = m.project_modal_share_invalid_email();
-			return;
-		}
-		if (sharedEmails.includes(email)) {
-			emailError = m.project_modal_share_already_added();
-			return;
-		}
-		sharedEmails = [...sharedEmails, email];
-		emailInputValue = '';
-		emailError = '';
-	}
-
-	function removeEmail(email: string) {
-		sharedEmails = sharedEmails.filter((e) => e !== email);
-	}
-
 	async function handleSubmit(e: Event) {
 		e.preventDefault();
 		if (!name.trim()) return;
@@ -134,7 +107,6 @@
 					description: description.trim(),
 					color,
 					status,
-					sharedWith: sharedEmails,
 					updatedAt: asIso(new Date().toISOString())
 				};
 				await tasksActions.updateProject(updatedProject);
@@ -147,7 +119,7 @@
 					status,
 					color,
 					userId: getUser()?.id || '',
-					sharedWith: sharedEmails,
+					sharedWith: [],
 					createdAt: asIso(new Date().toISOString()),
 					updatedAt: asIso(new Date().toISOString())
 				});
@@ -157,9 +129,6 @@
 			name = '';
 			description = '';
 			status = 'todo';
-			sharedEmails = [];
-			emailInputValue = '';
-			emailError = '';
 			showDeleteConfirm = false;
 			modalsActions.closeCreateProject();
 		} catch (err) {
@@ -321,57 +290,32 @@
 					</div>
 				</div>
 
-				<!-- Share Section -->
-				<div class="px-6 pb-3">
-					<div class="space-y-2">
-						<span class="text-sm font-medium text-muted-foreground"
-							>{m.project_modal_share_label()}</span
+				<!-- People (sharing lives in the Share sheet) -->
+				{#if isEditing && project}
+					<div class="px-6 pb-3">
+						<div
+							class="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
 						>
-						<div class="flex gap-2">
-							<input
-								type="email"
-								bind:value={emailInputValue}
-								placeholder={m.project_modal_share_email_placeholder()}
-								class="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-								onkeydown={(e) => {
-									if (e.key === 'Enter') {
-										e.preventDefault();
-										addEmail();
-									}
-								}}
-							/>
-							<button
+							<p class="min-w-0 truncate text-sm text-muted-foreground">
+								{sharedCount > 0
+									? m.sharing_summary_count({ count: String(sharedCount) })
+									: m.sharing_summary_only_you()}
+							</p>
+							<Button
 								type="button"
-								onclick={addEmail}
-								class="rounded-md bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
+								variant="secondary"
+								size="sm"
+								class="h-10 shrink-0"
+								onclick={() => {
+									modalsActions.closeCreateProject();
+									modalsActions.openShareProject(project);
+								}}
 							>
-								{m.project_modal_share_add()}
-							</button>
+								{m.sharing_manage()}
+							</Button>
 						</div>
-						{#if emailError}
-							<p class="text-xs text-destructive">{emailError}</p>
-						{/if}
-						{#if sharedEmails.length > 0}
-							<div class="flex flex-wrap gap-1.5 pt-1">
-								{#each sharedEmails as email}
-									<div
-										class="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground"
-									>
-										<span>{email}</span>
-										<button
-											type="button"
-											onclick={() => removeEmail(email)}
-											aria-label={m.project_modal_share_remove_email()}
-											class="ml-0.5 rounded-full text-muted-foreground transition-colors hover:text-foreground"
-										>
-											<X class="h-3 w-3" />
-										</button>
-									</div>
-								{/each}
-							</div>
-						{/if}
 					</div>
-				</div>
+				{/if}
 
 				<!-- Action Button -->
 				<div class="flex justify-end border-t border-border px-6 py-4">
