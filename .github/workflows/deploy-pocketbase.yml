@@ -1,15 +1,20 @@
 name: Deploy PocketBase
 
-# Deploys PocketBase changes (hooks + migrations) via the Coolify deploy
-# webhooks:
+# Deploys PocketBase (hooks + migrations + Dockerfile) to the two Coolify
+# instances through the Coolify API:
 #   - push to main touching pb paths -> deploys the DEV instance
 #     (paced-pb-dev.samuelmf.com) automatically
 #   - production (paced-pb.samuelmf.com) deploys only after deploy-dev
 #     succeeds AND the "production" environment approval (see repo
 #     Settings -> Environments -> production -> Required reviewers)
 #
-# Both jobs are inert until their webhook secret exists.
-# See docs/coolify-deploys.md for the one-time setup.
+# Configuration (see docs/coolify-deploys.md):
+#   secret  COOLIFY_API_TOKEN         Coolify API token (Bearer)
+#   vars    COOLIFY_PB_DEV_APP_UUID   Coolify app uuid of paced:dev-pb
+#   vars    COOLIFY_PB_PROD_APP_UUID  Coolify app uuid of paced:prod-pb
+#   environment "production" with required reviewers
+#
+# Each job is inert (skips with a notice) while its app uuid is unset.
 
 on:
   push:
@@ -18,11 +23,14 @@ on:
       - 'pb_hooks/**'
       - 'pb_migrations/**'
       - 'deploy/pocketbase.Dockerfile'
+      - 'deploy/pocketbase-entrypoint.sh'
   workflow_dispatch:
 
 env:
-  DEV_WEBHOOK: ${{ secrets.COOLIFY_PB_DEV_WEBHOOK }}
-  PROD_WEBHOOK: ${{ secrets.COOLIFY_PB_PROD_WEBHOOK }}
+  COOLIFY_URL: https://coolify.samuelmf.com
+  COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+  DEV_APP_UUID: ${{ vars.COOLIFY_PB_DEV_APP_UUID }}
+  PROD_APP_UUID: ${{ vars.COOLIFY_PB_PROD_APP_UUID }}
   DEV_HEALTH_URL: https://paced-pb-dev.samuelmf.com/api/health
   PROD_HEALTH_URL: https://paced-pb.samuelmf.com/api/health
 
@@ -30,12 +38,44 @@ jobs:
   deploy-dev:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Coolify deploy webhook (dev)
-        if: env.DEV_WEBHOOK != ''
-        run: curl -fsS --max-time 30 -X POST "$DEV_WEBHOOK"
+      - name: Trigger Coolify deploy (dev)
+        if: env.DEV_APP_UUID != ''
+        env:
+          APP_UUID: ${{ env.DEV_APP_UUID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COOLIFY_API_TOKEN:-}" ]; then
+            echo "::error::COOLIFY_API_TOKEN secret is not set"
+            exit 1
+          fi
+          resp=$(curl -fsS --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+            "${COOLIFY_URL}/api/v1/deploy?uuid=${APP_UUID}&force=true")
+          echo "$resp"
+          dep=$(echo "$resp" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$dep" ]; then
+            echo "::error::no deployment_uuid in Coolify response"
+            exit 1
+          fi
+          echo "deployment: $dep"
+          for i in $(seq 1 90); do
+            out=$(curl -fsS -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+              "${COOLIFY_URL}/api/v1/deployments/${dep}")
+            st=$(echo "$out" | jq -r .status)
+            echo "[$i] $st"
+            case "$st" in
+              finished) echo "dev deployment finished"; exit 0 ;;
+              failed|cancelled)
+                echo "::error::dev deployment $st"
+                echo "$out" | jq . | head -100
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::dev deployment did not finish within 15 minutes"
+          exit 1
 
       - name: Wait for dev PocketBase to come back healthy
-        if: env.DEV_WEBHOOK != ''
+        if: env.DEV_APP_UUID != ''
         run: |
           for i in $(seq 1 30); do
             if curl -fsS --max-time 10 "$DEV_HEALTH_URL" >/dev/null 2>&1; then
@@ -47,20 +87,52 @@ jobs:
           exit 1
 
       - name: Skip notice
-        if: env.DEV_WEBHOOK == ''
-        run: echo "COOLIFY_PB_DEV_WEBHOOK not set — skipping dev deploy"
+        if: env.DEV_APP_UUID == ''
+        run: echo "COOLIFY_PB_DEV_APP_UUID not set — skipping dev deploy"
 
   deploy-prod:
     needs: deploy-dev
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Trigger Coolify deploy webhook (prod)
-        if: env.PROD_WEBHOOK != ''
-        run: curl -fsS --max-time 30 -X POST "$PROD_WEBHOOK"
+      - name: Trigger Coolify deploy (prod)
+        if: env.PROD_APP_UUID != ''
+        env:
+          APP_UUID: ${{ env.PROD_APP_UUID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COOLIFY_API_TOKEN:-}" ]; then
+            echo "::error::COOLIFY_API_TOKEN secret is not set"
+            exit 1
+          fi
+          resp=$(curl -fsS --max-time 30 -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+            "${COOLIFY_URL}/api/v1/deploy?uuid=${APP_UUID}&force=true")
+          echo "$resp"
+          dep=$(echo "$resp" | jq -r '.deployments[0].deployment_uuid // empty')
+          if [ -z "$dep" ]; then
+            echo "::error::no deployment_uuid in Coolify response"
+            exit 1
+          fi
+          echo "deployment: $dep"
+          for i in $(seq 1 90); do
+            out=$(curl -fsS -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
+              "${COOLIFY_URL}/api/v1/deployments/${dep}")
+            st=$(echo "$out" | jq -r .status)
+            echo "[$i] $st"
+            case "$st" in
+              finished) echo "prod deployment finished"; exit 0 ;;
+              failed|cancelled)
+                echo "::error::prod deployment $st"
+                echo "$out" | jq . | head -100
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::prod deployment did not finish within 15 minutes"
+          exit 1
 
       - name: Wait for prod PocketBase to come back healthy
-        if: env.PROD_WEBHOOK != ''
+        if: env.PROD_APP_UUID != ''
         run: |
           for i in $(seq 1 30); do
             if curl -fsS --max-time 10 "$PROD_HEALTH_URL" >/dev/null 2>&1; then
@@ -72,5 +144,5 @@ jobs:
           exit 1
 
       - name: Skip notice
-        if: env.PROD_WEBHOOK == ''
-        run: echo "COOLIFY_PB_PROD_WEBHOOK not set — skipping prod deploy"
+        if: env.PROD_APP_UUID == ''
+        run: echo "COOLIFY_PB_PROD_APP_UUID not set — skipping prod deploy"

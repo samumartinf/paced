@@ -15,7 +15,7 @@ ARG PB_VERSION=0.40.3
 # the image runs natively on x86 and ARM (Hetzner CAX) without emulation.
 ARG TARGETARCH
 
-RUN apk add --no-cache unzip ca-certificates \
+RUN apk add --no-cache unzip ca-certificates su-exec \
 	&& addgroup -g 1000 pb \
 	&& adduser -D -u 1000 -G pb pb \
 	&& wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
@@ -36,7 +36,12 @@ COPY --chown=pb:pb pb_migrations /app/pb_migrations
 # to open database file (14)" and the server exits at startup.
 RUN mkdir -p /app/pb_data && chown pb:pb /app/pb_data
 
+# The legacy production volume is root-owned (the old image ran as root);
+# the entrypoint fixes ownership then drops to `pb` via su-exec.
+COPY deploy/pocketbase-entrypoint.sh /usr/local/bin/pocketbase-entrypoint
+RUN chmod +x /usr/local/bin/pocketbase-entrypoint
+
 WORKDIR /app
-USER pb
 EXPOSE 8080
+ENTRYPOINT ["pocketbase-entrypoint"]
 CMD ["pocketbase", "serve", "--http=0.0.0.0:8080"]
