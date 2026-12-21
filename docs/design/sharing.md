@@ -155,3 +155,26 @@ and a made-up address (verified on the dev instance).
 2. Removal is owner-only in v1. Member-initiated "Leave project" is deferred to
    v1.1.
 3. The per-user cap counts **lookups only**, not share attempts.
+
+## 8. As built (deltas, 2026-12-21)
+
+Shipped in PR #5. Where the implementation differs from the spec above:
+
+- **Lookup caching.** `src/lib/utils/people.ts` caches positive and negative
+  lookup results in `localStorage` for 7 days, so re-opening the sheet for the
+  same people does not spend the 20/hour lookup quota. The cache only affects
+  the name shown and the inline feedback; sharing still writes
+  `projects.sharedWith` directly.
+- **Remove is a direct button, not a ⋯ menu.** Each member row has a 44px
+  `UserMinus` button (owner only) — fewer taps on touch.
+- **Entry points shipped.** The project edit modal's summary row with a
+  **Manage** button, and a people icon on project rows in the project filter
+  popover (owner only). The avatar-stack header button is not built; the filter
+  popover icon is the secondary entry point for v1.
+- **Display name lives in Settings → Your profile** (`users.name`); the
+  one-line prompt on first share is not built.
+- **`enterkeyhint="send"`** — HTML's `enterkeyhint` has no `add` value
+  (allowed: enter, done, go, next, previous, search, send).
+- **Copy invite** is not built in v1.
+- **Docs updated** (`docs/self-hosting.md` §6, privacy page "Sharing Projects
+  with Other People") — done in the same docs PR rather than a follow-up.
