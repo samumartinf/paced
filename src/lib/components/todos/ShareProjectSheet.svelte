@@ -293,7 +293,7 @@
 	>
 		<Sheet.Content
 			side="bottom"
-			class="max-h-[90dvh] rounded-t-2xl px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3"
+			class="max-h-[90dvh] rounded-t-2xl border-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-xl"
 		>
 			<div class="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-muted"></div>
 			<div class="-mx-1 overflow-y-auto px-1">
