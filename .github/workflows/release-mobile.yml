@@ -162,27 +162,36 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           if [ -n "$APPLE_API_KEY_CONTENT" ] && [ -n "$APPLE_API_KEY" ] && [ -n "$APPLE_API_ISSUER" ]; then
-            mkdir -p "$RUNNER_TEMP/private_keys"
-            printf '%s' "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+            KEY_PATH="$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+            mkdir -p "$RUNNER_TEMP/private_keys" "$HOME/.private_keys"
+            printf '%s' "$APPLE_API_KEY_CONTENT" > "$KEY_PATH"
+            # xcodebuild gets the path from APPLE_API_KEY_PATH; altool only looks in
+            # ./private_keys, ~/private_keys, ~/.private_keys, ~/.appstoreconnect/private_keys
+            cp "$KEY_PATH" "$HOME/.private_keys/"
             {
-              echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+              echo "APPLE_API_KEY_PATH=$KEY_PATH"
               echo "APPLE_API_KEY=${APPLE_API_KEY}"
               echo "APPLE_API_ISSUER=${APPLE_API_ISSUER}"
             } >> "$GITHUB_ENV"
-            echo "Apple API key configured"
+            echo "Apple API key configured (Admin key: cloud signing + provisioning)"
           else
             echo "::warning::Apple API key secrets are not set — building an unsigned IPA"
           fi
 
-      - name: Stamp version and build number
+      - name: Check the tag matches tauri.conf.json
         env:
           TAG: ${{ inputs.tag }}
         run: |
+          # tauri-cli stamps CFBundleShortVersionString *and* CFBundleVersion from
+          # tauri.conf.json at export, so stamping Info.plist here is pointless —
+          # 0.1.x ships with CFBundleVersion == version (same as 0.1.16 … 0.1.23).
           VERSION="${TAG#paced-v}"
-          BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" src-tauri/gen/apple/app_iOS/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" src-tauri/gen/apple/app_iOS/Info.plist
-          echo "iOS ${VERSION} (${BUILD_NUMBER})"
+          CONF_VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if [ "$VERSION" != "$CONF_VERSION" ]; then
+            echo "::error::tag ${TAG} does not match tauri.conf.json version ${CONF_VERSION}"
+            exit 1
+          fi
+          echo "Building Paced iOS ${VERSION} (CFBundleVersion ${VERSION})"
 
       - name: Build iOS IPA
         run: pnpm tauri ios build --ci --export-method app-store-connect
