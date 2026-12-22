@@ -69,6 +69,7 @@ async fn schedule_native_notification(
     title: String,
     body: String,
     fire_at: String,
+    action_type_id: Option<String>,
 ) -> Result<(), String> {
     let notify_id = task_id_to_notification_id(&id);
 
@@ -80,18 +81,53 @@ async fn schedule_native_notification(
         allow_while_idle: true,
     };
 
-    app.notification()
+    let mut builder = app
+        .notification()
         .builder()
         .id(notify_id)
         .title(title)
         .body(body)
-        .schedule(schedule)
+        .schedule(schedule);
+    if let Some(action_type_id) = action_type_id {
+        builder = builder.action_type_id(action_type_id);
+    }
+    builder
         .show()
         .map_err(|e| format!("Failed to schedule notification: {}", e))?;
 
     remember_armed(notify_id);
     log::info!("Scheduled native notification {} for {}", notify_id, fire_at);
     Ok(())
+}
+
+/// Read and clear the notification tap persisted by the native layer.
+///
+/// A tap that cold-starts the app is delivered before any JS listener exists.
+/// The vendored notification plugin saves the most recent tap (iOS UserDefaults
+/// / Android SharedPreferences) and this command hands it to JS once at startup.
+#[tauri::command]
+async fn consume_pending_notification_tap(
+    app: tauri::AppHandle,
+) -> Result<Option<String>, String> {
+    consume_pending_tap(app)
+}
+
+#[cfg(mobile)]
+fn consume_pending_tap(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let raw = app
+        .notification()
+        .consume_pending_tap()
+        .map_err(|e| format!("Failed to read pending notification tap: {}", e))?;
+    if raw.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(raw))
+    }
+}
+
+#[cfg(not(mobile))]
+fn consume_pending_tap(_app: tauri::AppHandle) -> Result<Option<String>, String> {
+    Ok(None)
 }
 
 /// Cancel a specific scheduled notification by task ID.
@@ -236,6 +272,7 @@ pub fn run() {
             cancel_native_notification,
             cancel_all_native_notifications,
             prune_native_notifications,
+            consume_pending_notification_tap,
         ])
         .setup(|app| {
             // Configure iOS WKWebView to fix viewport sizing issue

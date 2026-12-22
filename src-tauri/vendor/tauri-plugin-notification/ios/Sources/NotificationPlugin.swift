@@ -239,6 +239,13 @@ class NotificationPlugin: Plugin {
     invoke.resolve()
   }
 
+  // Paced patch: hand the persisted tap (e.g. from a cold start) to JS and
+  // clear it so it is only routed once.
+  @objc func consumePendingTap(_ invoke: Invoke) {
+    let payload: String = notificationHandler.consumePendingTap() ?? ""
+    invoke.resolve(payload)
+  }
+
   @objc func removeActive(_ invoke: Invoke) {
     do {
       let args = try invoke.parseArgs(RemoveActiveArgs.self)
