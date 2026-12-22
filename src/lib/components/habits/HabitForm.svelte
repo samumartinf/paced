@@ -7,6 +7,7 @@
 	import HabitGoalInput from './HabitGoalInput.svelte';
 	import { HabitsColorOptions, type HabitsRecord as Habit } from '$lib/types';
 	import * as m from '$lib/paraglide/messages';
+	import { Bell, BellOff } from '@lucide/svelte';
 
 	// Props
 	const props = $props<{
@@ -24,6 +25,10 @@
 	// Additional advanced options
 	let dailyCompletionGoal = $state(props.habitData?.dailyCompletionGoal || 1);
 	let weeklyCompletionGoal = $state(props.habitData?.weeklyCompletionGoal || 5);
+
+	// Daily reminder
+	let reminderEnabled = $state(props.habitData?.reminderEnabled ?? false);
+	let reminderTime = $state(props.habitData?.reminderTime || '09:00');
 
 	// Handle form submission with preventDefault
 	function handleFormSubmit(event: Event) {
@@ -46,6 +51,9 @@
 			userId: props.habitData?.userId || '',
 			streak: props.habitData?.streak || 0,
 			lastCompletedAt: props.habitData?.lastCompletedAt || null,
+			reminderEnabled,
+			reminderTime: reminderTime || '09:00',
+			reminderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 			updatedAt: props.habitData?.updatedAt || new Date()
 		};
 
@@ -89,6 +97,50 @@
 		color={selectedColor}
 		onValueChange={(val) => (dailyCompletionGoal = val)}
 	/>
+	<div class="space-y-2 rounded-lg border border-border p-3">
+		<div class="flex min-h-11 items-center justify-between gap-3">
+			<div class="flex items-center gap-2">
+				{#if reminderEnabled}
+					<Bell class="h-4 w-4 text-amber-500" />
+				{:else}
+					<BellOff class="h-4 w-4 text-muted-foreground" />
+				{/if}
+				<span class="text-sm font-medium text-card-foreground">{m.habit_form_reminder_label()}</span
+				>
+			</div>
+			<button
+				type="button"
+				role="switch"
+				aria-label={m.habit_form_reminder_label()}
+				aria-checked={reminderEnabled}
+				onclick={() => (reminderEnabled = !reminderEnabled)}
+				class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none {reminderEnabled
+					? 'bg-amber-500'
+					: 'bg-muted-foreground/30'}"
+			>
+				<span
+					class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out {reminderEnabled
+						? 'translate-x-5'
+						: 'translate-x-0'}"
+				></span>
+			</button>
+		</div>
+		{#if reminderEnabled}
+			<div class="flex items-center gap-2">
+				<label for="habit-reminder-time" class="text-xs text-muted-foreground"
+					>{m.habit_form_reminder_time_label()}</label
+				>
+				<input
+					id="habit-reminder-time"
+					type="time"
+					bind:value={reminderTime}
+					class="h-11 rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
+				/>
+				<span class="text-xs text-muted-foreground">{m.habit_form_reminder_every_day()}</span>
+			</div>
+		{/if}
+	</div>
+
 	<div class="space-y-1">
 		<p class="text block font-medium text-card-foreground">{m.habit_form_icon_label()}</p>
 		<IconSelector bind:selectedIcon onSelectIcon={handleIconSelect} />

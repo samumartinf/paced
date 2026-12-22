@@ -5,6 +5,11 @@ import { getUser } from '$lib/stores/auth-pocketbase.svelte';
 import { dataLayer } from '$lib/db/data-layer';
 import { liveQuery } from 'dexie';
 import { db } from '$lib/db/schema';
+import {
+	scheduleAllHabitReminders,
+	scheduleHabitReminder,
+	cancelHabitReminder
+} from '$lib/utils/notifications';
 
 let internalHabits = $state<Habit[]>([]);
 let internalCompletionsMap = $state<Record<string, HabitCompletion[]>>({});
@@ -151,6 +156,11 @@ export const habitsActions = {
 			console.log('All completions map:', completionsMap);
 			internalCompletionsMap = completionsMap;
 
+			// Keep the OS reminders in step with the habit list (daily reminders).
+			void scheduleAllHabitReminders(internalHabits).catch((err) =>
+				console.warn('Failed to schedule habit reminders:', err)
+			);
+
 			return { habits: fetchedHabits, completions: completionsMap };
 		} catch (err) {
 			console.error('Error in fetchAll:', err);
@@ -187,6 +197,9 @@ export const habitsActions = {
 				endDate: habitData.endDate,
 				streak: habitData.streak,
 				lastCompletedAt: habitData.lastCompletedAt,
+				reminderEnabled: habitData.reminderEnabled ?? false,
+				reminderTime: habitData.reminderTime,
+				reminderTimezone: habitData.reminderTimezone,
 				userId: user.id
 			};
 
@@ -195,6 +208,10 @@ export const habitsActions = {
 			// Optimistically update UI
 			internalHabits = [...internalHabits, newHabit as unknown as Habit];
 			internalCompletionsMap = { ...internalCompletionsMap, [newHabit.id]: [] }; // Add empty completions for new habit
+
+			void scheduleHabitReminder(newHabit as unknown as Habit).catch((err) =>
+				console.warn('Failed to schedule habit reminder:', err)
+			);
 			return newHabit;
 		} catch (err) {
 			console.error('Failed to create habit:', err);
@@ -218,6 +235,10 @@ export const habitsActions = {
 			internalHabits = internalHabits.map((h) =>
 				h.id === habit.id ? (habit as unknown as Habit) : h
 			);
+
+			void scheduleHabitReminder(habit as unknown as Habit).catch((err) =>
+				console.warn('Failed to schedule habit reminder:', err)
+			);
 			return habit;
 		} catch (err) {
 			console.error('Failed to update habit:', err);
@@ -240,6 +261,10 @@ export const habitsActions = {
 			internalHabits = internalHabits.filter((h) => h.id !== habitId);
 			const { [habitId]: _, ...remainingCompletions } = internalCompletionsMap;
 			internalCompletionsMap = remainingCompletions;
+
+			void cancelHabitReminder(habitId).catch((err) =>
+				console.warn('Failed to cancel habit reminder:', err)
+			);
 		} catch (err) {
 			console.error('Failed to delete habit:', err);
 			handleError(err, 'delete habit');

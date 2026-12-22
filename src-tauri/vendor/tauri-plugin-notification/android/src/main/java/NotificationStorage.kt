@@ -14,6 +14,9 @@ import java.lang.Exception
 private const val NOTIFICATION_STORE_ID = "NOTIFICATION_STORE"
 // Key used to save action types
 private const val ACTION_TYPES_ID = "ACTION_TYPE_STORE"
+// Paced patch: pending notification tap store (cold-start taps)
+private const val PENDING_TAP_STORE_ID = "PACED_PENDING_TAP_STORE"
+private const val PENDING_TAP_KEY = "paced_pending_notification_tap"
 
 class NotificationStorage(private val context: Context, private val jsonMapper: ObjectMapper) {
   fun appendNotifications(localNotifications: List<Notification>) {
@@ -76,6 +79,20 @@ class NotificationStorage(private val context: Context, private val jsonMapper: 
 
   private fun getStorage(key: String): SharedPreferences {
     return context.getSharedPreferences(key, Context.MODE_PRIVATE)
+  }
+
+  // Paced patch: persist the most recent notification tap (cold-start taps).
+  fun savePendingTap(json: String) {
+    getStorage(PENDING_TAP_STORE_ID).edit().putString(PENDING_TAP_KEY, json).apply()
+  }
+
+  fun consumePendingTap(): String? {
+    val storage = getStorage(PENDING_TAP_STORE_ID)
+    val json = storage.getString(PENDING_TAP_KEY, null)
+    if (json != null) {
+      storage.edit().remove(PENDING_TAP_KEY).apply()
+    }
+    return json
   }
 
   fun writeActionGroup(actions: List<ActionType>) {

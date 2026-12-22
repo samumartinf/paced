@@ -11,8 +11,28 @@ public class NotificationHandler: NSObject, NotificationHandlerProtocol {
 
   private var notificationsMap = [String: Notification]()
 
+  // Paced patch: a tap that cold-starts the app is delivered before any JS
+  // listener exists, so keep the most recent tap in UserDefaults until JS
+  // consumes it at startup (see consumePendingTap).
+  private static let pendingTapKey = "paced_pending_notification_tap"
+
   internal func saveNotification(_ key: String, _ notification: Notification) {
     notificationsMap.updateValue(notification, forKey: key)
+  }
+
+  internal func savePendingTap(_ received: ReceivedNotification) {
+    if let data = try? JSONEncoder().encode(received),
+      let json = String(data: data, encoding: .utf8)
+    {
+      UserDefaults.standard.set(json, forKey: Self.pendingTapKey)
+    }
+  }
+
+  internal func consumePendingTap() -> String? {
+    let defaults = UserDefaults.standard
+    guard let json = defaults.string(forKey: Self.pendingTapKey) else { return nil }
+    defaults.removeObject(forKey: Self.pendingTapKey)
+    return json
   }
 
   public func requestPermissions(with completion: ((Bool, Error?) -> Void)? = nil) {
@@ -66,13 +86,20 @@ public class NotificationHandler: NSObject, NotificationHandlerProtocol {
       inputValue = inputType.userText
     }
 
-    try? self.plugin?.trigger(
-      "actionPerformed",
-      data: ReceivedNotification(
-        actionId: actionIdValue,
-        inputValue: inputValue,
-        notification: toActiveNotification(originalNotificationRequest)
-      ))
+    let received = ReceivedNotification(
+      actionId: actionIdValue,
+      inputValue: inputValue,
+      notification: toActiveNotification(originalNotificationRequest)
+    )
+
+    // Paced patch: persist the tap so a cold-start tap isn't lost before JS
+    // boots. JS reads (and clears) it once on startup; a live tap also clears
+    // it when handled by the JS listener.
+    if actionIdValue != "dismiss" {
+      savePendingTap(received)
+    }
+
+    try? self.plugin?.trigger("actionPerformed", data: received)
   }
 
   func toActiveNotification(_ request: UNNotificationRequest) -> ActiveNotification {

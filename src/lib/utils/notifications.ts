@@ -17,7 +17,7 @@
  */
 
 import { isTauri } from '$lib/stores/tauri.svelte';
-import type { TasksRecord as Task } from '$lib/types';
+import type { TasksRecord as Task, HabitsRecord as Habit } from '$lib/types';
 import {
 	sendNotification,
 	isPermissionGranted,
@@ -26,6 +26,11 @@ import {
 
 // Generic notification body — never reveals task descriptions (may contain HTML)
 const NOTIFICATION_BODY = 'Tap to open';
+
+// Action type registered on task reminders (see initNotificationTaps) so the
+// notification offers a "Mark done" button.
+export const TASK_REMINDER_ACTION_TYPE_ID = 'paced-task';
+export const TASK_REMINDER_DONE_ACTION_ID = 'done';
 
 // setTimeout's delay is a signed 32-bit int: longer delays fire immediately.
 const MAX_TIMEOUT_MS = 2_147_483_647;
@@ -196,7 +201,8 @@ export async function scheduleTaskReminder(task: Task): Promise<void> {
 				id: task.id,
 				title: task.title,
 				body: NOTIFICATION_BODY,
-				fireAt: due.toISOString()
+				fireAt: due.toISOString(),
+				actionTypeId: TASK_REMINDER_ACTION_TYPE_ID
 			});
 			armedFor.set(task.id, fireAt);
 			return;
@@ -214,19 +220,24 @@ export async function scheduleTaskReminder(task: Task): Promise<void> {
  * On Tauri, cancels the native OS-level notification.
  */
 export async function cancelTaskReminder(taskId: string): Promise<void> {
+	await cancelReminder(taskId);
+}
+
+/** Cancel one armed reminder by its notification key (task id or `habit:<id>`). */
+async function cancelReminder(key: string): Promise<void> {
 	// Cancel web timer if exists
-	const timer = scheduledTimers.get(taskId);
+	const timer = scheduledTimers.get(key);
 	if (timer) {
 		clearTimeout(timer);
-		scheduledTimers.delete(taskId);
+		scheduledTimers.delete(key);
 	}
-	armedFor.delete(taskId);
+	armedFor.delete(key);
 
 	// Cancel native notification if in Tauri
 	if (isTauri()) {
 		try {
 			const { invoke } = await import('@tauri-apps/api/core');
-			await invoke('cancel_native_notification', { id: taskId });
+			await invoke('cancel_native_notification', { id: key });
 		} catch (e) {
 			console.warn('Failed to cancel native notification:', e);
 		}
@@ -297,33 +308,166 @@ export function calculateReminderDateTime(
  * - drops pending OS notifications that no longer belong to any task (a task
  *   deleted or un-reminded on another device would otherwise keep firing)
  */
+// ---------------------------------------------------------------------------
+// Habit reminders
+// ---------------------------------------------------------------------------
+
+/** Prefix that separates a habit's notification id from a task's (same hash). */
+const HABIT_ID_PREFIX = 'habit:';
+
+/** The notification identifier the native layer derives for a habit reminder. */
+export function habitNotificationId(habitId: string): number {
+	return notificationIdForTaskId(HABIT_ID_PREFIX + habitId);
+}
+
+function parseReminderTime(
+	reminderTime: string | undefined | null
+): { hours: number; minutes: number } | null {
+	if (!reminderTime) return null;
+	const match = /^(\d{1,2}):(\d{2})$/.exec(reminderTime.trim());
+	if (!match) return null;
+	const hours = Number(match[1]);
+	const minutes = Number(match[2]);
+	if (hours > 23 || minutes > 59) return null;
+	return { hours, minutes };
+}
+
+/**
+ * The next time a daily habit reminder should fire: today at HH:MM in the
+ * device's local time, or tomorrow if that moment has already passed.
+ */
+export function nextHabitReminderAt(
+	reminderTime: string | undefined | null,
+	now: Date = new Date()
+): Date | null {
+	const hm = parseReminderTime(reminderTime);
+	if (!hm) return null;
+	const at = new Date(now);
+	at.setHours(hm.hours, hm.minutes, 0, 0);
+	if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+	return at;
+}
+
+/** When a habit should have a reminder armed; null when it shouldn't. */
+function habitFireAt(habit: Habit): number | null {
+	if (habit.reminderEnabled !== true || habit.archived === true) return null;
+	const at = nextHabitReminderAt(habit.reminderTime);
+	return at ? at.getTime() : null;
+}
+
+/**
+ * Schedule (or re-arm) the daily reminder for a habit.
+ *
+ * Habit reminders are daily at a wall-clock time. The OS notification is armed
+ * for the *next* occurrence (one-shot) and re-armed whenever the habit list is
+ * loaded — so the fire time follows the device's local clock across DST.
+ */
+export async function scheduleHabitReminder(habit: Habit): Promise<void> {
+	const key = HABIT_ID_PREFIX + habit.id;
+	const fireAt = habitFireAt(habit);
+
+	if (fireAt === null) {
+		if (habit.reminderEnabled || armedFor.has(key)) await cancelReminder(key);
+		return;
+	}
+
+	if (armedFor.get(key) === fireAt) return;
+
+	await cancelReminder(key);
+
+	if (isTauri()) {
+		try {
+			const { invoke } = await import('@tauri-apps/api/core');
+			await invoke('schedule_native_notification', {
+				id: key,
+				title: habit.name,
+				body: NOTIFICATION_BODY,
+				fireAt: new Date(fireAt).toISOString()
+			});
+			armedFor.set(key, fireAt);
+			return;
+		} catch (e) {
+			console.warn('Native habit reminder scheduling failed, falling back to setTimeout', e);
+		}
+	}
+
+	armWebTimer(key, habit.name, fireAt);
+	armedFor.set(key, fireAt);
+}
+
+/** Cancel a habit's reminder. */
+export async function cancelHabitReminder(habitId: string): Promise<void> {
+	await cancelReminder(HABIT_ID_PREFIX + habitId);
+}
+
+// The last lists seen, so pruning keeps both task and habit reminders.
+let knownTasks: Task[] | null = null;
+let knownHabits: Habit[] | null = null;
+
+/**
+ * Bring the OS in line with the task list. Call on load and after tasks change.
+ *
+ * - arms every task that should have a reminder (unchanged ones are skipped)
+ * - cancels arms whose task is no longer on the list
+ * - drops pending OS notifications that no longer belong to any task or habit
+ */
 export async function scheduleAllReminders(tasks: Task[]): Promise<void> {
-	const keep = new Set<string>();
+	knownTasks = tasks;
+	const keep = new Set(tasks.map((task) => task.id));
 
 	for (const task of tasks) {
-		keep.add(task.id);
 		await scheduleTaskReminder(task);
 	}
 
 	for (const id of [...armedFor.keys()]) {
-		if (!keep.has(id)) await cancelTaskReminder(id);
+		if (!id.startsWith(HABIT_ID_PREFIX) && !keep.has(id)) await cancelReminder(id);
 	}
 
-	if (isTauri()) {
-		const wanted = tasks
-			.filter(
-				(task) =>
-					task.reminderEnabled === true &&
-					(reminderDate(task.reminderDateTime)?.getTime() ?? 0) > Date.now() &&
-					task.status !== 'done' &&
-					task.status !== 'archived'
-			)
-			.map((task) => task.id);
-		try {
-			const { invoke } = await import('@tauri-apps/api/core');
-			await invoke('prune_native_notifications', { keepIds: wanted });
-		} catch (e) {
-			console.warn('Failed to prune stale native notifications:', e);
+	await pruneNativeNotifications();
+}
+
+/**
+ * Bring the OS in line with the habit list. Call on load and after a habit
+ * changes.
+ */
+export async function scheduleAllHabitReminders(habits: Habit[]): Promise<void> {
+	knownHabits = habits;
+	const keep = new Set(habits.map((habit) => HABIT_ID_PREFIX + habit.id));
+
+	for (const habit of habits) {
+		await scheduleHabitReminder(habit);
+	}
+
+	for (const id of [...armedFor.keys()]) {
+		if (id.startsWith(HABIT_ID_PREFIX) && !keep.has(id)) await cancelReminder(id);
+	}
+
+	await pruneNativeNotifications();
+}
+
+async function pruneNativeNotifications(): Promise<void> {
+	// Wait for the task list: pruning before it loads would wipe task reminders.
+	if (!isTauri() || knownTasks === null) return;
+
+	const keepIds: string[] = [];
+	for (const task of knownTasks) {
+		if (
+			task.reminderEnabled === true &&
+			(reminderDate(task.reminderDateTime)?.getTime() ?? 0) > Date.now() &&
+			task.status !== 'done' &&
+			task.status !== 'archived'
+		) {
+			keepIds.push(task.id);
 		}
+	}
+	for (const habit of knownHabits ?? []) {
+		if (habitFireAt(habit) !== null) keepIds.push(HABIT_ID_PREFIX + habit.id);
+	}
+
+	try {
+		const { invoke } = await import('@tauri-apps/api/core');
+		await invoke('prune_native_notifications', { keepIds });
+	} catch (e) {
+		console.warn('Failed to prune stale native notifications:', e);
 	}
 }

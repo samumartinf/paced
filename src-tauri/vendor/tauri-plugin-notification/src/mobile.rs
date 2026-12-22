@@ -119,6 +119,15 @@ impl<R: Runtime> Notification<R> {
         self.0.run_mobile_plugin("cancel", ()).map_err(Into::into)
     }
 
+    /// Paced patch: read and clear the notification tap persisted by the native
+    /// layer when a tap arrives before JS listeners exist (e.g. cold start).
+    /// Returns the stored JSON payload, or an empty string when there is none.
+    pub fn consume_pending_tap(&self) -> crate::Result<String> {
+        self.0
+            .run_mobile_plugin::<String>("consumePendingTap", ())
+            .map_err(Into::into)
+    }
+
     #[cfg(target_os = "android")]
     pub fn create_channel(&self, channel: Channel) -> crate::Result<()> {
         self.0
