@@ -18,7 +18,9 @@ permissions:
 jobs:
   e2e:
     name: Playwright smoke (dev server + PocketBase)
-    runs-on: ubuntu-latest
+    # ubuntu-latest is 26.04, which Playwright 1.56.1 does not support
+    # ("Playwright does not support chromium on ubuntu26.04-x64").
+    runs-on: ubuntu-22.04
     timeout-minutes: 8
     env:
       PB_VERSION: 0.40.3

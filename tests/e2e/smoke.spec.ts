@@ -4,6 +4,9 @@ import { test, expect } from '@playwright/test';
 // PocketBase before Playwright starts the dev server.
 const QA_EMAIL = process.env.E2E_EMAIL ?? 'qa-smoke@paced.test';
 const QA_PASSWORD = process.env.E2E_PASSWORD ?? 'smoke-qa-pass-1234';
+// Built at runtime so svelte-check does not try to resolve the dev-server-only
+// /src module as a literal import path.
+const AUTH_STORE_PATH = ['', 'src', 'lib', 'stores', 'auth-pocketbase.svelte.ts'].join('/');
 
 test('app loads, QA user signs in, tabs render and a task can be created', async ({ page }) => {
 	// 1. App loads: the login screen renders its email field.
@@ -15,11 +18,11 @@ test('app loads, QA user signs in, tabs render and a task can be created', async
 	// server only, because we dynamic-import the source module).
 	await page
 		.evaluate(
-			async ({ email, password }) => {
-				const auth = await import('/src/lib/stores/auth-pocketbase.svelte.ts');
+			async ({ modPath, email, password }) => {
+				const auth = await import(/* @vite-ignore */ modPath);
 				await auth.authActions.login(email, password);
 			},
-			{ email: QA_EMAIL, password: QA_PASSWORD }
+			{ modPath: AUTH_STORE_PATH, email: QA_EMAIL, password: QA_PASSWORD }
 		)
 		.catch((err) => {
 			// The login action can trigger a client navigation mid-evaluate.
@@ -30,10 +33,10 @@ test('app loads, QA user signs in, tabs render and a task can be created', async
 		.poll(
 			async () =>
 				page
-					.evaluate(async () => {
-						const auth = await import('/src/lib/stores/auth-pocketbase.svelte.ts');
+					.evaluate(async (modPath) => {
+						const auth = await import(/* @vite-ignore */ modPath);
 						return auth.getIsAuthenticated();
-					})
+					}, AUTH_STORE_PATH)
 					.catch(() => false),
 			{ timeout: 20_000 }
 		)
