@@ -31,6 +31,7 @@
 	import SettingsAiAccess from '$lib/components/settings/SettingsAiAccess.svelte';
 	import SettingsSupport from '$lib/components/settings/SettingsSupport.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
+	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
 
 	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data';
 	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
@@ -52,6 +53,31 @@
 	let query = $state('');
 	let isWide = $state(false);
 	let showDeleteAccountModal = $state(false);
+
+	// Push/pop motion for the drill-down. Phones slide the detail in from the
+	// right and settle the list back in from the left; desktop crossfades.
+	let listPaneEl = $state<HTMLDivElement | null>(null);
+	let detailContentEl = $state<HTMLDivElement | null>(null);
+	let prevDetail: DetailId | null = null;
+	const pageEnteredAt = typeof performance !== 'undefined' ? performance.now() : 0;
+
+	$effect(() => {
+		const d = detail;
+		if (d === prevDetail) return;
+		const wasDetail = prevDetail;
+		prevDetail = d;
+		// Initial selection on mount: the route transition already covers it.
+		if (performance.now() - pageEnteredAt < 400) return;
+
+		if (d === null) {
+			animateIn(listPaneEl, { x: -10, duration: DUR.base });
+		} else if (wasDetail !== null || isPhoneViewport()) {
+			animateIn(
+				detailContentEl,
+				isPhoneViewport() ? { x: 14, duration: DUR.base } : { duration: DUR.base }
+			);
+		}
+	});
 
 	onMount(() => {
 		const mq = window.matchMedia('(min-width: 768px)');
@@ -324,6 +350,7 @@
 	<!-- List column (full screen on phones, left panel from md up) -->
 	{#if showList}
 		<div
+			bind:this={listPaneEl}
 			class="flex min-h-0 w-full min-w-0 flex-col md:w-80 md:shrink-0 md:border-r md:border-border lg:w-96"
 		>
 			<div class="shrink-0 px-4 pb-2 pt-3 md:pt-5">
@@ -406,7 +433,7 @@
 			</div>
 
 			<div class="min-h-0 flex-1 overflow-y-auto">
-				<div class="mx-auto w-full max-w-2xl px-4 py-5 md:px-8 md:py-8">
+				<div bind:this={detailContentEl} class="mx-auto w-full max-w-2xl px-4 py-5 md:px-8 md:py-8">
 					{#if detail === 'profile'}
 						<section>
 							<h2 class="text-xl font-bold tracking-tight">{m.settings_profile_title()}</h2>

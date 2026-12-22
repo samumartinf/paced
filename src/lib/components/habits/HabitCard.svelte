@@ -14,6 +14,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { impactFeedback } from '@tauri-apps/plugin-haptics';
 	import { getColorRGB } from '$lib/utils/utils';
+	import { vibrate } from '$lib/utils/motion';
 
 	interface HabitCardProps {
 		habit: Habit;
@@ -43,6 +44,18 @@
 	// Consolidated state management
 	let completions = $state<HabitCompletion[]>(props.completions);
 	let isUpdating = $state(false);
+	let celebrating = $state(false);
+	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/** Restart the completion pop/ring: false -> true on the next frame so the animation replays. */
+	function celebrate() {
+		celebrating = false;
+		clearTimeout(celebrateTimer);
+		requestAnimationFrame(() => {
+			celebrating = true;
+			celebrateTimer = setTimeout(() => (celebrating = false), 780);
+		});
+	}
 	let cardElement: HTMLElement;
 	let dragHandleElement = $state<HTMLElement | undefined>(undefined);
 
@@ -237,6 +250,8 @@
 		if (isUpdating) return;
 		if ('__TAURI__' in window) {
 			await impactFeedback('medium');
+		} else {
+			vibrate(12);
 		}
 
 		const now = new Date();
@@ -250,6 +265,7 @@
 
 		// Optimistically update UI
 		if (todayCompletions.length < habit.dailyCompletionGoal) {
+			celebrate();
 			const newCompletion: HabitCompletion = {
 				id: `temp-${Date.now()}`,
 				habitId: habit.id,
@@ -352,15 +368,25 @@
 					</div>
 				{:else}
 					<div class="my-3 ml-1 flex justify-center">
-						<button
-							onclick={handleArcComplete}
-							class="rounded-full p-2 transition-all duration-500 ease-in-out {fullyCompletedToday
-								? 'scale-105 text-white'
-								: 'bg-muted text-muted-foreground hover:text-white'}"
-							style={fullyCompletedToday ? `background-color: ${getColorRGB(habit.color)}` : ''}
-						>
-							<Check class="h-8 w-8 transition-colors duration-500" />
-						</button>
+						<div class="relative flex items-center justify-center">
+							{#if celebrating}
+								<span
+									class="habit-ring pointer-events-none absolute inset-0 rounded-full"
+									style="background-color: {getColorRGB(habit.color)}"
+								></span>
+							{/if}
+							<button
+								onclick={handleArcComplete}
+								class="relative rounded-full p-2 transition-all duration-300 ease-out {fullyCompletedToday
+									? 'scale-105 text-white'
+									: 'bg-muted text-muted-foreground hover:text-white'} {celebrating
+									? 'habit-pop'
+									: ''}"
+								style={fullyCompletedToday ? `background-color: ${getColorRGB(habit.color)}` : ''}
+							>
+								<Check class="h-8 w-8 transition-colors duration-300" />
+							</button>
+						</div>
 					</div>
 				{/if}
 			</div>
@@ -377,18 +403,39 @@
 <HabitSheet {habit} open={showDetailSheet} onClose={handleSheetClose} />
 
 <style>
-	@keyframes ringPulse {
+	/* Completion pop: overshoot, settle, and hold the completed scale */
+	@keyframes habit-pop {
 		0% {
-			opacity: 0.7;
-			transform: scale(0.95);
+			transform: scale(1);
 		}
-		50% {
-			opacity: 1;
-			transform: scale(1.05);
+		35% {
+			transform: scale(1.18);
+		}
+		65% {
+			transform: scale(0.97);
 		}
 		100% {
-			opacity: 0.7;
-			transform: scale(0.95);
+			transform: scale(1.05);
 		}
+	}
+
+	.habit-pop {
+		animation: habit-pop 470ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+	}
+
+	/* Ring that expands out of the button and fades */
+	@keyframes habit-ring {
+		0% {
+			opacity: 0.5;
+			transform: scale(0.9);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.7);
+		}
+	}
+
+	.habit-ring {
+		animation: habit-ring 700ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
 	}
 </style>

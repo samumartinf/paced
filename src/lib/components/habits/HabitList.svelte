@@ -6,6 +6,10 @@
 		HabitCompletionsRecord as HabitCompletion
 	} from '$lib/types';
 	import { createEventDispatcher } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { flip } from 'svelte/animate';
+	import { fly } from 'svelte/transition';
+	import { DUR, motion } from '$lib/utils/motion';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -189,13 +193,32 @@
 		// Batch update order indices
 		await habitsActions.updateHabitOrders(updates);
 	}
+
+	// Local-first: cached habits render straight away — the skeleton is only for a
+	// genuinely empty cold load, and it waits a beat so a fast local read never
+	// flashes it.
+	const SKELETON_DELAY_MS = 180;
+	let showSkeleton = $state(false);
+	let skeletonTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		const loading = props.isLoading;
+		const hasData = props.habits.length > 0;
+		clearTimeout(skeletonTimer);
+		if (loading && !hasData) {
+			skeletonTimer = setTimeout(() => (showSkeleton = true), SKELETON_DELAY_MS);
+		} else {
+			showSkeleton = false;
+		}
+		return () => clearTimeout(skeletonTimer);
+	});
 </script>
 
 <div class="h-full overflow-hidden">
 	<div
 		class="scrollbar-hide mx-auto h-full max-w-4xl overflow-y-scroll px-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 sm:px-4"
 	>
-		{#if props.isLoading}
+		{#if showSkeleton}
 			<!-- Skeleton loading state -->
 			<div class="space-y-4">
 				{#each Array(3) as _, i (i)}
@@ -228,7 +251,7 @@
 					</div>
 				{/each}
 			</div>
-		{:else if props.habits.length === 0}
+		{:else if !props.isLoading && props.habits.length === 0}
 			<div class="rounded-lg border border-border/50 bg-card p-8 text-center">
 				<p class="mb-4 text-muted-foreground">{m.habits_no_habits_found()}</p>
 			</div>
@@ -236,40 +259,29 @@
 			<div class="space-y-4">
 				{#each props.habits as habit, index (habit.id)}
 					<div
-						style="--delay: {index * 150}ms"
-						class="animate-slide-in opacity-0 {dropIndicatorIndex === index
-							? 'border-t-2 border-primary pt-2'
-							: ''}"
+						animate:flip={{ duration: DUR.base }}
+						class={dropIndicatorIndex === index ? 'border-t-2 border-primary pt-2' : ''}
 					>
-						<HabitCard
-							{habit}
-							completions={props.completions[habit.id] ?? []}
-							isDragging={draggedHabit?.id === habit.id}
-							onDragSetup={setupDrag}
-							onDragCleanup={cleanupDrag}
-							onopenCompletionsModal={handleOpenCompletionsModal}
-						/>
+						<div
+							in:fly={motion({
+								x: 22,
+								duration: DUR.slow,
+								delay: Math.min(index, 6) * 45,
+								easing: cubicOut
+							})}
+						>
+							<HabitCard
+								{habit}
+								completions={props.completions[habit.id] ?? []}
+								isDragging={draggedHabit?.id === habit.id}
+								onDragSetup={setupDrag}
+								onDragCleanup={cleanupDrag}
+								onopenCompletionsModal={handleOpenCompletionsModal}
+							/>
+						</div>
 					</div>
 				{/each}
 			</div>
 		{/if}
 	</div>
 </div>
-
-<style>
-	@keyframes slide-in {
-		0% {
-			opacity: 0;
-			transform: translateX(100px);
-		}
-		100% {
-			opacity: 1;
-			transform: translateX(0);
-		}
-	}
-
-	.animate-slide-in {
-		animation: slide-in 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-		animation-delay: var(--delay);
-	}
-</style>
