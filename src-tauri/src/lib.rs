@@ -6,6 +6,34 @@ use tauri_plugin_notification::{NotificationExt, Schedule};
 #[cfg(target_os = "ios")]
 use tauri::Manager;
 
+use std::sync::{Mutex, OnceLock};
+
+/// Notification ids this process has armed.
+///
+/// The plugin has no working `cancel_all` on mobile (its Rust wrapper calls the
+/// mobile `cancel` command without the id list both platforms require) and its
+/// `pending()` reply cannot be deserialised on iOS (it omits `schedule`), so we
+/// keep our own registry. It is per-process: after a relaunch the OS still holds
+/// what we armed before, which is why `scheduleAllReminders` re-arms every task
+/// and `prune_native_notifications` drops what is no longer wanted.
+fn armed_notification_ids() -> &'static Mutex<std::collections::HashSet<i32>> {
+    static IDS: OnceLock<Mutex<std::collections::HashSet<i32>>> = OnceLock::new();
+    IDS.get_or_init(|| Mutex::new(std::collections::HashSet::new()))
+}
+
+fn remember_armed(id: i32) {
+    if let Ok(mut ids) = armed_notification_ids().lock() {
+        ids.insert(id);
+    }
+}
+
+#[cfg(mobile)]
+fn forget_armed(id: i32) {
+    if let Ok(mut ids) = armed_notification_ids().lock() {
+        ids.remove(&id);
+    }
+}
+
 /// Hash a task ID string to an i32 for notification identification.
 /// Uses FNV-1a style hashing for deterministic mapping.
 fn task_id_to_notification_id(task_id: &str) -> i32 {
@@ -13,6 +41,20 @@ fn task_id_to_notification_id(task_id: &str) -> i32 {
         .bytes()
         .fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32))
         as i32
+}
+
+/// Parse a reminder timestamp into an OffsetDateTime.
+///
+/// PocketBase returns date fields as "YYYY-MM-DD HH:MM:SS.SSSZ" while ISO-8601
+/// wants a `T`; accept both (the JS side normalises before invoking — this is
+/// the belt to its braces).
+fn parse_fire_at(fire_at: &str) -> Result<time::OffsetDateTime, String> {
+    let iso = fire_at.trim().replacen(' ', "T", 1);
+    time::OffsetDateTime::parse(
+        &iso,
+        &time::format_description::well_known::Iso8601::DEFAULT,
+    )
+    .map_err(|e| format!("Invalid fire_at datetime: {}", e))
 }
 
 /// Schedule a native notification that fires even when the app is killed.
@@ -30,11 +72,7 @@ async fn schedule_native_notification(
 ) -> Result<(), String> {
     let notify_id = task_id_to_notification_id(&id);
 
-    let fire_time = time::OffsetDateTime::parse(
-        &fire_at,
-        &time::format_description::well_known::Iso8601::DEFAULT,
-    )
-    .map_err(|e| format!("Invalid fire_at datetime: {}", e))?;
+    let fire_time = parse_fire_at(&fire_at)?;
 
     let schedule = Schedule::At {
         date: fire_time,
@@ -51,6 +89,7 @@ async fn schedule_native_notification(
         .show()
         .map_err(|e| format!("Failed to schedule notification: {}", e))?;
 
+    remember_armed(notify_id);
     log::info!("Scheduled native notification {} for {}", notify_id, fire_at);
     Ok(())
 }
@@ -77,6 +116,7 @@ fn cancel_native(app: tauri::AppHandle, id: &str) -> Result<(), String> {
     app.notification()
         .cancel(vec![notify_id])
         .map_err(|e| format!("Failed to cancel notification: {}", e))?;
+    forget_armed(notify_id);
     log::info!("Cancelled native notification {}", notify_id);
     Ok(())
 }
@@ -89,10 +129,22 @@ fn cancel_native(_app: tauri::AppHandle, id: &str) -> Result<(), String> {
 
 #[cfg(mobile)]
 fn cancel_all_native(app: tauri::AppHandle) -> Result<(), String> {
+    // The plugin's `cancel_all()` is a no-op on mobile (see armed_notification_ids),
+    // so cancel the ids we know we armed instead.
+    let ids: Vec<i32> = {
+        let mut guard = armed_notification_ids()
+            .lock()
+            .map_err(|_| "Notification registry poisoned".to_string())?;
+        let ids: Vec<i32> = guard.drain().collect();
+        ids
+    };
+    if ids.is_empty() {
+        return Ok(());
+    }
     app.notification()
-        .cancel_all()
+        .cancel(ids.clone())
         .map_err(|e| format!("Failed to cancel all notifications: {}", e))?;
-    log::info!("Cancelled all native notifications");
+    log::info!("Cancelled {} pending native notification(s)", ids.len());
     Ok(())
 }
 
@@ -100,6 +152,49 @@ fn cancel_all_native(app: tauri::AppHandle) -> Result<(), String> {
 fn cancel_all_native(_app: tauri::AppHandle) -> Result<(), String> {
     log::info!("Cancel all notifications requested but not supported on desktop");
     Ok(())
+}
+
+/// Drop armed notifications whose task the client no longer wants reminders for.
+///
+/// The JS side passes the task ids that should still be armed; anything in our
+/// registry outside that set is cancelled. Returns how many were pruned.
+#[tauri::command]
+async fn prune_native_notifications(
+    app: tauri::AppHandle,
+    keep_ids: Vec<String>,
+) -> Result<u32, String> {
+    prune_native(app, &keep_ids)
+}
+
+#[cfg(mobile)]
+fn prune_native(app: tauri::AppHandle, keep_ids: &[String]) -> Result<u32, String> {
+    let keep: std::collections::HashSet<i32> = keep_ids
+        .iter()
+        .map(|id| task_id_to_notification_id(id))
+        .collect();
+    let stale: Vec<i32> = {
+        let mut guard = armed_notification_ids()
+            .lock()
+            .map_err(|_| "Notification registry poisoned".to_string())?;
+        let stale: Vec<i32> = guard.iter().copied().filter(|id| !keep.contains(id)).collect();
+        for id in &stale {
+            guard.remove(id);
+        }
+        stale
+    };
+    let count = stale.len() as u32;
+    if count > 0 {
+        app.notification()
+            .cancel(stale)
+            .map_err(|e| format!("Failed to cancel stale notifications: {}", e))?;
+        log::info!("Pruned {} stale native notification(s)", count);
+    }
+    Ok(count)
+}
+
+#[cfg(not(mobile))]
+fn prune_native(_app: tauri::AppHandle, _keep_ids: &[String]) -> Result<u32, String> {
+    Ok(0)
 }
 
 /// Configure iOS WKWebView to fix viewport sizing issue on initial launch.
@@ -140,6 +235,7 @@ pub fn run() {
             schedule_native_notification,
             cancel_native_notification,
             cancel_all_native_notifications,
+            prune_native_notifications,
         ])
         .setup(|app| {
             // Configure iOS WKWebView to fix viewport sizing issue
