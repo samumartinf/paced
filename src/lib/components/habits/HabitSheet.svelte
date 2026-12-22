@@ -44,7 +44,10 @@
 				icon: habitData.icon,
 				color: habitData.color,
 				dailyCompletionGoal: habitData.dailyCompletionGoal || 1,
-				weeklyCompletionGoal: habitData.weeklyCompletionGoal || 5
+				weeklyCompletionGoal: habitData.weeklyCompletionGoal || 5,
+				reminderEnabled: habitData.reminderEnabled ?? false,
+				reminderTime: habitData.reminderTime,
+				reminderTimezone: habitData.reminderTimezone
 			};
 
 			// Update the habit

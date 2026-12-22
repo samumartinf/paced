@@ -255,7 +255,7 @@
 	"connect_ai_revoked": "Revocado",
 	"connect_ai_revoke": "Revocar",
 	"connect_ai_revoke_confirm_title": "¿Revocar este token?",
-	"connect_ai_revoke_confirm_desc": "Esto impedirá inmediatamente que \u201C{name}\u201D acceda a tu cuenta de Paced. No se puede deshacer.",
+	"connect_ai_revoke_confirm_desc": "Esto impedirá inmediatamente que “{name}” acceda a tu cuenta de Paced. No se puede deshacer.",
 	"connect_ai_created": "Creado",
 	"connect_ai_last_used": "Último uso",
 	"connect_ai_never_used": "Nunca usado",
@@ -402,5 +402,8 @@
 	"install_step_windows_3_title": "Confirma",
 	"install_step_windows_3_desc": "Pulsa Instalar",
 	"install_step_windows_4_title": "Ábrela",
-	"install_step_windows_4_desc": "Busca Paced en el menú Inicio"
+	"install_step_windows_4_desc": "Busca Paced en el menú Inicio",
+	"habit_form_reminder_label": "Recordatorio",
+	"habit_form_reminder_time_label": "Hora del recordatorio",
+	"habit_form_reminder_every_day": "Todos los días"
 }
