@@ -6,6 +6,9 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { CircleDot, CircleDashed, CircleCheckBig, Plus, Archive } from '@lucide/svelte';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
+	import { flip } from 'svelte/animate';
+	import { fly } from 'svelte/transition';
+	import { DUR, motion } from '$lib/utils/motion';
 	import * as m from '$lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
 	import { modalsActions } from '$lib/stores/modals.svelte';
@@ -40,6 +43,45 @@
 	let draggedElement = $state<HTMLElement | null>(null);
 	let dragGhost = $state<HTMLElement | null>(null);
 	let dragHandlers = new Map<string, PointerDragHandler>();
+
+	// Board scroller: on phones it is a horizontal snap carousel, so a touch
+	// drag has to auto-scroll it when the finger nears either edge.
+	let boardEl = $state<HTMLDivElement | null>(null);
+	let autoScrollRaf: number | null = null;
+	let dragPointerX = 0;
+	let dragPointerY = 0;
+	let dragTargetStatus = $state<Task['status'] | null>(null);
+
+	function stopAutoScroll() {
+		if (autoScrollRaf !== null) cancelAnimationFrame(autoScrollRaf);
+		autoScrollRaf = null;
+	}
+
+	function startAutoScroll() {
+		stopAutoScroll();
+		const step = () => {
+			const el = boardEl;
+			if (!el || !draggedTask) {
+				stopAutoScroll();
+				return;
+			}
+			if (el.scrollWidth > el.clientWidth + 1) {
+				const rect = el.getBoundingClientRect();
+				const edge = Math.max(56, Math.min(110, rect.width * 0.16));
+				const maxSpeed = 12;
+				let speed = 0;
+				if (dragPointerX < rect.left + edge) {
+					speed = -maxSpeed * Math.min(1, (rect.left + edge - dragPointerX) / edge);
+				} else if (dragPointerX > rect.right - edge) {
+					speed = maxSpeed * Math.min(1, (dragPointerX - (rect.right - edge)) / edge);
+				}
+				if (speed !== 0) el.scrollLeft += speed;
+			}
+			if (dragPointerX !== 0) dragTargetStatus = pickColumnStatus(dragPointerX, dragPointerY);
+			autoScrollRaf = requestAnimationFrame(step);
+		};
+		autoScrollRaf = requestAnimationFrame(step);
+	}
 
 	function getAllColumns() {
 		return [
@@ -156,9 +198,46 @@
 		element.style.opacity = '0.3';
 		element.style.transform = 'scale(0.95)';
 		dragGhost = createDragGhost(element);
+
+		// Free the carousel from snap while dragging so the board can follow the finger.
+		if (boardEl && boardEl.scrollWidth > boardEl.clientWidth + 1) {
+			boardEl.style.scrollSnapType = 'none';
+		}
+		dragPointerX = 0;
+		dragPointerY = 0;
+		dragTargetStatus = null;
+		startAutoScroll();
+	}
+
+	// Column under the pointer; falls back to the nearest column horizontally so a
+	// drop in the carousel's side padding still lands somewhere sensible.
+	function pickColumnStatus(clientX: number, clientY: number): Task['status'] | null {
+		const under = findDropTarget(getElementAtPoint(clientX, clientY), '[data-column-status]');
+		const underStatus = under?.getAttribute('data-column-status');
+		if (underStatus) return underStatus as Task['status'];
+
+		const cols = boardEl
+			? (Array.from(boardEl.querySelectorAll('[data-column-status]')) as HTMLElement[])
+			: [];
+		let best: HTMLElement | null = null;
+		let bestDist = Infinity;
+		for (const col of cols) {
+			const rect = col.getBoundingClientRect();
+			const dist =
+				clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
+			if (dist < bestDist) {
+				bestDist = dist;
+				best = col;
+			}
+		}
+		const bestStatus = best?.getAttribute('data-column-status');
+		return bestStatus ? (bestStatus as Task['status']) : null;
 	}
 
 	function handleDragMove(clientX: number, clientY: number) {
+		dragPointerX = clientX;
+		dragPointerY = clientY;
+		dragTargetStatus = pickColumnStatus(clientX, clientY);
 		if (dragGhost) {
 			updateGhostPosition(dragGhost, clientX, clientY);
 		}
@@ -167,19 +246,17 @@
 	function handleDragEnd(clientX: number, clientY: number) {
 		try {
 			if (draggedTask) {
-				const elementUnder = getElementAtPoint(clientX, clientY);
-				const columnElement = findDropTarget(elementUnder, '[data-column-status]');
-
-				if (columnElement) {
-					const newStatus = columnElement.getAttribute('data-column-status') as Task['status'];
-					if (newStatus && newStatus !== draggedTask.status) {
-						onTaskMove(draggedTask.id, newStatus);
-					}
+				const newStatus = pickColumnStatus(clientX, clientY);
+				if (newStatus && newStatus !== draggedTask.status) {
+					onTaskMove(draggedTask.id, newStatus);
 				}
 			}
 		} catch (error) {
 			console.warn('Error in drag end:', error);
 		} finally {
+			stopAutoScroll();
+			dragTargetStatus = null;
+			if (boardEl) boardEl.style.scrollSnapType = '';
 			if (draggedElement) {
 				draggedElement.style.opacity = '';
 				draggedElement.style.transform = '';
@@ -192,13 +269,6 @@
 
 	function setupDrag(element: HTMLElement, task: Task) {
 		cleanupDrag(task.id);
-
-		// Touch devices scroll the board horizontally and move cards via the card's status
-		// button — a long-press drag would fight the swipe gesture, so only enable drag
-		// with a fine pointer (mouse / trackpad).
-		if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
-			return;
-		}
 
 		const handler = new PointerDragHandler(element, {
 			threshold: 15,
@@ -258,6 +328,7 @@
 	<div class="min-h-0 flex-1 overflow-hidden">
 		<div class="mx-auto h-full max-w-7xl px-0 py-4 sm:px-6 sm:py-6 lg:px-8">
 			<div
+				bind:this={boardEl}
 				class="scrollbar-hide flex h-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-[7.5vw] pb-2 sm:snap-none sm:justify-center sm:gap-6 sm:overflow-x-visible sm:px-0 sm:pb-0"
 				style="max-width: 100%;"
 			>
@@ -319,6 +390,7 @@
 							<div
 								role="presentation"
 								class="scrollbar-hide h-full overflow-y-auto rounded-lg border-2 border-dashed p-3 transition-all duration-200 {column.borderColor} {draggedTask &&
+								dragTargetStatus === column.status &&
 								draggedTask.status !== column.status
 									? 'border-solid border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20'
 									: ''}"
@@ -349,18 +421,22 @@
 										{/each}
 									{:else}
 										{#each columnTasks[column.status] || [] as task (task.id)}
-											<KanbanTaskCard
-												{task}
-												{projects}
-												{showArchived}
-												{onTaskClick}
-												{onTaskUpdate}
-												{onTaskDelete}
-												isDragging={draggedTask?.id === task.id}
-												onTaskStatusChange={onTaskMove}
-												onDragSetup={(element) => setupDrag(element, task)}
-												onDragCleanup={() => cleanupDrag(task.id)}
-											/>
+											<div animate:flip={{ duration: DUR.base }}>
+												<div in:fly={motion({ y: 10, duration: DUR.base })}>
+													<KanbanTaskCard
+														{task}
+														{projects}
+														{showArchived}
+														{onTaskClick}
+														{onTaskUpdate}
+														{onTaskDelete}
+														isDragging={draggedTask?.id === task.id}
+														onTaskStatusChange={onTaskMove}
+														onDragSetup={(element) => setupDrag(element, task)}
+														onDragCleanup={() => cleanupDrag(task.id)}
+													/>
+												</div>
+											</div>
 										{/each}
 									{/if}
 
@@ -382,7 +458,7 @@
 								</div>
 
 								<!-- Drop zone hint when dragging -->
-								{#if draggedTask && draggedTask.status !== column.status}
+								{#if draggedTask && dragTargetStatus === column.status && draggedTask.status !== column.status}
 									<div
 										class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-blue-50/50 dark:bg-blue-900/50"
 									>

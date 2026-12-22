@@ -8,9 +8,9 @@
 export const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 export const DUR = {
-	fast: 120,
-	base: 200,
-	slow: 320
+	fast: 140,
+	base: 240,
+	slow: 360
 } as const;
 
 export function prefersReducedMotion(): boolean {

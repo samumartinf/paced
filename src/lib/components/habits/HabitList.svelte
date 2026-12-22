@@ -5,7 +5,8 @@
 		HabitsRecord as Habit,
 		HabitCompletionsRecord as HabitCompletion
 	} from '$lib/types';
-	import { createEventDispatcher } from 'svelte';
+	import { createEventDispatcher, untrack } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
 	import { DUR, motion } from '$lib/utils/motion';
@@ -192,13 +193,40 @@
 		// Batch update order indices
 		await habitsActions.updateHabitOrders(updates);
 	}
+
+	// Hold the skeleton for a beat once it is on screen so it reads as a state
+	// rather than a flash before the cards arrive.
+	const SKELETON_MIN_MS = 320;
+	let showSkeleton = $state(props.isLoading);
+	let skeletonSince = props.isLoading ? performance.now() : 0;
+	let skeletonTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		if (props.isLoading) {
+			untrack(() => {
+				if (!showSkeleton) {
+					showSkeleton = true;
+					skeletonSince = performance.now();
+				}
+			});
+			return;
+		}
+		const remaining = Math.max(0, SKELETON_MIN_MS - (performance.now() - skeletonSince));
+		clearTimeout(skeletonTimer);
+		if (remaining === 0) {
+			untrack(() => (showSkeleton = false));
+		} else {
+			skeletonTimer = setTimeout(() => (showSkeleton = false), remaining);
+		}
+		return () => clearTimeout(skeletonTimer);
+	});
 </script>
 
 <div class="h-full overflow-hidden">
 	<div
 		class="scrollbar-hide mx-auto h-full max-w-4xl overflow-y-scroll px-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 sm:px-4"
 	>
-		{#if props.isLoading}
+		{#if showSkeleton}
 			<!-- Skeleton loading state -->
 			<div class="space-y-4">
 				{#each Array(3) as _, i (i)}
@@ -244,9 +272,10 @@
 					>
 						<div
 							in:fly={motion({
-								y: 8,
-								duration: DUR.base,
-								delay: Math.min(index, 5) * 35
+								x: 22,
+								duration: DUR.slow,
+								delay: Math.min(index, 6) * 45,
+								easing: cubicOut
 							})}
 						>
 							<HabitCard

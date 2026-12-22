@@ -62,7 +62,7 @@
 		clearTimeout(popTimer);
 		requestAnimationFrame(() => {
 			popping = true;
-			popTimer = setTimeout(() => (popping = false), 500);
+			popTimer = setTimeout(() => (popping = false), 560);
 		});
 	}
 
@@ -291,6 +291,6 @@
 	}
 
 	.status-pop {
-		animation: status-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+		animation: status-pop 430ms cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
 </style>

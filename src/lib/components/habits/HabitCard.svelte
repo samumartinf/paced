@@ -53,7 +53,7 @@
 		clearTimeout(celebrateTimer);
 		requestAnimationFrame(() => {
 			celebrating = true;
-			celebrateTimer = setTimeout(() => (celebrating = false), 700);
+			celebrateTimer = setTimeout(() => (celebrating = false), 780);
 		});
 	}
 	let cardElement: HTMLElement;
@@ -420,7 +420,7 @@
 	}
 
 	.habit-pop {
-		animation: habit-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+		animation: habit-pop 470ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 	}
 
 	/* Ring that expands out of the button and fades */
@@ -436,6 +436,6 @@
 	}
 
 	.habit-ring {
-		animation: habit-ring 630ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+		animation: habit-ring 700ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
 	}
 </style>
