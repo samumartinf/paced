@@ -8,6 +8,7 @@
 	} from '$lib/types';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
+	import { vibrate } from '$lib/utils/motion';
 
 	let {
 		habit,
@@ -19,6 +20,17 @@
 
 	let internalCompletions = $state(completions);
 	let isUpdating = $state(false);
+	let celebrating = $state(false);
+	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function celebrate() {
+		celebrating = false;
+		clearTimeout(celebrateTimer);
+		requestAnimationFrame(() => {
+			celebrating = true;
+			celebrateTimer = setTimeout(() => (celebrating = false), 700);
+		});
+	}
 
 	$effect(() => {
 		internalCompletions = completions;
@@ -48,6 +60,11 @@
 
 		const now = new Date();
 		const wasComplete = dailyCompletions >= goal;
+
+		if (!wasComplete) {
+			celebrate();
+			vibrate(12);
+		}
 
 		// Optimistic update
 		if (!wasComplete) {
@@ -130,7 +147,7 @@
 		<div
 			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 {fullyCompleted
 				? ''
-				: 'bg-muted'}"
+				: 'bg-muted'} {celebrating ? 'habit-pop' : ''}"
 			style={fullyCompleted ? `background-color: ${getColorRGB(habit.color)}` : ''}
 		>
 			<Check
@@ -141,3 +158,20 @@
 		</div>
 	{/if}
 </button>
+
+<style>
+	@keyframes habit-pop {
+		0% {
+			transform: scale(1);
+		}
+		35% {
+			transform: scale(1.18);
+		}
+		65% {
+			transform: scale(0.97);
+		}
+		100% {
+			transform: scale(1.05);
+		}
+	}
+</style>
