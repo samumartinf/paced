@@ -17,6 +17,9 @@
 	import HabitCompletionsModal from '$lib/components/habits/HabitCompletionsModal.svelte';
 	import * as m from '$lib/paraglide/messages';
 
+	/** True while this pane is the visible one. */
+	let { active = true }: { active?: boolean } = $props();
+
 	let showCompletionsModal = $state(false);
 	let selectedHabit = $state<Habit | null>(null);
 	let selectedCompletions = $state<HabitCompletion[]>([]);
@@ -36,6 +39,7 @@
 
 	// The dock's plus creates a habit on this screen.
 	$effect(() => {
+		if (!active) return;
 		dockActions.setPlus({
 			action: () => modalsActions.openNewHabit(),
 			label: m.habits_new_habit()
@@ -63,11 +67,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{m.dashboard_page_title()}</title>
-	<meta name="description" content={m.dashboard_page_description()} />
-</svelte:head>
-
 <div class="container mx-auto flex h-full max-w-3xl flex-col overflow-hidden px-4 pt-4 sm:px-6">
 	<!-- Habit list -->
 	<HabitList
@@ -78,19 +77,21 @@
 	/>
 </div>
 
-<!-- New Habit Sheet -->
-<NewHabitSheet
-	open={showNewHabitSheet}
-	onClose={() => modalsActions.closeNewHabit()}
-	onSave={handleSaveNewHabit}
-/>
-
-<!-- Completions Modal -->
-{#if selectedHabit}
-	<HabitCompletionsModal
-		habit={selectedHabit}
-		habitCompletions={selectedCompletions}
-		open={showCompletionsModal}
-		onClose={handleCloseCompletionsModal}
+{#if active}
+	<!-- New Habit Sheet -->
+	<NewHabitSheet
+		open={showNewHabitSheet}
+		onClose={() => modalsActions.closeNewHabit()}
+		onSave={handleSaveNewHabit}
 	/>
+
+	<!-- Completions Modal -->
+	{#if selectedHabit}
+		<HabitCompletionsModal
+			habit={selectedHabit}
+			habitCompletions={selectedCompletions}
+			open={showCompletionsModal}
+			onClose={handleCloseCompletionsModal}
+		/>
+	{/if}
 {/if}
