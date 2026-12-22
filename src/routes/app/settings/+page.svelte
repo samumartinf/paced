@@ -72,7 +72,10 @@
 		if (d === null) {
 			animateIn(listPaneEl, { x: -10, duration: DUR.base });
 		} else if (wasDetail !== null || isPhoneViewport()) {
-			animateIn(detailContentEl, isPhoneViewport() ? { x: 14, duration: 220 } : { duration: 160 });
+			animateIn(
+				detailContentEl,
+				isPhoneViewport() ? { x: 14, duration: DUR.base } : { duration: DUR.base }
+			);
 		}
 	});
 

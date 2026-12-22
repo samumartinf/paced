@@ -28,7 +28,7 @@
 		clearTimeout(celebrateTimer);
 		requestAnimationFrame(() => {
 			celebrating = true;
-			celebrateTimer = setTimeout(() => (celebrating = false), 700);
+			celebrateTimer = setTimeout(() => (celebrating = false), 780);
 		});
 	}
 
@@ -173,5 +173,9 @@
 		100% {
 			transform: scale(1.05);
 		}
+	}
+
+	:global(.habit-pop) {
+		animation: habit-pop 470ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 	}
 </style>
