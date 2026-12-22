@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.25](https://github.com/samumartinf/paced/compare/paced-v0.1.24...paced-v0.1.25) (2026-12-22)
+
+
+### Features
+
+* bigger sheet close button, centred kanban carousel, simpler install drawer ([467777e](https://github.com/samumartinf/paced/commit/467777e609a04071223d3950f14fc5c316722460))
+* **habits:** full-height habit list, drop page header, clear the FAB ([418f806](https://github.com/samumartinf/paced/commit/418f806644636071a86016cf0c7c51152927fd26))
+* install modal redesign, drop habit completions tab, mobile kanban, Android safe area ([bc69d0b](https://github.com/samumartinf/paced/commit/bc69d0b5842eed0dab93e973abeec20b111aeb85))
+* **nav:** dock the orbs with the tab bar, chrome for settings, Home tab ([20ce9a2](https://github.com/samumartinf/paced/commit/20ce9a219e84ce6098ef769177000212e3cbb8a2))
+* **nav:** floating glass tab bar — Home · Tasks · Habits ([06e7e6e](https://github.com/samumartinf/paced/commit/06e7e6e5a7f5901397b3b9b0dbb5015e95834b4c))
+* **nav:** floating glass tab bar (Home · Tasks · Habits + settings orb) ([2e0353a](https://github.com/samumartinf/paced/commit/2e0353a84d5071f9c5f9a5bb7742390d1a3e0cd4))
+* **nav:** swipe canvas — Home · Tasks · Habits as one horizontal pager ([92c0b5a](https://github.com/samumartinf/paced/commit/92c0b5a6e6194ad8844528a13e1dc1a7c55ed5bf))
+* **nav:** swipe canvas — the three tabs become one horizontal pager ([e4df87d](https://github.com/samumartinf/paced/commit/e4df87db61aeaaa877dbff9fae0c517dcb206772))
+* **settings:** drop title banner, move destructive rows to bottom, fix mobile cutoff ([7e125b9](https://github.com/samumartinf/paced/commit/7e125b98a2e72025c45489a801d74f1594405297))
+* **settings:** iOS-style grouped list on phones, two-panel on tablet/desktop ([ba6a24b](https://github.com/samumartinf/paced/commit/ba6a24b6dfb39485cc1ebddd29fa314f8f255cbb))
+* **settings:** Support Paced as an in-settings detail screen ([f6534b8](https://github.com/samumartinf/paced/commit/f6534b8984422da46f2975eccdb28940038de901))
+* **settings:** two-pane settings with sidebar, search and AI access section ([94d7bf7](https://github.com/samumartinf/paced/commit/94d7bf732d90a0eaffdd75f2af5a2a8c31b10020))
+* **sharing:** Share sheet, people lookup hook and display names ([6cf12c2](https://github.com/samumartinf/paced/commit/6cf12c22ffed95b1ea79b17cc31fdcfa2ca4c2a2))
+* **support:** Support Paced page with Polar checkout links ([0ce57de](https://github.com/samumartinf/paced/commit/0ce57deaff91311f1fbe66ccfb0c641812b13e5b))
+* **ui:** motion pass — tab transitions, completion moment, FLIP lists, settings push/pop ([dde1349](https://github.com/samumartinf/paced/commit/dde13490667105fc89407335a8ca41cd505c15aa))
+* **ui:** motion pass — tab transitions, completion moment, FLIP lists, settings push/pop ([6719c6b](https://github.com/samumartinf/paced/commit/6719c6bd64b28d820d731d4edea9a2e566fc466b))
+* **ui:** tune motion timings, hold the skeleton, touch-drag on the kanban carousel ([3ded8c7](https://github.com/samumartinf/paced/commit/3ded8c78cb37f8977feda2105cad0a443b60f069))
+
+
+### Bug Fixes
+
+* **habits:** no skeleton when data is already cached ([b36fb74](https://github.com/samumartinf/paced/commit/b36fb74ad389e1b2b1ca6bee6a3c81bd358c6e00))
+* long task descriptions could not be scrolled on a phone ([a21f1f4](https://github.com/samumartinf/paced/commit/a21f1f487016870e071a56d3bbf46ed3c34f199c))
+* **ui:** slower tab glide, no autofocus, faster habit sheet, tap-to-open calendar ([ca580a7](https://github.com/samumartinf/paced/commit/ca580a7cc9efa2a0dd32b1f1e1942222b53328d0))
+* **ui:** slower tab glide, no autofocus, faster habit sheet, tap-to-open calendar ([6491fc0](https://github.com/samumartinf/paced/commit/6491fc060927665bf7b02152f6c9578564913271))
+
 ## [0.1.24](https://github.com/samumartinf/paced/compare/paced-v0.1.23...paced-v0.1.24) (2026-12-21)
 
 
