@@ -23,6 +23,7 @@
 	let showCompletionsModal = $state(false);
 	let selectedHabit = $state<Habit | null>(null);
 	let selectedCompletions = $state<HabitCompletion[]>([]);
+	let selectedDate = $state<Date | null>(null);
 	let showNewHabitSheet = $derived(getShowNewHabit());
 
 	onMount(async () => {
@@ -53,11 +54,16 @@
 	}
 
 	function handleOpenCompletionsModal(
-		event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+		event: CustomEvent<{ habit: Habit; completions: HabitCompletion[]; date?: Date }>
 	) {
 		selectedHabit = event.detail.habit;
 		selectedCompletions = event.detail.completions;
-		showCompletionsModal = true;
+		selectedDate = event.detail.date ?? null;
+		// Mount the modal closed, then open it on the next frame: Svelte only
+		// plays in:/out: transitions on a block that changes state, not on the
+		// initial render of a freshly mounted component.
+		showCompletionsModal = false;
+		requestAnimationFrame(() => (showCompletionsModal = true));
 	}
 
 	function handleCloseCompletionsModal() {
@@ -91,6 +97,7 @@
 			habit={selectedHabit}
 			habitCompletions={selectedCompletions}
 			open={showCompletionsModal}
+			initialDate={selectedDate}
 			onClose={handleCloseCompletionsModal}
 		/>
 	{/if}
