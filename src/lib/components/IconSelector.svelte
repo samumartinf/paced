@@ -29,14 +29,20 @@
 		])
 	);
 
-	// Filtered icons
-	const filteredIcons = $derived(() =>
+	// Filtered icons. Rendering every lucide icon (1500+) when the sheet opens
+	// was what made it take ~0.7s to appear — show a short slice and let the
+	// search narrow it down instead.
+	const MAX_VISIBLE = 96;
+	const matches = $derived(
 		iconsData.filter(
 			(icon) =>
+				search.trim() === '' ||
 				icon.name.toLowerCase().includes(search.toLowerCase()) ||
 				(icon.tags?.some((tag) => tag.toLowerCase().includes(search.toLowerCase())) ?? false)
 		)
 	);
+	const visibleIcons = $derived(matches.slice(0, MAX_VISIBLE));
+	const hiddenCount = $derived(matches.length - visibleIcons.length);
 </script>
 
 <div class="relative w-full">
@@ -50,7 +56,7 @@
 		<div
 			class="grid h-auto grid-cols-6 items-center justify-center gap-2 sm:grid-cols-8 sm:gap-1.5 md:grid-cols-10"
 		>
-			{#each filteredIcons() as icon}
+			{#each visibleIcons as icon}
 				{#if iconComponentMap[icon.name]}
 					<Button
 						variant="secondary"
@@ -68,5 +74,10 @@
 				{/if}
 			{/each}
 		</div>
+		{#if hiddenCount > 0}
+			<p class="px-1 pt-2 text-center text-xs text-muted-foreground">
+				{m.icon_picker_more()}
+			</p>
+		{/if}
 	</div>
 </div>

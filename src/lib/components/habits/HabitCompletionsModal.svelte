@@ -10,7 +10,7 @@
 	import HabitCompletionCalendar from './HabitCompletionCalendar.svelte';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import HabitIcon from './HabitIcon.svelte';
-	import { today, getLocalTimeZone } from '@internationalized/date';
+	import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date';
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, Trash2, Calendar as CalendarIcon, Check, X, RotateCcw } from '@lucide/svelte';
 	import { getColorRGB } from '$lib/utils/utils';
@@ -23,15 +23,27 @@
 		habit,
 		habitCompletions,
 		open = $bindable(),
-		onClose
+		onClose,
+		initialDate = null
 	}: {
 		habit: Habit;
 		habitCompletions: HabitCompletion[];
 		open: boolean;
 		onClose: () => void;
+		/** Day to open on (tapped in the habit grid); defaults to today. */
+		initialDate?: Date | null;
 	} = $props();
 
 	let selectedDate = $state(today(getLocalTimeZone()));
+
+	// Follow the tapped day each time the modal opens.
+	$effect(() => {
+		if (!open) return;
+		const day = initialDate;
+		selectedDate = day
+			? new CalendarDate(day.getFullYear(), day.getMonth() + 1, day.getDate())
+			: today(getLocalTimeZone());
+	});
 	let isLoading = $state(false);
 	let localCompletions = $state<HabitCompletion[]>(habitCompletions);
 

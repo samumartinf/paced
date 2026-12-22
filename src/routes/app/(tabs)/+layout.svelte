@@ -49,12 +49,52 @@
 		return el.scrollLeft / (el.clientWidth || 1);
 	}
 
+	let tweenRaf = 0;
+
+	function cancelTween() {
+		if (tweenRaf) {
+			cancelAnimationFrame(tweenRaf);
+			tweenRaf = 0;
+		}
+		// hand snapping back to CSS (no-op when nothing was tweening)
+		if (pagerEl) pagerEl.style.scrollSnapType = '';
+	}
+
+	// Tab taps and in-app links glide across the canvas: the browser's own
+	// smooth scroll is fast enough to read as a jump, so we ease it over 640ms
+	// instead (still interruptible — a touch or wheel cancels the tween).
+	// Snapping is suspended for the duration: assigning scrollLeft while
+	// scroll-snap-type is mandatory makes the browser hop pane to pane.
+	function animateScrollTo(el: HTMLDivElement, left: number, duration = 640) {
+		cancelTween();
+		const start = el.scrollLeft;
+		const delta = left - start;
+		if (Math.abs(delta) < 1) return;
+		el.style.scrollSnapType = 'none';
+		const t0 = performance.now();
+		const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+		const step = (now: number) => {
+			const t = Math.min(1, (now - t0) / duration);
+			el.scrollLeft = start + delta * ease(t);
+			if (t < 1) {
+				tweenRaf = requestAnimationFrame(step);
+			} else {
+				tweenRaf = 0;
+				el.style.scrollSnapType = '';
+			}
+		};
+		tweenRaf = requestAnimationFrame(step);
+	}
+
 	function scrollToIndex(index: number, smooth: boolean) {
 		const el = pagerEl;
 		if (!el) return;
 		const left = index * el.clientWidth;
-		if (smooth && !prefersReducedMotion()) el.scrollTo({ left, behavior: 'smooth' });
-		else el.scrollLeft = left;
+		if (smooth && !prefersReducedMotion()) animateScrollTo(el, left);
+		else {
+			cancelTween();
+			el.scrollLeft = left;
+		}
 	}
 
 	function handleScroll() {
@@ -130,7 +170,13 @@
 </svelte:head>
 
 <div class="nav-pager-shell">
-	<div class="nav-pager" bind:this={pagerEl} onscroll={handleScroll}>
+	<div
+		class="nav-pager"
+		bind:this={pagerEl}
+		onscroll={handleScroll}
+		onpointerdown={cancelTween}
+		onwheel={cancelTween}
+	>
 		<section class="nav-pane" inert={routeIndex !== 0}>
 			{#if mounted[0]}<HomeScreen active={routeIndex === 0} />{/if}
 		</section>
