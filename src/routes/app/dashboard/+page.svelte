@@ -109,7 +109,7 @@
 </svelte:head>
 
 <div
-	class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4 sm:px-6"
+	class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6"
 >
 	<!-- Habits -->
 	<section>

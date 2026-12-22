@@ -1,5 +1,6 @@
 <script lang="ts">
 	import NavBar from '$lib/components/NavBar.svelte';
+	import TabBar from '$lib/components/TabBar.svelte';
 	import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { ModeWatcher } from 'mode-watcher';
@@ -25,6 +26,20 @@
 	let showRatingModal = $state(false);
 	let contentEl = $state<HTMLDivElement | null>(null);
 	let lastPath = '';
+
+	// The three main screens own the bottom of the display: they hide the top bar
+	// and show the floating tab capsule instead.
+	const TAB_ROUTES = ['dashboard', 'todos', 'habits'];
+	let segment = $derived(page.url.pathname.split('/')[2] || 'dashboard');
+	let isTabRoute = $derived(TAB_ROUTES.includes(segment));
+	let shellStyle = $derived(
+		[
+			isTabRoute ? 'padding-top: env(safe-area-inset-top)' : '',
+			isAndroidDevice ? 'padding-bottom: env(safe-area-inset-bottom)' : ''
+		]
+			.filter(Boolean)
+			.join('; ')
+	);
 
 	// Tab-to-tab motion: the content breathes in (8px rise + fade on phones,
 	// a 2px nudge on desktop) while the navbar stays put.
@@ -92,13 +107,15 @@
 <Toaster />
 <RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />
 <AuthGuard>
-	<div
-		class="flex h-dvh flex-col bg-background"
-		style={isAndroidDevice ? 'padding-bottom: env(safe-area-inset-bottom)' : ''}
-	>
-		<NavBar />
+	<div class="flex h-dvh flex-col bg-background" style={shellStyle}>
+		{#if !isTabRoute}
+			<NavBar />
+		{/if}
 		<div bind:this={contentEl} class="min-h-0 flex-1 overflow-hidden">
 			{@render children()}
 		</div>
+		{#if isTabRoute}
+			<TabBar />
+		{/if}
 	</div>
 </AuthGuard>
