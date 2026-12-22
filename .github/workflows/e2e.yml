@@ -1,0 +1,92 @@
+name: E2E
+
+# Playwright smoke test against a throwaway local PocketBase + the Vite dev
+# server. The test logs in through the auth store (dynamic import of /src),
+# which only works against `pnpm dev`, not a build + preview.
+#
+# PocketBase version is pinned to the one deploy/pocketbase.Dockerfile ships
+# (0.40.3). The repo's pb_migrations/ and pb_hooks/ are applied on startup.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright smoke (dev server + PocketBase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PB_VERSION: 0.40.3
+      PUBLIC_POCKETBASE_URL: http://127.0.0.1:8090
+      POCKETBASE_URL: http://127.0.0.1:8090
+      E2E_EMAIL: qa-smoke@paced.test
+      E2E_PASSWORD: smoke-qa-pass-1234
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Paraglide messages are generated (gitignored) and imported by the app.
+      - name: Generate i18n messages
+        run: pnpm run gen:i18n
+
+      - name: Download PocketBase
+        run: |
+          set -euo pipefail
+          curl -fsSL -o pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_amd64.zip"
+          mkdir -p "$RUNNER_TEMP/pb"
+          unzip -q -o pb.zip -d "$RUNNER_TEMP/pb"
+          chmod +x "$RUNNER_TEMP/pb/pocketbase"
+          echo "$RUNNER_TEMP/pb" >> "$GITHUB_PATH"
+
+      - name: Start PocketBase
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pb_data"
+          pocketbase serve --http=127.0.0.1:8090 \
+            --dir="$RUNNER_TEMP/pb_data" \
+            --migrationsDir="$PWD/pb_migrations" \
+            --hooksDir="$PWD/pb_hooks" \
+            --hooksWatch=false > "$RUNNER_TEMP/pocketbase.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8090/api/health > /dev/null; then
+              echo "PocketBase is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "PocketBase did not become healthy:"
+          cat "$RUNNER_TEMP/pocketbase.log"
+          exit 1
+
+      - name: Create QA user
+        run: node tests/e2e/qa-user.mjs create
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Playwright's webServer starts `pnpm dev --port 5180` itself.
+      - name: Run Playwright smoke test
+        run: npx playwright test
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

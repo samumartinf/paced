@@ -59,6 +59,5 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
-  # E2E (Playwright) is intentionally not in CI yet: the suite needs a live
-  # PocketBase and a review of the current specs. Add a job once the flows
-  # and fixtures are settled — see tests/e2e.
+  # E2E (Playwright smoke) runs in its own workflow — .github/workflows/e2e.yml —
+  # because it needs a throwaway PocketBase and the dev server.
