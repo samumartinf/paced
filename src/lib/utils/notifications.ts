@@ -1,11 +1,19 @@
 /**
- * Notification utility for task reminders.
- * Tier 1: Uses native OS-level notification scheduling via Tauri Rust commands.
- * On iOS this goes through UNUserNotificationCenter, on Android through AlarmManager.
- * Falls back to Web Notifications API with setTimeout when not running in Tauri.
+ * Task reminder notifications.
  *
- * PRIVACY: Notification body is always generic ("Tap to open"), never exposes
- * task descriptions (which may contain HTML). Task titles appear in the title.
+ * Tier 1: the OS owns the schedule (UNUserNotificationCenter on iOS, AlarmManager
+ * on Android) via the Rust commands in src-tauri/src/lib.rs, so a reminder still
+ * fires when the app has been killed. Outside Tauri the only option is a
+ * setTimeout chain, which dies with the tab (and can't outlast 24.8 days at once).
+ *
+ * Dates: PocketBase returns date fields as "YYYY-MM-DD HH:MM:SS.SSSZ" — a space
+ * where ISO-8601 wants a `T`. The Rust command and the iOS parser both reject
+ * that, so `reminderDate()` is the one normaliser and everything handed to the
+ * native scheduler goes out as a strict `toISOString()`.
+ *
+ * PRIVACY: the notification body is always generic ("Tap to open") and never
+ * exposes task descriptions (which may contain HTML). The task title is the
+ * notification title.
  */
 
 import { isTauri } from '$lib/stores/tauri.svelte';
@@ -19,8 +27,39 @@ import {
 // Generic notification body — never reveals task descriptions (may contain HTML)
 const NOTIFICATION_BODY = 'Tap to open';
 
-// Track scheduled notification IDs so they can be cancelled
+// setTimeout's delay is a signed 32-bit int: longer delays fire immediately.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+// Pending web timers, per task.
 const scheduledTimers = new Map<string, ReturnType<typeof setTimeout>>();
+// taskId → the fire time (epoch ms) that is currently armed, native or web.
+const armedFor = new Map<string, number>();
+
+/**
+ * Parse a stored reminder timestamp into a Date.
+ *
+ * Accepts both shapes the value can have: our own `toISOString()` output and
+ * PocketBase's `YYYY-MM-DD HH:MM:SS.SSSZ`. Returns null when unparseable (e.g. '').
+ */
+export function reminderDate(value: string | null | undefined): Date | null {
+	if (!value) return null;
+	const date = new Date(value.trim().replace(' ', 'T'));
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * The notification identifier the Rust side derives from a task id
+ * (`task_id_to_notification_id` in src-tauri/src/lib.rs): a 31-multiplier fold
+ * into a u32, reinterpreted as i32. Needed to map a tapped notification back to
+ * its task.
+ */
+export function notificationIdForTaskId(taskId: string): number {
+	let acc = 0;
+	for (const byte of new TextEncoder().encode(taskId)) {
+		acc = (Math.imul(acc, 31) + byte) >>> 0;
+	}
+	return acc | 0;
+}
 
 /**
  * Request notification permission from the user.
@@ -99,30 +138,56 @@ export async function abstractSendNotification(title: string, body: string): Pro
 }
 
 /**
- * Schedule a native OS-level notification for a task at its reminder time.
+ * Arm the web fallback timer for a reminder. Chained: setTimeout can only wait
+ * ~24.8 days at a time, so a longer wait is split into steps.
+ */
+function armWebTimer(taskId: string, title: string, fireAt: number): void {
+	const remaining = fireAt - Date.now();
+	const step = Math.min(Math.max(remaining, 0), MAX_TIMEOUT_MS);
+	const timer = setTimeout(async () => {
+		if (Date.now() < fireAt) {
+			armWebTimer(taskId, title, fireAt);
+			return;
+		}
+		scheduledTimers.delete(taskId);
+		armedFor.delete(taskId);
+		await abstractSendNotification(title, NOTIFICATION_BODY);
+	}, step);
+	scheduledTimers.set(taskId, timer);
+}
+
+/**
+ * Schedule (or re-arm) the reminder for a task.
  *
- * On mobile (iOS/Android), this schedules via the OS so the notification
- * fires even when the app is killed. On desktop/web, falls back to setTimeout.
- *
- * Notification body is always generic — never exposes task descriptions.
- * Task title appears in the notification title for context.
+ * This is the single place that decides whether a task should have a reminder
+ * armed: a completed, archived, un-reminded or already-due task cancels whatever
+ * was armed for it instead. Calling it for an unchanged, already-armed task is a
+ * no-op — `scheduleAllReminders` runs on every fetch and a cancel+re-add in that
+ * moment could drop a reminder that is firing right now.
  */
 export async function scheduleTaskReminder(task: Task): Promise<void> {
-	if (!task.reminderEnabled || !task.reminderDateTime) return;
-	if (task.status === 'done' || task.status === 'archived') return;
+	const due = reminderDate(task.reminderDateTime);
+	const fireAt = due ? due.getTime() : Number.NaN;
+	const shouldArm =
+		task.reminderEnabled === true &&
+		due !== null &&
+		fireAt > Date.now() &&
+		task.status !== 'done' &&
+		task.status !== 'archived';
 
-	// Cancel any existing notification for this task first
+	if (!shouldArm) {
+		// Cancel the arm of a task that has been completed, archived, un-reminded
+		// or moved into the past (also catches an arm from a previous session,
+		// where our in-memory map is empty but the OS still holds it).
+		if (task.reminderEnabled || armedFor.has(task.id)) {
+			await cancelTaskReminder(task.id);
+		}
+		return;
+	}
+
+	if (armedFor.get(task.id) === fireAt) return;
+
 	await cancelTaskReminder(task.id);
-
-	const reminderTime = new Date(task.reminderDateTime).getTime();
-	const now = Date.now();
-
-	// Don't schedule if the reminder time is in the past
-	if (reminderTime <= now) return;
-
-	// Native scheduling can handle long-range schedules (30-day sanity cap)
-	const MAX_SCHEDULE_AHEAD = 30 * 24 * 60 * 60 * 1000;
-	if (reminderTime - now > MAX_SCHEDULE_AHEAD) return;
 
 	if (isTauri()) {
 		try {
@@ -131,22 +196,17 @@ export async function scheduleTaskReminder(task: Task): Promise<void> {
 				id: task.id,
 				title: task.title,
 				body: NOTIFICATION_BODY,
-				fireAt: task.reminderDateTime
+				fireAt: due.toISOString()
 			});
+			armedFor.set(task.id, fireAt);
 			return;
 		} catch (e) {
 			console.warn('Native notification scheduling failed, falling back to setTimeout', e);
 		}
 	}
 
-	// Web fallback: setTimeout-based scheduling (dies when tab closes)
-	const delay = reminderTime - now;
-	const timer = setTimeout(async () => {
-		await abstractSendNotification(task.title, NOTIFICATION_BODY);
-		scheduledTimers.delete(task.id);
-	}, delay);
-
-	scheduledTimers.set(task.id, timer);
+	armWebTimer(task.id, task.title, fireAt);
+	armedFor.set(task.id, fireAt);
 }
 
 /**
@@ -160,6 +220,7 @@ export async function cancelTaskReminder(taskId: string): Promise<void> {
 		clearTimeout(timer);
 		scheduledTimers.delete(taskId);
 	}
+	armedFor.delete(taskId);
 
 	// Cancel native notification if in Tauri
 	if (isTauri()) {
@@ -182,6 +243,7 @@ export async function cancelAllReminders(): Promise<void> {
 		clearTimeout(timer);
 	}
 	scheduledTimers.clear();
+	armedFor.clear();
 
 	// Cancel all native notifications if in Tauri
 	if (isTauri()) {
@@ -228,13 +290,40 @@ export function calculateReminderDateTime(
 }
 
 /**
- * Schedule reminders for all tasks that have them enabled.
- * Call this on app load and after tasks are fetched.
+ * Bring the OS in line with the task list. Call on load and after tasks change.
+ *
+ * - arms every task that should have a reminder (unchanged ones are skipped)
+ * - cancels arms whose task is no longer on the list
+ * - drops pending OS notifications that no longer belong to any task (a task
+ *   deleted or un-reminded on another device would otherwise keep firing)
  */
 export async function scheduleAllReminders(tasks: Task[]): Promise<void> {
-	await cancelAllReminders();
+	const keep = new Set<string>();
 
 	for (const task of tasks) {
+		keep.add(task.id);
 		await scheduleTaskReminder(task);
+	}
+
+	for (const id of [...armedFor.keys()]) {
+		if (!keep.has(id)) await cancelTaskReminder(id);
+	}
+
+	if (isTauri()) {
+		const wanted = tasks
+			.filter(
+				(task) =>
+					task.reminderEnabled === true &&
+					(reminderDate(task.reminderDateTime)?.getTime() ?? 0) > Date.now() &&
+					task.status !== 'done' &&
+					task.status !== 'archived'
+			)
+			.map((task) => task.id);
+		try {
+			const { invoke } = await import('@tauri-apps/api/core');
+			await invoke('prune_native_notifications', { keepIds: wanted });
+		} catch (e) {
+			console.warn('Failed to prune stale native notifications:', e);
+		}
 	}
 }

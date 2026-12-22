@@ -32,3 +32,11 @@ time = { version = "0.3", features = ["parsing", "macros", "serde"] }
 # iOS-specific dependencies for WKWebView configuration
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.5"
+
+# tauri-plugin-notification 2.3.3 force-unwraps an in-memory map in its iOS
+# delegate, so tapping a reminder that was armed in a previous session crashed
+# the app. The vendored copy carries that one-line fix (see
+# src-tauri/vendor/tauri-plugin-notification/README.paced.md). Remove this
+# block once the fix ships upstream (tauri-apps/plugins-workspace#3533).
+[patch.crates-io]
+tauri-plugin-notification = { path = "vendor/tauri-plugin-notification" }

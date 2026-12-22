@@ -15,7 +15,7 @@ export default ts.config(
 		// PocketBase JSVM migrations/hooks: `/// <reference path="../pb_data/types.d.ts" />`
 		// is the PB tooling convention and their globals (`migrate`, `onRecord*`,
 		// `$app`, `AutodateField`, ...) are injected at runtime by PocketBase.
-		ignores: ['pb_migrations/**', 'pb_hooks/**']
+		ignores: ['pb_migrations/**', 'pb_hooks/**', 'src-tauri/vendor/**', 'src-tauri/target/**']
 	},
 	js.configs.recommended,
 	...ts.configs.recommended,
