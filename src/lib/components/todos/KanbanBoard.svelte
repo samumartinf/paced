@@ -326,7 +326,9 @@
 <div class="flex h-full flex-col bg-background">
 	<!-- Kanban Columns -->
 	<div class="min-h-0 flex-1 overflow-hidden">
-		<div class="mx-auto h-full max-w-7xl px-0 py-4 sm:px-6 sm:py-6 lg:px-8">
+		<div
+			class="mx-auto h-full max-w-7xl px-0 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 lg:px-8"
+		>
 			<div
 				bind:this={boardEl}
 				class="scrollbar-hide flex h-full snap-x snap-mandatory justify-start gap-3 overflow-x-auto overscroll-x-contain px-[7.5vw] pb-2 sm:snap-none sm:justify-center sm:gap-6 sm:overflow-x-visible sm:px-0 sm:pb-0"
