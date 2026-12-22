@@ -1,6 +1,6 @@
 [package]
 name = "paced"
-version = "0.1.25"
+version = "0.1.26"
 description = "Habit tracking and task management that fits in your pocket"
 authors = ["Samuel Martin"]
 license = "AGPL-3.0-or-later"
