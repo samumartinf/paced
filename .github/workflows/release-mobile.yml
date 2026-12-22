@@ -107,8 +107,20 @@ jobs:
           path: src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
+      - name: Check Play credentials
+        id: play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON is not set — skipping the Google Play upload (AAB is still uploaded as an artifact)"
+          fi
+
       - name: Upload to Google Play
-        if: inputs.upload == true
+        if: inputs.upload == true && steps.play.outputs.configured == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -156,6 +168,7 @@ jobs:
         run: pnpm run gen:i18n
 
       - name: Configure Apple signing
+        id: apple
         env:
           APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -173,8 +186,10 @@ jobs:
               echo "APPLE_API_KEY=${APPLE_API_KEY}"
               echo "APPLE_API_ISSUER=${APPLE_API_ISSUER}"
             } >> "$GITHUB_ENV"
+            echo "configured=true" >> "$GITHUB_OUTPUT"
             echo "Apple API key configured (Admin key: cloud signing + provisioning)"
           else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Apple API key secrets are not set — building an unsigned IPA"
           fi
 
@@ -208,7 +223,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to TestFlight
-        if: inputs.upload == true
+        if: inputs.upload == true && steps.apple.outputs.configured == 'true'
         run: |
           xcrun altool --upload-app --type ios \
             --file "${{ steps.ipa.outputs.path }}" \
