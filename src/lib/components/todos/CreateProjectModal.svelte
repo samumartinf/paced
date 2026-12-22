@@ -185,7 +185,7 @@
 
 		<!-- Modal -->
 		<div
-			class="relative w-full max-w-md rounded-xl border border-border bg-card shadow-2xl"
+			class="relative max-h-[80dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center bottom;"
