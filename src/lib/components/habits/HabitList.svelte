@@ -6,6 +6,9 @@
 		HabitCompletionsRecord as HabitCompletion
 	} from '$lib/types';
 	import { createEventDispatcher } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { fly } from 'svelte/transition';
+	import { DUR, motion } from '$lib/utils/motion';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -236,40 +239,28 @@
 			<div class="space-y-4">
 				{#each props.habits as habit, index (habit.id)}
 					<div
-						style="--delay: {index * 150}ms"
-						class="animate-slide-in opacity-0 {dropIndicatorIndex === index
-							? 'border-t-2 border-primary pt-2'
-							: ''}"
+						animate:flip={{ duration: DUR.base }}
+						class={dropIndicatorIndex === index ? 'border-t-2 border-primary pt-2' : ''}
 					>
-						<HabitCard
-							{habit}
-							completions={props.completions[habit.id] ?? []}
-							isDragging={draggedHabit?.id === habit.id}
-							onDragSetup={setupDrag}
-							onDragCleanup={cleanupDrag}
-							onopenCompletionsModal={handleOpenCompletionsModal}
-						/>
+						<div
+							in:fly={motion({
+								y: 8,
+								duration: DUR.base,
+								delay: Math.min(index, 5) * 35
+							})}
+						>
+							<HabitCard
+								{habit}
+								completions={props.completions[habit.id] ?? []}
+								isDragging={draggedHabit?.id === habit.id}
+								onDragSetup={setupDrag}
+								onDragCleanup={cleanupDrag}
+								onopenCompletionsModal={handleOpenCompletionsModal}
+							/>
+						</div>
 					</div>
 				{/each}
 			</div>
 		{/if}
 	</div>
 </div>
-
-<style>
-	@keyframes slide-in {
-		0% {
-			opacity: 0;
-			transform: translateX(100px);
-		}
-		100% {
-			opacity: 1;
-			transform: translateX(0);
-		}
-	}
-
-	.animate-slide-in {
-		animation: slide-in 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-		animation-delay: var(--delay);
-	}
-</style>

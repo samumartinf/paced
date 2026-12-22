@@ -25,6 +25,7 @@
 	import { modalsActions } from '$lib/stores/modals.svelte';
 	import { impactFeedback } from '@tauri-apps/plugin-haptics';
 	import TaskDescription from './TaskDescription.svelte';
+	import { vibrate } from '$lib/utils/motion';
 
 	let {
 		task,
@@ -53,6 +54,17 @@
 	} = $props();
 
 	let itemElement: HTMLElement;
+	let popping = $state(false);
+	let popTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function popStatusIcon() {
+		popping = false;
+		clearTimeout(popTimer);
+		requestAnimationFrame(() => {
+			popping = true;
+			popTimer = setTimeout(() => (popping = false), 500);
+		});
+	}
 
 	// Setup drag when element is available
 	$effect(() => {
@@ -83,10 +95,13 @@
 	function handleStatusChange() {
 		if ('__TAURI__' in window) {
 			impactFeedback('medium');
+		} else {
+			vibrate(12);
 		}
 		if (task.status === 'todo') {
 			onTaskStatusChange?.(task.id, TasksStatusOptions['in-progress']);
 		} else if (task.status === 'in-progress') {
+			popStatusIcon();
 			onTaskStatusChange?.(task.id, TasksStatusOptions.done);
 		} else if (task.status === 'done') {
 			onTaskStatusChange?.(task.id, TasksStatusOptions.todo);
@@ -125,13 +140,15 @@
 			handleStatusChange();
 		}}
 	>
-		{#if task.status === 'done'}
-			<CircleCheckBig class="text-primary" />
-		{:else if task.status === 'in-progress'}
-			<CircleDot class="text-orange-500" />
-		{:else}
-			<CircleDashed class="text-muted-foreground" />
-		{/if}
+		<span class="flex items-center justify-center {popping ? 'status-pop' : ''}">
+			{#if task.status === 'done'}
+				<CircleCheckBig class="text-primary" />
+			{:else if task.status === 'in-progress'}
+				<CircleDot class="text-orange-500" />
+			{:else}
+				<CircleDashed class="text-muted-foreground" />
+			{/if}
+		</span>
 	</Button>
 
 	<!-- Priority Signal -->
@@ -259,3 +276,21 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	@keyframes status-pop {
+		0% {
+			transform: scale(0.8);
+		}
+		45% {
+			transform: scale(1.25);
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+
+	.status-pop {
+		animation: status-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+</style>

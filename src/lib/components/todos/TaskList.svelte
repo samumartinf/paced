@@ -5,7 +5,9 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { CircleDot, CircleDashed, CircleCheckBig, Plus, Archive } from '@lucide/svelte';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
-	import { slide } from 'svelte/transition';
+	import { slide, fade } from 'svelte/transition';
+	import { flip } from 'svelte/animate';
+	import { DUR } from '$lib/utils/motion';
 	import { quartOut } from 'svelte/easing';
 	import * as m from '$lib/paraglide/messages';
 	import { TasksStatusOptions } from '$lib/types';
@@ -382,18 +384,20 @@
 									{/each}
 								{:else}
 									{#each tasksByStatus()[status.key] as task (task.id)}
-										<TaskListItem
-											{task}
-											{projects}
-											{showArchived}
-											isDragging={draggedTask?.id === task.id}
-											onTaskClick={() => onTaskClick?.(task)}
-											onTaskStatusChange={onTaskMove}
-											{onTaskUpdate}
-											{onTaskDelete}
-											onDragSetup={(element) => setupDrag(element, task)}
-											onDragCleanup={() => cleanupDrag(task.id)}
-										/>
+										<div animate:flip={{ duration: DUR.base }} out:fade={{ duration: DUR.fast }}>
+											<TaskListItem
+												{task}
+												{projects}
+												{showArchived}
+												isDragging={draggedTask?.id === task.id}
+												onTaskClick={() => onTaskClick?.(task)}
+												onTaskStatusChange={onTaskMove}
+												{onTaskUpdate}
+												{onTaskDelete}
+												onDragSetup={(element) => setupDrag(element, task)}
+												onDragCleanup={() => cleanupDrag(task.id)}
+											/>
+										</div>
 									{/each}
 
 									<!-- Empty state for each section -->
