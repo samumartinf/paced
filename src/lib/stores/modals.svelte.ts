@@ -4,6 +4,7 @@ import type { ProjectsRecord as Project, TasksRecord as Task } from '$lib/types'
 let showCreateTask = $state(false);
 let showCreateProject = $state(false);
 let showEditTask = $state(false);
+let showNewHabit = $state(false);
 let sharingProject = $state<Project | undefined>(undefined);
 let editingProject = $state<Project | undefined>(undefined);
 let editingTask = $state<Task | undefined>(undefined);
@@ -22,6 +23,10 @@ export function getShowCreateProject() {
 
 export function getShowEditTask() {
 	return showEditTask;
+}
+
+export function getShowNewHabit() {
+	return showNewHabit;
 }
 
 export function getEditingProject() {
@@ -85,6 +90,15 @@ export const modalsActions = {
 		editingProject = undefined;
 	},
 
+	// Actions for the new-habit sheet (the bottom dock opens it)
+	openNewHabit() {
+		showNewHabit = true;
+	},
+
+	closeNewHabit() {
+		showNewHabit = false;
+	},
+
 	// Actions for the share sheet
 	openShareProject(project: Project) {
 		sharingProject = project;
@@ -99,6 +113,7 @@ export const modalsActions = {
 		showCreateTask = false;
 		showCreateProject = false;
 		showEditTask = false;
+		showNewHabit = false;
 		sharingProject = undefined;
 		editingProject = undefined;
 		editingTask = undefined;

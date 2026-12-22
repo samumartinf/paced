@@ -1,6 +1,6 @@
 <script lang="ts">
 	import NavBar from '$lib/components/NavBar.svelte';
-	import TabBar from '$lib/components/TabBar.svelte';
+	import BottomDock from '$lib/components/BottomDock.svelte';
 	import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
 	import { ModeWatcher } from 'mode-watcher';
@@ -27,11 +27,11 @@
 	let contentEl = $state<HTMLDivElement | null>(null);
 	let lastPath = '';
 
-	// The three main screens own the bottom of the display: they hide the top bar
-	// and show the floating tab capsule instead.
-	const TAB_ROUTES = ['dashboard', 'todos', 'habits'];
+	// Chrome screens own the bottom of the display: they hide the top NavBar and
+	// show the floating glass dock instead (tabs + settings + page action).
+	const CHROME_ROUTES = ['dashboard', 'todos', 'habits', 'settings', 'install'];
 	let segment = $derived(page.url.pathname.split('/')[2] || 'dashboard');
-	let isTabRoute = $derived(TAB_ROUTES.includes(segment));
+	let isTabRoute = $derived(CHROME_ROUTES.includes(segment));
 	let shellStyle = $derived(
 		[
 			isTabRoute ? 'padding-top: env(safe-area-inset-top)' : '',
@@ -115,7 +115,7 @@
 			{@render children()}
 		</div>
 		{#if isTabRoute}
-			<TabBar />
+			<BottomDock />
 		{/if}
 	</div>
 </AuthGuard>
