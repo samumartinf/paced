@@ -43,6 +43,9 @@
 				startDate: toPocketBaseDate(),
 				dailyCompletionGoal: habitData.dailyCompletionGoal || 1,
 				weeklyCompletionGoal: habitData.weeklyCompletionGoal || 5,
+				reminderEnabled: habitData.reminderEnabled ?? false,
+				reminderTime: habitData.reminderTime,
+				reminderTimezone: habitData.reminderTimezone,
 				userId: '0', // This will be enriched by the server
 				isInverse: false,
 				archived: false,

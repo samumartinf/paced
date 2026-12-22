@@ -17,9 +17,10 @@
 
 import { goto } from '$app/navigation';
 import { getTasks, tasksActions } from '$lib/stores/tasks.svelte';
+import { getHabits } from '$lib/stores/habits.svelte';
 import { modalsActions } from '$lib/stores/modals.svelte';
 import { isTauri } from '$lib/stores/tauri.svelte';
-import { notificationIdForTaskId } from '$lib/utils/notifications';
+import { habitNotificationId, notificationIdForTaskId } from '$lib/utils/notifications';
 
 export type NotificationTapPayload = {
 	actionId?: string;
@@ -50,8 +51,15 @@ export async function routeNotificationTap(
 		}
 	}
 
-	await goto('/app/todos');
-	if (task) modalsActions.openEditTask(task);
+	if (task) {
+		await goto('/app/todos');
+		modalsActions.openEditTask(task);
+		return;
+	}
+
+	// Not a task — maybe a habit reminder (same hash, `habit:` prefix in the id).
+	const habit = getHabits().find((h) => habitNotificationId(h.id) === notificationId);
+	if (habit) await goto('/app/habits');
 }
 
 /** Subscribe to notification taps. Call once, on the client, inside Tauri. */
