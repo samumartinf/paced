@@ -5,7 +5,7 @@
 		HabitsRecord as Habit,
 		HabitCompletionsRecord as HabitCompletion
 	} from '$lib/types';
-	import { createEventDispatcher, untrack } from 'svelte';
+	import { createEventDispatcher } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
@@ -194,29 +194,21 @@
 		await habitsActions.updateHabitOrders(updates);
 	}
 
-	// Hold the skeleton for a beat once it is on screen so it reads as a state
-	// rather than a flash before the cards arrive.
-	const SKELETON_MIN_MS = 320;
-	let showSkeleton = $state(props.isLoading);
-	let skeletonSince = props.isLoading ? performance.now() : 0;
+	// Local-first: cached habits render straight away — the skeleton is only for a
+	// genuinely empty cold load, and it waits a beat so a fast local read never
+	// flashes it.
+	const SKELETON_DELAY_MS = 180;
+	let showSkeleton = $state(false);
 	let skeletonTimer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
-		if (props.isLoading) {
-			untrack(() => {
-				if (!showSkeleton) {
-					showSkeleton = true;
-					skeletonSince = performance.now();
-				}
-			});
-			return;
-		}
-		const remaining = Math.max(0, SKELETON_MIN_MS - (performance.now() - skeletonSince));
+		const loading = props.isLoading;
+		const hasData = props.habits.length > 0;
 		clearTimeout(skeletonTimer);
-		if (remaining === 0) {
-			untrack(() => (showSkeleton = false));
+		if (loading && !hasData) {
+			skeletonTimer = setTimeout(() => (showSkeleton = true), SKELETON_DELAY_MS);
 		} else {
-			skeletonTimer = setTimeout(() => (showSkeleton = false), remaining);
+			showSkeleton = false;
 		}
 		return () => clearTimeout(skeletonTimer);
 	});
@@ -259,7 +251,7 @@
 					</div>
 				{/each}
 			</div>
-		{:else if props.habits.length === 0}
+		{:else if !props.isLoading && props.habits.length === 0}
 			<div class="rounded-lg border border-border/50 bg-card p-8 text-center">
 				<p class="mb-4 text-muted-foreground">{m.habits_no_habits_found()}</p>
 			</div>
