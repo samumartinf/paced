@@ -3,6 +3,7 @@
 	import '../app.css';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import { authActions } from '$lib/stores/auth-pocketbase.svelte';
+	import { initNotificationTaps } from '$lib/utils/notification-taps';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 
@@ -19,6 +20,8 @@
 		if (browser) {
 			// Initialize auth store early for the entire app
 			authActions.initAuth();
+			// A tapped reminder notification routes to its task (no-op outside Tauri)
+			void initNotificationTaps();
 		}
 	});
 </script>

@@ -294,7 +294,6 @@ export const tasksActions = {
 
 	// Update an existing task
 	updateTask: async (updatedTask: Task) => {
-		console.log('reminder time: ' + updatedTask.reminderDateTime);
 		// Store original task for potential rollback
 		const originalTask = internalTasks.find((t) => t.id === updatedTask.id);
 		if (!originalTask) {
@@ -430,6 +429,10 @@ export const tasksActions = {
 			);
 
 			await Promise.all(archivePromises);
+
+			// This path bypasses updateTask, so pull any reminder the archived
+			// task still has armed.
+			await Promise.all(doneTasks.map((task) => cancelTaskReminder(task.id)));
 
 			return { archivedCount: doneTasks.length };
 		} catch (err) {
