@@ -100,11 +100,21 @@ jobs:
       - name: Build Android AAB
         run: pnpm tauri android build --ci --aab true --apk false
 
+      - name: Locate AAB
+        id: aab
+        run: |
+          # The Tauri CLI builds one universal bundle: bundle/universalRelease/app-universal-release.aab
+          # (bundle/release/app-release.aab was the pre-2.x cargo-mobile2 layout).
+          AAB="$(find src-tauri/gen/android/app/build/outputs/bundle -name '*.aab' | head -1)"
+          test -n "$AAB" || { echo "::error::no .aab produced"; exit 1; }
+          echo "path=$AAB" >> "$GITHUB_OUTPUT"
+          echo "AAB: $AAB"
+
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-aab
-          path: src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab
+          path: ${{ steps.aab.outputs.path }}
           if-no-files-found: error
 
       - name: Check Play credentials
@@ -125,7 +135,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.paced.samuelmf
-          releaseFiles: src-tauri/gen/android/app/build/outputs/bundle/release/app-release.aab
+          releaseFiles: ${{ steps.aab.outputs.path }}
           track: ${{ inputs.play_track }}
           status: ${{ inputs.play_status }}
           releaseName: ${{ inputs.tag }}
