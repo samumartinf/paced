@@ -8,6 +8,7 @@
 	import { isIOS } from '$lib/stores/tauri.svelte';
 	import { isAndroidDevice as detectAndroidDevice } from '$lib/utils/platform';
 	import { onMount } from 'svelte';
+	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -22,6 +23,19 @@
 	let isAndroidDevice = $state(false);
 	let isIosDevice = $state(false);
 	let showRatingModal = $state(false);
+	let contentEl = $state<HTMLDivElement | null>(null);
+	let lastPath = '';
+
+	// Tab-to-tab motion: the content breathes in (8px rise + fade on phones,
+	// a 2px nudge on desktop) while the navbar stays put.
+	$effect(() => {
+		const path = page.url.pathname;
+		if (path === lastPath) return;
+		const first = lastPath === '';
+		lastPath = path;
+		if (first || !contentEl) return;
+		animateIn(contentEl, { y: isPhoneViewport() ? 8 : 2, duration: DUR.base });
+	});
 
 	// Watch for rating nudge trigger from task completions
 	$effect(() => {
@@ -83,7 +97,7 @@
 		style={isAndroidDevice ? 'padding-bottom: env(safe-area-inset-bottom)' : ''}
 	>
 		<NavBar />
-		<div class="min-h-0 flex-1 overflow-hidden">
+		<div bind:this={contentEl} class="min-h-0 flex-1 overflow-hidden">
 			{@render children()}
 		</div>
 	</div>
