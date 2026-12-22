@@ -258,7 +258,7 @@
 	"connect_ai_revoked": "Revoked",
 	"connect_ai_revoke": "Revoke",
 	"connect_ai_revoke_confirm_title": "Revoke this token?",
-	"connect_ai_revoke_confirm_desc": "This will immediately stop \u201C{name}\u201D from accessing your Paced account. This can\u2019t be undone.",
+	"connect_ai_revoke_confirm_desc": "This will immediately stop “{name}” from accessing your Paced account. This can’t be undone.",
 	"connect_ai_created": "Created",
 	"connect_ai_last_used": "Last used",
 	"connect_ai_never_used": "Never used",
@@ -402,5 +402,8 @@
 	"install_step_windows_3_title": "Confirm",
 	"install_step_windows_3_desc": "Click Install",
 	"install_step_windows_4_title": "Launch",
-	"install_step_windows_4_desc": "Find Paced in your Start Menu"
+	"install_step_windows_4_desc": "Find Paced in your Start Menu",
+	"habit_form_reminder_label": "Reminder",
+	"habit_form_reminder_time_label": "Reminder time",
+	"habit_form_reminder_every_day": "Every day"
 }

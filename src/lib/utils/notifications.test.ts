@@ -8,11 +8,15 @@ vi.mock('@tauri-apps/plugin-notification', () => ({
 	requestPermission: vi.fn(async () => 'granted')
 }));
 
-import type { TasksRecord as Task } from '$lib/types';
+import type { TasksRecord as Task, HabitsRecord as Habit } from '$lib/types';
 import {
+	habitNotificationId,
+	nextHabitReminderAt,
 	notificationIdForTaskId,
 	reminderDate,
+	scheduleAllHabitReminders,
 	scheduleAllReminders,
+	scheduleHabitReminder,
 	scheduleTaskReminder,
 	cancelAllReminders
 } from './notifications';
@@ -143,5 +147,92 @@ describe('scheduleAllReminders', () => {
 
 		await scheduleAllReminders([a]); // b deleted elsewhere
 		expect(vi.getTimerCount()).toBe(1);
+	});
+});
+
+function makeHabit(overrides: Record<string, unknown> = {}): Habit {
+	return {
+		id: 'h1',
+		name: 'Meditate',
+		archived: false,
+		reminderEnabled: true,
+		reminderTime: '07:30',
+		...overrides
+	} as unknown as Habit;
+}
+
+describe('habit reminders', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-22T12:00:00'));
+	});
+
+	afterEach(async () => {
+		await cancelAllReminders();
+		vi.useRealTimers();
+	});
+
+	it('picks today when the time is still ahead, otherwise tomorrow', () => {
+		const now = new Date('2026-12-22T12:00:00');
+		expect(nextHabitReminderAt('13:15', now)!.getTime()).toBe(
+			new Date('2026-12-22T13:15:00').getTime()
+		);
+		expect(nextHabitReminderAt('07:30', now)!.getTime()).toBe(
+			new Date('2026-12-23T07:30:00').getTime()
+		);
+		// exactly now counts as passed → tomorrow
+		expect(nextHabitReminderAt('12:00', now)!.getTime()).toBe(
+			new Date('2026-12-23T12:00:00').getTime()
+		);
+	});
+
+	it('rejects missing or malformed reminder times', () => {
+		expect(nextHabitReminderAt(undefined)).toBeNull();
+		expect(nextHabitReminderAt('')).toBeNull();
+		expect(nextHabitReminderAt('25:00')).toBeNull();
+		expect(nextHabitReminderAt('9am')).toBeNull();
+	});
+
+	it('arms one timer and is idempotent', async () => {
+		await scheduleHabitReminder(makeHabit());
+		expect(vi.getTimerCount()).toBe(1);
+		await scheduleHabitReminder(makeHabit());
+		expect(vi.getTimerCount()).toBe(1);
+	});
+
+	it('cancels when disabled or archived', async () => {
+		await scheduleHabitReminder(makeHabit());
+		expect(vi.getTimerCount()).toBe(1);
+		await scheduleHabitReminder(makeHabit({ reminderEnabled: false }));
+		expect(vi.getTimerCount()).toBe(0);
+
+		await scheduleHabitReminder(makeHabit());
+		await scheduleHabitReminder(makeHabit({ archived: true }));
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('re-arms when the reminder time changes', async () => {
+		await scheduleHabitReminder(makeHabit());
+		await scheduleHabitReminder(makeHabit({ reminderTime: '13:00' }));
+		expect(vi.getTimerCount()).toBe(1);
+	});
+
+	it('keeps task and habit arms independent when either list reloads', async () => {
+		await scheduleAllReminders([makeTask()]);
+		await scheduleAllHabitReminders([makeHabit()]);
+		expect(vi.getTimerCount()).toBe(2);
+
+		// a task fetch must not drop habit reminders
+		await scheduleAllReminders([makeTask()]);
+		expect(vi.getTimerCount()).toBe(2);
+
+		// an empty habit list cancels only the habit
+		await scheduleAllHabitReminders([]);
+		expect(vi.getTimerCount()).toBe(1);
+	});
+
+	it('gives habits their own notification id namespace', () => {
+		expect(habitNotificationId('abc123')).toBe(notificationIdForTaskId('habit:abc123'));
+		expect(habitNotificationId('abc123')).not.toBe(notificationIdForTaskId('abc123'));
 	});
 });
