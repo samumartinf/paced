@@ -374,12 +374,7 @@
 </div>
 
 <!-- Detail Sheet -->
-<HabitSheet
-	{habit}
-	habitCompletions={completions}
-	open={showDetailSheet}
-	onClose={handleSheetClose}
-/>
+<HabitSheet {habit} open={showDetailSheet} onClose={handleSheetClose} />
 
 <style>
 	@keyframes ringPulse {

@@ -75,7 +75,7 @@
 	>
 		<div
 			class="scrollbar-hide flex h-full flex-col overflow-y-auto"
-			style="padding-top: env(--safe-area-inset-top, 0px);"
+			style="padding-top: env(safe-area-inset-top, 0px);"
 		>
 			<!-- Header -->
 			<Sheet.Header class="border-b border-border/50 px-6 pb-4 pt-6">

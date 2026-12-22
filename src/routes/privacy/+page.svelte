@@ -115,6 +115,34 @@
 							</div>
 						</section>
 
+						<!-- Sharing projects -->
+						<section class="mb-10">
+							<h2
+								class="mb-6 border-b border-gray-200 pb-2 text-2xl font-semibold text-gray-900 dark:border-gray-700 dark:text-white"
+							>
+								Sharing Projects with Other People
+							</h2>
+							<div class="rounded-lg bg-gray-50 p-6 dark:bg-gray-900">
+								<p class="mb-3 text-gray-700 dark:text-gray-300">
+									When you share a project, we store the email address you enter with that project
+									and show it to people who can already see the project. We store the display name
+									you set in Settings and show it to people you share projects with.
+								</p>
+								<p class="mb-3 text-gray-700 dark:text-gray-300">
+									To display a friendlier name than the email address, Paced checks whether an
+									account exists for the exact email address you typed. Only an exact match is
+									answered — the check cannot search for or list accounts. Each check requires you
+									to be signed in and is limited to 20 checks per hour per account and 60 per hour
+									per network address.
+								</p>
+								<p class="text-gray-700 dark:text-gray-300">
+									Each check is logged for abuse prevention (the email address checked, your
+									account, time and network address) and deleted after 30 days. Your device also
+									caches the result of a check locally for 7 days so the same check is not repeated.
+								</p>
+							</div>
+						</section>
+
 						<!-- Your rights -->
 						<section class="mb-10">
 							<h2

@@ -32,12 +32,12 @@
 
 {#if isAppSection}
 	<!-- Landing page layout - minimal, no sidebar -->
-	<main class="h-screen min-h-screen w-full flex-col bg-white pt-0 dark:bg-slate-900">
+	<main class="h-dvh w-full overflow-y-auto bg-white pt-0 dark:bg-slate-900">
 		{@render children()}
 	</main>
 {:else}
 	<!-- App layout with sidebar and navigation -->
-	<div class="flex h-screen bg-background">
+	<div class="flex h-dvh bg-background">
 		<!-- Main content -->
 		<main class="flex-1 overflow-hidden">
 			{@render children()}

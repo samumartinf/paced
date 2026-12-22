@@ -84,9 +84,9 @@
 		width: 100%;
 	}
 
-	/* Ensure the app root takes full height */
+	/* Ensure the app root takes full height (dvh tracks the visible viewport on mobile) */
 	#svelte {
-		height: 100vh;
+		height: 100dvh;
 		width: 100vw;
 		overflow: hidden;
 	}
