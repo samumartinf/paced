@@ -1,5 +1,11 @@
 use tauri_plugin_notification::{NotificationExt, Schedule};
 
+// `App::get_webview_window` comes from the `Manager` trait; only the iOS webview
+// setup below calls it, so keep the import iOS-only to avoid dead-code warnings
+// on desktop.
+#[cfg(target_os = "ios")]
+use tauri::Manager;
+
 /// Hash a task ID string to an i32 for notification identification.
 /// Uses FNV-1a style hashing for deterministic mapping.
 fn task_id_to_notification_id(task_id: &str) -> i32 {
