@@ -25,7 +25,7 @@ per-user access scoping.
 Create migrations with the PB CLI (`pocketbase migrate create <name>`)
 or write the JS by hand, commit, push. CI deploys the **dev** instance
 automatically; production deploys after your approval (see
-`docs/coolify-deploys.md`).
+`.github/workflows/deploy-pocketbase.yml`).
 
 JSVM notes (learned the hard way, verified empirically):
 

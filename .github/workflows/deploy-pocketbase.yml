@@ -17,6 +17,9 @@ name: Deploy PocketBase
 #
 # Each job is inert (skips with a notice) while its app uuid is unset.
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

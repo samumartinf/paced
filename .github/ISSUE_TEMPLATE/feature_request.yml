@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation where Paced currently gets in your way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: A rough idea is fine — screenshots or mockups welcome.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does this matter most?
+      options:
+        - Web
+        - iOS
+        - Android
+        - Desktop
+        - MCP / API
+        - Not platform specific
