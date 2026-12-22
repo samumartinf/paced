@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.26](https://github.com/samumartinf/paced/compare/paced-v0.1.25...paced-v0.1.26) (2026-12-22)
+
+
+### Features
+
+* **dock:** plus orb divides off the capsule (mitosis in, absorbed on exit) ([e485bbf](https://github.com/samumartinf/paced/commit/e485bbf0067c6af9ff826fb22b529551a0d8cafe))
+* **dock:** the plus orb divides off the capsule (mitosis in, absorbed on exit) ([8d1f9e5](https://github.com/samumartinf/paced/commit/8d1f9e5ffac134f977f96bc4dc0d5468ac10ad94))
+
+
+### Bug Fixes
+
+* **mobile:** generate icons from the opaque full-bleed logo ([c615c1d](https://github.com/samumartinf/paced/commit/c615c1da0113f71cc106c79b79f14dad2a5ca135))
+* **mobile:** generate icons from the opaque full-bleed logo (App Store rejects alpha) ([c7c7b49](https://github.com/samumartinf/paced/commit/c7c7b4922467fc8d72ea03b17e0399c1d6cf18d3))
+* **mobile:** restore the Paced app icon, repair the mobile release workflow ([21db05b](https://github.com/samumartinf/paced/commit/21db05ba8ad4390f9fcebe11b1704acc2534190a))
+* **mobile:** restore the Paced app icon, repair the mobile release workflow ([05cc871](https://github.com/samumartinf/paced/commit/05cc8715a77c289982b9da3f94137abb1223d0bb))
+* **notifications:** make task reminders actually fire ([0b78d41](https://github.com/samumartinf/paced/commit/0b78d41c85f64f5b3171b846c389a23ba21d08e8))
+* **notifications:** make task reminders actually fire ([1f1ca75](https://github.com/samumartinf/paced/commit/1f1ca75f35b2d73169f13aae8407e022a431b2f2))
+
 ## [0.1.25](https://github.com/samumartinf/paced/compare/paced-v0.1.24...paced-v0.1.25) (2026-12-22)
 
 
