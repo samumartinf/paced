@@ -398,13 +398,13 @@
 
 		<!-- Modal -->
 		<div
-			class="relative my-8 flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+			class="relative my-8 flex max-h-[85dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center center;"
 		>
 			<!-- Form -->
-			<form onsubmit={handleSubmit} class="flex h-full flex-col">
+			<form onsubmit={handleSubmit} class="flex min-h-0 flex-col">
 				<!-- 1. FIXED: Title Header -->
 				<div class="flex flex-shrink-0 items-start justify-between px-6 pt-4">
 					<div class="flex-1">
@@ -480,7 +480,7 @@
 				</div>
 
 				<!-- 4. SCROLLABLE: Description ONLY -->
-				<div class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
+				<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-4">
 					<TaskDescription
 						bind:description
 						bind:editor={descriptionEditor}

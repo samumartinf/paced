@@ -220,7 +220,7 @@
 
 		<!-- Modal -->
 		<div
-			class="relative z-[10000] w-full max-w-2xl rounded-xl border border-border bg-card shadow-2xl"
+			class="relative z-[10000] max-h-[80dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-2xl"
 			in:scale={{ duration: 300, easing: quintOut, start: 0.8 }}
 			out:scale={{ duration: 200, easing: quintOut, start: 0.8 }}
 			style="transform-origin: center bottom;"
