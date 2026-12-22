@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.27](https://github.com/samumartinf/paced/compare/paced-v0.1.26...paced-v0.1.27) (2026-12-22)
+
+
+### Features
+
+* **habits:** daily reminder for habits ([c05bfec](https://github.com/samumartinf/paced/commit/c05bfeca5699a7d5f46ae43b87c1a5280436d83c))
+* **habits:** daily reminder for habits ([631d022](https://github.com/samumartinf/paced/commit/631d022ec020ae0ad8f53859aae8de192745b3f8))
+* **notifications:** Mark done action and cold-start tap persistence ([426aeed](https://github.com/samumartinf/paced/commit/426aeed795026621571ca12d6fe35cc04f0f6a00))
+* **notifications:** Mark done action and cold-start tap persistence ([f153787](https://github.com/samumartinf/paced/commit/f153787b57e245c57da8974aa77910048a88d05e))
+
 ## [0.1.26](https://github.com/samumartinf/paced/compare/paced-v0.1.25...paced-v0.1.26) (2026-12-22)
 
 
