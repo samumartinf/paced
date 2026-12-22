@@ -230,7 +230,10 @@
 </div>
 
 <!-- Floating Action Button - Only on smaller screens -->
-<div class="fixed bottom-6 right-6 z-50 lg:hidden" in:fly={{ y: 20, duration: 300, delay: 300 }}>
+<div
+	class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-50 lg:hidden"
+	in:fly={{ y: 20, duration: 300, delay: 300 }}
+>
 	<Button
 		onclick={() => modalsActions.openCreateTask(selectedProjectId, selectedPriority)}
 		size="icon"

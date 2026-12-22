@@ -192,10 +192,12 @@
 </script>
 
 <div class="h-full overflow-hidden">
-	<div class="scrollbar-hide mx-auto h-full max-w-4xl overflow-y-scroll px-1 py-2 sm:px-4">
+	<div
+		class="scrollbar-hide mx-auto h-full max-w-4xl overflow-y-scroll px-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 sm:px-4"
+	>
 		{#if props.isLoading}
 			<!-- Skeleton loading state -->
-			<div class="space-y-4 pb-20">
+			<div class="space-y-4">
 				{#each Array(3) as _, i (i)}
 					<div class="rounded-lg border border-border/50 bg-card p-6">
 						<!-- Header Row: Icon + Title + Streak -->
@@ -231,7 +233,7 @@
 				<p class="mb-4 text-muted-foreground">{m.habits_no_habits_found()}</p>
 			</div>
 		{:else}
-			<div class="space-y-4 pb-20">
+			<div class="space-y-4">
 				{#each props.habits as habit, index (habit.id)}
 					<div
 						style="--delay: {index * 150}ms"

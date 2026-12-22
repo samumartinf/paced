@@ -5,7 +5,8 @@
 	import { ModeWatcher } from 'mode-watcher';
 	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
 	import { authActions, getUser, getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
-	import { isAndroid, isIOS } from '$lib/stores/tauri.svelte';
+	import { isIOS } from '$lib/stores/tauri.svelte';
+	import { isAndroidDevice as detectAndroidDevice } from '$lib/utils/platform';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
@@ -51,7 +52,7 @@
 			authActions.initAuth();
 
 			// Check if running on Android
-			isAndroidDevice = isAndroid();
+			isAndroidDevice = detectAndroidDevice();
 			isIosDevice = isIOS();
 		}
 	});
@@ -77,7 +78,10 @@
 <Toaster />
 <RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />
 <AuthGuard>
-	<div class="flex h-screen flex-col bg-background">
+	<div
+		class="flex h-dvh flex-col bg-background"
+		style={isAndroidDevice ? 'padding-bottom: env(safe-area-inset-bottom)' : ''}
+	>
 		<NavBar />
 		<div class="min-h-0 flex-1 overflow-hidden">
 			{@render children()}

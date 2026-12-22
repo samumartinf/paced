@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { BicepsFlexed, LayoutDashboard, ListChecks, LogIn } from '@lucide/svelte';
+	import { BicepsFlexed, LayoutDashboard, ListChecks, LogIn, Settings } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
-	import SettingsDropdown from './navbar/SettingsDropdown.svelte';
 	import Logo from './Logo.svelte';
 	import InstallPWAButton from './InstallPWAButton.svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -83,7 +82,17 @@
 					</a>
 
 					<InstallPWAButton />
-					<SettingsDropdown />
+					<a
+						href="/app/settings"
+						aria-label={m.settings_title()}
+						title={m.settings_title()}
+						class="ml-1 flex h-9 w-9 items-center justify-center rounded-md transition-colors sm:ml-2 {selectedTab ===
+						'settings'
+							? 'bg-muted text-foreground'
+							: 'text-zinc-500 hover:bg-muted hover:text-foreground dark:text-zinc-400'}"
+					>
+						<Settings class="h-4 w-4" />
+					</a>
 				{:else}
 					<InstallPWAButton />
 					<Button variant="ghost" onclick={handleLogin}>
