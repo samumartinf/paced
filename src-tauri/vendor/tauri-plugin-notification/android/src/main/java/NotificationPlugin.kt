@@ -189,6 +189,13 @@ class NotificationPlugin(private val activity: Activity): Plugin(activity) {
     invoke.resolve()
   }
 
+  // Paced patch: hand the persisted tap (e.g. from a cold start) to JS and
+  // clear it so it is only routed once.
+  @Command
+  fun consumePendingTap(invoke: Invoke) {
+    invoke.resolveObject(notificationStorage.consumePendingTap() ?: "")
+  }
+
   @SuppressLint("ObsoleteSdkInt")
   @Command
   fun getActive(invoke: Invoke) {

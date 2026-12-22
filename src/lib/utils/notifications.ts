@@ -27,6 +27,11 @@ import {
 // Generic notification body — never reveals task descriptions (may contain HTML)
 const NOTIFICATION_BODY = 'Tap to open';
 
+// Action type registered on task reminders (see initNotificationTaps) so the
+// notification offers a "Mark done" button.
+export const TASK_REMINDER_ACTION_TYPE_ID = 'paced-task';
+export const TASK_REMINDER_DONE_ACTION_ID = 'done';
+
 // setTimeout's delay is a signed 32-bit int: longer delays fire immediately.
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -196,7 +201,8 @@ export async function scheduleTaskReminder(task: Task): Promise<void> {
 				id: task.id,
 				title: task.title,
 				body: NOTIFICATION_BODY,
-				fireAt: due.toISOString()
+				fireAt: due.toISOString(),
+				actionTypeId: TASK_REMINDER_ACTION_TYPE_ID
 			});
 			armedFor.set(task.id, fireAt);
 			return;

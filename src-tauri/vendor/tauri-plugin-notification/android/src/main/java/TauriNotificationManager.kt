@@ -83,6 +83,12 @@ class TauriNotificationManager(
     } catch (_: JSONException) {
     }
     dataJson.put("notification", request)
+    // Paced patch: persist the tap so a cold-start tap isn't lost before JS
+    // boots. JS reads (and clears) it once on startup; a live tap also clears
+    // it when handled by the JS listener.
+    if (menuAction != "dismiss") {
+      notificationStorage.savePendingTap(dataJson.toString())
+    }
     return dataJson
   }
 
