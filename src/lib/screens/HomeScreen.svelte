@@ -20,6 +20,9 @@
 	import { getShowEditTask, getEditingTask, modalsActions } from '$lib/stores/modals.svelte';
 	import { onMount } from 'svelte';
 
+	/** True while this pane is the visible one. */
+	let { active = true }: { active?: boolean } = $props();
+
 	onMount(async () => {
 		try {
 			await Promise.all([habitsActions.fetchAll(), tasksActions.fetchAll()]);
@@ -104,10 +107,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Today | Paced</title>
-</svelte:head>
-
 <div
 	class="container mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6"
 >
@@ -181,12 +180,14 @@
 	</section>
 </div>
 
-<!-- Edit Task Modal (for when user taps a task on dashboard) -->
-<CreateTaskModal
-	open={getShowEditTask()}
-	onClose={() => modalsActions.closeEditTask()}
-	task={getEditingTask()}
-	onUpdateTask={handleTaskUpdate}
-	onDeleteTask={handleTaskDelete}
-	{projects}
-/>
+{#if active}
+	<!-- Edit Task Modal (for when user taps a task on dashboard) -->
+	<CreateTaskModal
+		open={getShowEditTask()}
+		onClose={() => modalsActions.closeEditTask()}
+		task={getEditingTask()}
+		onUpdateTask={handleTaskUpdate}
+		onDeleteTask={handleTaskDelete}
+		{projects}
+	/>
+{/if}
