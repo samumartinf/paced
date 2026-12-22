@@ -33,7 +33,7 @@ done
 # ── Config ────────────────────────────────────────────────────────────────
 APP_NAME="paced"
 TAURI_CONF="$PROJECT_DIR/src-tauri/tauri.conf.json"
-INFO_PLIST="$PROJECT_DIR/src-tauri/gen/apple/app_iOS/Info.plist"
+INFO_PLIST="$PROJECT_DIR/src-tauri/gen/apple/paced_iOS/Info.plist"
 EXPORT_OPTIONS="$PROJECT_DIR/src-tauri/gen/apple/ExportOptions.plist"
 IPA_PATH="$PROJECT_DIR/src-tauri/gen/apple/build/arm64/$APP_NAME.ipa"
 
@@ -81,6 +81,9 @@ if grep -q '<string>debugging</string>' "$EXPORT_OPTIONS" 2>/dev/null; then
 fi
 
 # ── Bump build number ─────────────────────────────────────────────────────
+# Note: tauri-cli re-stamps CFBundleShortVersionString and CFBundleVersion from
+# tauri.conf.json at export, so the IPA ships CFBundleVersion == version. The
+# stamp below just keeps the source plist in sync for Xcode runs.
 echo "📝 Bumping Info.plist CFBundleVersion to $BUILD_NUMBER"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$INFO_PLIST" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$INFO_PLIST" 2>/dev/null || true
