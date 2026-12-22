@@ -294,6 +294,7 @@
 		<Sheet.Content
 			side="bottom"
 			class="max-h-[90dvh] rounded-t-2xl border-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-xl"
+			onOpenAutoFocus={(event) => event.preventDefault()}
 		>
 			<div class="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-muted"></div>
 			<div class="-mx-1 overflow-y-auto px-1">
@@ -308,7 +309,7 @@
 			if (!o) onClose();
 		}}
 	>
-		<Dialog.Content class="max-w-md">
+		<Dialog.Content class="max-w-md" onOpenAutoFocus={(event) => event.preventDefault()}>
 			{@render body()}
 		</Dialog.Content>
 	</Dialog.Root>
