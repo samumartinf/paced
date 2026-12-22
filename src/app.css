@@ -315,6 +315,15 @@
 	color: rgb(var(--foreground));
 }
 
+/* Resting state of the plus slot: the button stays mounted (and 48px wide) so
+   the dock never re-flows; it is simply invisible and inert until its screen
+   registers an action (the mitosis in/out is driven from BottomDock.svelte). */
+.dock-plus.is-absent {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
 .tabbar-capsule {
 	display: flex;
 	flex: 0 1 auto;
