@@ -218,6 +218,24 @@ jobs:
           fi
           echo "Building Paced iOS ${VERSION} (CFBundleVersion ${VERSION})"
 
+      - name: Ensure the Swift toolchain search paths
+        run: |
+          # Xcode 26.6 on the runner exports TOOLCHAIN_DIR as the Metal toolchain
+          # cryptex mount (/var/run/.../Metal.xctoolchain), which is not mounted
+          # at link time, so $(TOOLCHAIN_DIR)/usr/lib/swift/... resolves to a
+          # missing directory and the Swift compatibility libraries (every Swift
+          # object in libapp.a needs them) fail to link. Point the project at the
+          # real XcodeDefault toolchain as well.
+          SWIFT_DIR="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift"
+          PBX=src-tauri/gen/apple/paced.xcodeproj/project.pbxproj
+          if grep -qF "$SWIFT_DIR" "$PBX"; then
+            echo "Swift search paths already present in $PBX"
+          else
+            sed -i '' -e "s#\$(SDKROOT)/usr/lib/swift #\$(SDKROOT)/usr/lib/swift $SWIFT_DIR/\$(PLATFORM_NAME) $SWIFT_DIR/swift-5.0/\$(PLATFORM_NAME) #g" "$PBX"
+            echo "Added $SWIFT_DIR to LIBRARY_SEARCH_PATHS"
+            grep -c "$SWIFT_DIR" "$PBX"
+          fi
+
       - name: Build iOS IPA
         run: pnpm tauri ios build --ci --export-method app-store-connect
 
