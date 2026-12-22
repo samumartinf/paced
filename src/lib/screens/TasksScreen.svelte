@@ -23,11 +23,13 @@
 		getDefaultPriority,
 		modalsActions
 	} from '$lib/stores/modals.svelte';
-	import SEO from '$lib/components/SEO.svelte';
 
 	import { dockActions } from '$lib/stores/dock.svelte';
 	import TodosHeader from '$lib/components/todos/TodosHeader.svelte';
 	import * as m from '$lib/paraglide/messages';
+
+	/** True while this pane is the visible one — the dock and modals follow it. */
+	let { active = true }: { active?: boolean } = $props();
 
 	// Filter persistence keys
 	const FILTER_STORAGE_KEY = 'todos-filters';
@@ -78,6 +80,7 @@
 	// The dock carries the page's actions: plus (create task, wide screens use
 	// the header button instead) and archive (timeline view with done tasks).
 	$effect(() => {
+		if (!active) return;
 		dockActions.setPlus({
 			action: () => modalsActions.openCreateTask(selectedProjectId, selectedPriority),
 			label: m.todos_header_add_task(),
@@ -87,6 +90,7 @@
 	});
 
 	$effect(() => {
+		if (!active) return;
 		dockActions.setArchiveVisible(currentView === 'duedate' && doneTasks.length > 0);
 		return () => dockActions.setArchiveVisible(false);
 	});
@@ -227,14 +231,6 @@
 	}
 </script>
 
-<SEO
-	title={m.todos_page_title()}
-	description={m.todos_page_description()}
-	canonical="/app/todos"
-	keywords={m.todos_page_keywords()}
-	noIndex={true}
-/>
-
 <div class="flex h-full flex-col bg-background">
 	<!-- Header -->
 	<TodosHeader
@@ -308,37 +304,39 @@
 </div>
 
 <!-- Modals -->
-<!-- Create Task Modal -->
-<CreateTaskModal
-	open={getShowCreateTask()}
-	onClose={() => modalsActions.closeCreateTask()}
-	onCreateTask={handleCreateTask}
-	onDeleteTask={handleTaskDelete}
-	projects={currentProjects}
-	defaultProjectId={getDefaultProjectId()}
-	defaultPriority={getDefaultPriority()}
-/>
+{#if active}
+	<!-- Create Task Modal -->
+	<CreateTaskModal
+		open={getShowCreateTask()}
+		onClose={() => modalsActions.closeCreateTask()}
+		onCreateTask={handleCreateTask}
+		onDeleteTask={handleTaskDelete}
+		projects={currentProjects}
+		defaultProjectId={getDefaultProjectId()}
+		defaultPriority={getDefaultPriority()}
+	/>
 
-<!-- Edit Task Modal -->
-<CreateTaskModal
-	open={getShowEditTask()}
-	onClose={() => modalsActions.closeEditTask()}
-	task={getEditingTask()}
-	onUpdateTask={handleEditTaskUpdate}
-	onDeleteTask={handleTaskDelete}
-	projects={currentProjects}
-/>
+	<!-- Edit Task Modal -->
+	<CreateTaskModal
+		open={getShowEditTask()}
+		onClose={() => modalsActions.closeEditTask()}
+		task={getEditingTask()}
+		onUpdateTask={handleEditTaskUpdate}
+		onDeleteTask={handleTaskDelete}
+		projects={currentProjects}
+	/>
 
-<!-- Create Project Modal -->
-<CreateProjectModal
-	open={getShowCreateProject()}
-	project={getEditingProject()}
-	onClose={() => modalsActions.closeCreateProject()}
-/>
+	<!-- Create Project Modal -->
+	<CreateProjectModal
+		open={getShowCreateProject()}
+		project={getEditingProject()}
+		onClose={() => modalsActions.closeCreateProject()}
+	/>
 
-<!-- Share Project Sheet -->
-<ShareProjectSheet
-	open={!!getSharingProject()}
-	project={getSharingProject()}
-	onClose={() => modalsActions.closeShareProject()}
-/>
+	<!-- Share Project Sheet -->
+	<ShareProjectSheet
+		open={!!getSharingProject()}
+		project={getSharingProject()}
+		onClose={() => modalsActions.closeShareProject()}
+	/>
+{/if}

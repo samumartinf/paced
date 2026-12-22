@@ -41,14 +41,22 @@
 			.join('; ')
 	);
 
-	// Tab-to-tab motion: the content breathes in (8px rise + fade on phones,
-	// a 2px nudge on desktop) while the navbar stays put.
+	// Content transition: entering or leaving a screen breathes in (8px rise +
+	// fade on phones, a 2px nudge on desktop). Moves between the three pager
+	// panes are animated by the pager itself, so they are skipped here.
+	const PANE_ROUTES = /^\/app\/(dashboard|todos|habits)(\/|$)/;
+	function isPaneRoute(path: string) {
+		return PANE_ROUTES.test(path);
+	}
+
 	$effect(() => {
 		const path = page.url.pathname;
 		if (path === lastPath) return;
+		const previous = lastPath;
 		const first = lastPath === '';
 		lastPath = path;
 		if (first || !contentEl) return;
+		if (isPaneRoute(path) && isPaneRoute(previous)) return;
 		animateIn(contentEl, { y: isPhoneViewport() ? 8 : 2, duration: DUR.base });
 	});
 
