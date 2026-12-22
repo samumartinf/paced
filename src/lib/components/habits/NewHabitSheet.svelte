@@ -72,6 +72,7 @@
 	<Sheet.Content
 		class="flex h-full w-full flex-col overflow-hidden border-none px-0 pt-10 sm:w-full md:w-[500px] lg:w-[600px] xl:w-[700px]"
 		side="right"
+		onOpenAutoFocus={(event) => event.preventDefault()}
 	>
 		<div
 			class="scrollbar-hide flex h-full flex-col overflow-y-auto"

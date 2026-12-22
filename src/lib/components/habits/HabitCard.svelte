@@ -3,7 +3,7 @@
 	import { Progress } from '$lib/components/ui/progress';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import HabitIcon from './HabitIcon.svelte';
-	import { Pencil, Check, Calendar } from '@lucide/svelte';
+	import { Pencil, Check } from '@lucide/svelte';
 	import type {
 		HabitCompletionsRecord as HabitCompletion,
 		HabitsRecord as Habit
@@ -24,7 +24,7 @@
 		onDragSetup?: (element: HTMLElement) => void;
 		onDragCleanup?: (habitId?: string) => void;
 		onopenCompletionsModal?: (
-			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[]; date?: Date }>
 		) => void;
 	}
 
@@ -37,7 +37,7 @@
 		onDragSetup?: (element: HTMLElement) => void;
 		onDragCleanup?: (habitId?: string) => void;
 		onopenCompletionsModal?: (
-			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
+			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[]; date?: Date }>
 		) => void;
 	}>();
 
@@ -213,10 +213,10 @@
 	}
 
 	// Open completions modal
-	function openCompletionsModal() {
+	function openCompletionsModal(date?: Date) {
 		props.onopenCompletionsModal?.(
 			new CustomEvent('openCompletionsModal', {
-				detail: { habit, completions }
+				detail: { habit, completions, date }
 			})
 		);
 	}
@@ -339,15 +339,6 @@
 					</div>
 				</div>
 				<Button
-					aria-label="Open completion modal"
-					variant="ghost"
-					size="icon"
-					onclick={openCompletionsModal}
-					class="ml-1 h-8 w-8 bg-muted text-muted-foreground hover:bg-muted hover:text-foreground sm:ml-2 sm:h-10 sm:w-10"
-				>
-					<Calendar class="h-3 w-3 sm:h-4 sm:w-4" />
-				</Button>
-				<Button
 					aria-label="Edit habit"
 					variant="ghost"
 					size="icon"
@@ -391,9 +382,14 @@
 				{/if}
 			</div>
 
-			<!-- Github style tracker -->
+			<!-- Github style tracker — tapping a day opens the completion calendar on it -->
 			<div class="py-1">
-				<HabitTracker {habit} {completions} size="medium" />
+				<HabitTracker
+					{habit}
+					{completions}
+					size="medium"
+					onSelectDate={(date) => openCompletionsModal(date)}
+				/>
 			</div>
 		</div>
 	{/if}

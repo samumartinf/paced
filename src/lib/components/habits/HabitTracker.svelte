@@ -12,6 +12,8 @@
 		habit: Habit;
 		completions: HabitCompletion[];
 		size?: 'small' | 'medium' | 'large';
+		/** Tapped a day (or the grid around them) — opens the completion calendar. */
+		onSelectDate?: (date?: Date) => void;
 	}>();
 
 	const habit = $derived(props.habit);
@@ -254,7 +256,7 @@
 							{#each weeks as week}
 								{#if week.days[dayIndex]}
 									<div
-										class="{getCellSize()} shrink-0 rounded-xs transition-colors {getColorClasses(
+										class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {getColorClasses(
 											habit.color,
 											week.days[dayIndex].count,
 											week.days[dayIndex].isToday
@@ -263,8 +265,13 @@
 											.count} completions"
 									>
 										<button
+											type="button"
 											class="h-full w-full"
 											aria-label="View details for {formatDate(week.days[dayIndex].date)}"
+											onclick={(event) => {
+												event.stopPropagation();
+												props.onSelectDate?.(week.days[dayIndex].date);
+											}}
 										></button>
 									</div>
 								{/if}
