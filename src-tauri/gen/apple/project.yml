@@ -1,4 +1,4 @@
-name: app
+name: paced
 options:
   bundleIdPrefix: app.paced.samuelmf
   deploymentTarget:
@@ -25,20 +25,20 @@ targetTemplates:
     settings:
       groups: [app]
 targets:
-  app_iOS:
+  paced_iOS:
     type: application
     platform: iOS
     sources:
       - path: Sources
       - path: Assets.xcassets
       - path: Externals
-      - path: app_iOS
+      - path: paced_iOS
       - path: assets
         buildPhase: resources
         type: folder
       - path: LaunchScreen.storyboard
     info:
-      path: app_iOS/Info.plist
+      path: paced_iOS/Info.plist
       properties:
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
@@ -52,10 +52,12 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.1.0
-        CFBundleVersion: "0.1.0"
+        CLIENT_ID: 510507711517-02v1n4u533574i5277s0tn50numopdlr.apps.googleusercontent.com
+        REVERSED_CLIENT_ID: com.googleusercontent.apps.510507711517-02v1n4u533574i5277s0tn50numopdlr
+        CFBundleShortVersionString: 0.1.25
+        CFBundleVersion: "0.1.25"
     entitlements:
-      path: app_iOS/app_iOS.entitlements
+      path: paced_iOS/paced_iOS.entitlements
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -81,7 +83,7 @@ targets:
       - sdk: UIKit.framework
       - sdk: WebKit.framework
     preBuildScripts:
-      - script: /Users/samu/Library/pnpm/pnpm tauri ios xcode-script -v --platform ${PLATFORM_DISPLAY_NAME:?} --sdk-root ${SDKROOT:?} --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration ${CONFIGURATION:?} ${FORCE_COLOR} ${ARCHS:?}
+      - script: pnpm tauri ios xcode-script -v --platform ${PLATFORM_DISPLAY_NAME:?} --sdk-root ${SDKROOT:?} --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration ${CONFIGURATION:?} ${FORCE_COLOR} ${ARCHS:?}
         name: Build Rust Code
         basedOnDependencyAnalysis: false
         outputFiles:
