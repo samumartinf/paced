@@ -12,7 +12,6 @@
 	import CreateTaskModal from '$lib/components/todos/CreateTaskModal.svelte';
 	import CreateProjectModal from '$lib/components/todos/CreateProjectModal.svelte';
 	import ShareProjectSheet from '$lib/components/todos/ShareProjectSheet.svelte';
-	import CreateTaskFloatingButton from '$lib/components/todos/CreateTaskFloatingButton.svelte';
 	import {
 		getShowCreateTask,
 		getShowCreateProject,
@@ -25,11 +24,8 @@
 		modalsActions
 	} from '$lib/stores/modals.svelte';
 	import SEO from '$lib/components/SEO.svelte';
-	import { fly } from 'svelte/transition';
-	import { Archive } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
-	import { isAndroid } from '$lib/stores/tauri.svelte';
 
+	import { dockActions } from '$lib/stores/dock.svelte';
 	import TodosHeader from '$lib/components/todos/TodosHeader.svelte';
 	import * as m from '$lib/paraglide/messages';
 
@@ -78,7 +74,22 @@
 	let currentProjects = $derived(getProjects());
 	let isLoading = $derived(getIsInitialLoading()); // Use initial loading for skeletons
 	let doneTasks = $derived(allTasks.filter((t) => t.status === 'done'));
-	let isArchiving = $state(false);
+
+	// The dock carries the page's actions: plus (create task, wide screens use
+	// the header button instead) and archive (timeline view with done tasks).
+	$effect(() => {
+		dockActions.setPlus({
+			action: () => modalsActions.openCreateTask(selectedProjectId, selectedPriority),
+			label: m.todos_header_add_task(),
+			hideOnWide: true
+		});
+		return () => dockActions.setPlus(null);
+	});
+
+	$effect(() => {
+		dockActions.setArchiveVisible(currentView === 'duedate' && doneTasks.length > 0);
+		return () => dockActions.setArchiveVisible(false);
+	});
 
 	// Filter tasks based on selected filters and search
 	let currentTasks = $derived.by(() => {
@@ -295,38 +306,6 @@
 		{/if}
 	</div>
 </div>
-
-<!-- Floating Archive Button - timeline view only, when done tasks exist -->
-{#if currentView === 'duedate' && doneTasks.length > 0}
-	<div
-		class="fixed {isAndroid()
-			? 'bottom-[calc(8.5rem+env(safe-area-inset-bottom))]'
-			: 'bottom-[calc(6rem+env(safe-area-inset-bottom))]'} right-6 z-50 lg:hidden"
-		in:fly={{ y: 20, duration: 300 }}
-		out:fly={{ y: 20, duration: 200 }}
-	>
-		<Button
-			onclick={async () => {
-				if (isArchiving) return;
-				isArchiving = true;
-				try {
-					await handleArchiveDoneTasks();
-				} finally {
-					isArchiving = false;
-				}
-			}}
-			size="icon"
-			variant="secondary"
-			disabled={isArchiving}
-			class="h-12 w-12 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:scale-110 hover:shadow-xl active:scale-95 disabled:opacity-70 sm:h-14 sm:w-14"
-		>
-			<Archive size={20} />
-		</Button>
-	</div>
-{/if}
-
-<!-- Floating Action Button - Only on smaller screens -->
-<CreateTaskFloatingButton {selectedProjectId} {selectedPriority} />
 
 <!-- Modals -->
 <!-- Create Task Modal -->

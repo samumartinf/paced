@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { Button } from '$lib/components/ui/button';
 	import HabitList from '$lib/components/habits/HabitList.svelte';
-	import { Plus } from '@lucide/svelte';
 	import NewHabitSheet from '$lib/components/habits/NewHabitSheet.svelte';
 	import type {
 		HabitsRecord as Habit,
@@ -13,16 +11,16 @@
 		getIsInitialLoading,
 		habitsActions
 	} from '$lib/stores/habits.svelte';
+	import { getShowNewHabit, modalsActions } from '$lib/stores/modals.svelte';
+	import { dockActions } from '$lib/stores/dock.svelte';
 	import { onMount } from 'svelte';
-	import { fly } from 'svelte/transition';
-	import { isAndroid } from '$lib/stores/tauri.svelte';
 	import HabitCompletionsModal from '$lib/components/habits/HabitCompletionsModal.svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	let showNewHabitSheet = $state(false);
 	let showCompletionsModal = $state(false);
 	let selectedHabit = $state<Habit | null>(null);
 	let selectedCompletions = $state<HabitCompletion[]>([]);
+	let showNewHabitSheet = $derived(getShowNewHabit());
 
 	onMount(async () => {
 		try {
@@ -36,9 +34,18 @@
 	let completions = $derived(getCompletions());
 	let isLoading = $derived(getIsInitialLoading());
 
+	// The dock's plus creates a habit on this screen.
+	$effect(() => {
+		dockActions.setPlus({
+			action: () => modalsActions.openNewHabit(),
+			label: m.habits_new_habit()
+		});
+		return () => dockActions.setPlus(null);
+	});
+
 	function handleSaveNewHabit(habitData: Habit) {
 		habitsActions.createHabit(habitData);
-		showNewHabitSheet = false;
+		modalsActions.closeNewHabit();
 	}
 
 	function handleOpenCompletionsModal(
@@ -71,41 +78,10 @@
 	/>
 </div>
 
-<!-- FAB -->
-{#if !isAndroid()}
-	<div
-		class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-40"
-		in:fly={{ y: 20, duration: 300, delay: 200 }}
-	>
-		<Button
-			onclick={() => (showNewHabitSheet = true)}
-			size="icon"
-			class="group h-12 w-12 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:scale-110 hover:bg-primary/90 hover:shadow-xl active:scale-95 sm:h-14 sm:w-14"
-		>
-			<Plus size={24} class="transition-transform duration-300 ease-in-out group-hover:rotate-90" />
-		</Button>
-	</div>
-{/if}
-
-{#if isAndroid()}
-	<div
-		class="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-6 z-40"
-		in:fly={{ y: 20, duration: 300, delay: 200 }}
-	>
-		<Button
-			onclick={() => (showNewHabitSheet = true)}
-			size="icon"
-			class="group h-12 w-12 rounded-full shadow-lg transition-all duration-300 ease-in-out hover:scale-110 hover:bg-primary/90 hover:shadow-xl active:scale-95 sm:h-14 sm:w-14"
-		>
-			<Plus size={24} class="transition-transform duration-300 ease-in-out group-hover:rotate-90" />
-		</Button>
-	</div>
-{/if}
-
 <!-- New Habit Sheet -->
 <NewHabitSheet
 	open={showNewHabitSheet}
-	onClose={() => (showNewHabitSheet = false)}
+	onClose={() => modalsActions.closeNewHabit()}
 	onSave={handleSaveNewHabit}
 />
 

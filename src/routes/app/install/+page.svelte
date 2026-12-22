@@ -89,7 +89,9 @@
 </svelte:head>
 
 <div class="h-full overflow-y-auto bg-background">
-	<div class="mx-auto w-full max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
+	<div
+		class="mx-auto w-full max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pt-10"
+	>
 		<h1 class="text-xl font-bold tracking-tight">{m.install_title()}</h1>
 		<p class="mt-1 text-sm text-muted-foreground">{m.install_page_subtitle()}</p>
 
