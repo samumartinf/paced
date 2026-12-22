@@ -261,7 +261,9 @@
 
 <div class="flex h-full w-full flex-col">
 	<!-- Content -->
-	<div class="touch-scroll scrollbar-hide min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden">
+	<div
+		class="touch-scroll scrollbar-hide min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom))]"
+	>
 		{#if tasks.length > 0 || (hasActiveFilters && tasks.length === 0) || showArchived}
 			{#each statusConfig as status (status.key)}
 				<!-- Accordion Container with drop zone styling -->

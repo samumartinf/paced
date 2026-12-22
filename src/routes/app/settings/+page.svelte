@@ -374,9 +374,7 @@
 				</div>
 			</div>
 
-			<div
-				class="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
-			>
+			<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
 				{#each grouped as g (g.id)}
 					{#if g.label}
 						<p
@@ -418,10 +416,7 @@
 	{#if showDetail && detail}
 		<div class="flex min-h-0 min-w-0 flex-1 flex-col">
 			<!-- Phone-only back bar -->
-			<div
-				class="flex shrink-0 items-center border-b border-border px-2 py-1.5 md:hidden"
-				style="padding-top: max(0.375rem, env(safe-area-inset-top));"
-			>
+			<div class="flex shrink-0 items-center border-b border-border px-2 py-1.5 md:hidden">
 				<button
 					type="button"
 					onclick={back}
@@ -432,7 +427,7 @@
 				</button>
 			</div>
 
-			<div class="min-h-0 flex-1 overflow-y-auto">
+			<div class="min-h-0 flex-1 overflow-y-auto pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
 				<div bind:this={detailContentEl} class="mx-auto w-full max-w-2xl px-4 py-5 md:px-8 md:py-8">
 					{#if detail === 'profile'}
 						<section>

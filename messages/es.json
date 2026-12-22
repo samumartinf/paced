@@ -61,6 +61,8 @@
 	"todos_priority_medium": "Media",
 	"todos_priority_high": "Alta",
 	"todos_priority_urgent": "Urgente",
+	"nav_home": "Inicio",
+	"nav_primary": "Navegación principal",
 	"nav_tasks": "Tareas",
 	"nav_habits": "Hábitos",
 	"nav_dashboard": "Inicio",
