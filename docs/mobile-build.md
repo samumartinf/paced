@@ -68,7 +68,7 @@ Secrets the workflow reads:
 | `ANDROID_KEY_PASSWORD`      | keystore / key password                                           |
 | `ANDROID_KEY_ALIAS`         | key alias (defaults to `upload` if unset)                         |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Google Play service account JSON with Release manager access      |
-| `APPLE_API_KEY`             | App Store Connect API key ID (e.g. `V27VDZHL6N`)                  |
+| `APPLE_API_KEY`             | App Store Connect API key ID (e.g. `XXXXXXXXXX`)                  |
 | `APPLE_API_ISSUER`          | App Store Connect issuer ID                                       |
 | `APPLE_API_KEY_CONTENT`     | contents of `AuthKey_<id>.p8` (the whole file)                    |
 

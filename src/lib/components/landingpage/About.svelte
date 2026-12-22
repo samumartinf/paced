@@ -91,7 +91,7 @@
 					<!-- Contact/Social -->
 					<div class="flex flex-wrap gap-4 pt-4">
 						<a
-							href="mailto:samumartinfrias@gmail.com"
+							href="mailto:hello@paced.app"
 							class="inline-flex items-center rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
 						>
 							<svg class="mr-2 h-4 w-4" fill="currentColor" viewBox="0 0 20 20">

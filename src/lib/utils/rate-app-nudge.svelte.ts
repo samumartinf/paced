@@ -14,7 +14,7 @@ const RECHECK_AFTER_MS = 120 * 24 * 60 * 60 * 1000; // 120 days
 
 export const APP_STORE_REVIEW_URL =
 	'https://apps.apple.com/gb/app/paced/id6751472381?action=write-review';
-export const FEEDBACK_EMAIL = 'samumartinfrias@gmail.com';
+export const FEEDBACK_EMAIL = 'hello@paced.app';
 
 function getShownAt(): number | null {
 	if (!browser) return null;

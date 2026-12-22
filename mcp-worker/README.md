@@ -30,7 +30,8 @@ wrangler secret put POCKETBASE_ADMIN_TOKEN  # PocketBase superuser token
 pnpm run deploy
 ```
 
-The full design rationale and deployment details live in [HANDOVER.md](HANDOVER.md).
+The worker reads the user's Paced data through the PocketBase admin API, resolving each MCP
+token to its user (see `src/auth.ts` and `src/pb.ts`).
 
 ## Using it
 

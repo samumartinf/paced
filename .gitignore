@@ -9,7 +9,6 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
-/src-tauri/gen/
 
 # OS
 .DS_Store
@@ -39,3 +38,19 @@ packaging/aur/paced-bin/*.deb
 # Local scratch checkouts
 .branch-clone/
 .wt-offline/
+
+# Build outputs inside the tracked native projects (the projects themselves are tracked)
+/src-tauri/gen/android/.gradle/
+/src-tauri/gen/android/build/
+/src-tauri/gen/android/app/build/
+/src-tauri/gen/apple/build/
+/src-tauri/gen/apple/Externals/
+
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+*.p8
+*.p12
+*.mobileprovision
+*.cer

@@ -108,7 +108,7 @@
 						</a>
 					</div>
 					<a
-						href="https://github.com/samumartinf/habitai/releases/latest"
+						href="https://github.com/samumartinf/paced/releases/latest"
 						target="_blank"
 						rel="noopener noreferrer"
 						class="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"

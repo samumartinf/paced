@@ -9,7 +9,7 @@
 	import { pb } from '$lib/pocketbase';
 	import { getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
 
-	const MCP_URL = 'https://paced-mcp.samumartinfrias.workers.dev';
+	const MCP_URL = import.meta.env.PUBLIC_MCP_URL ?? 'https://paced-mcp.samumartinfrias.workers.dev';
 
 	interface Token {
 		id: string;

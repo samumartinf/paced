@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support Paced
+    url: https://www.paced.app/support
+    about: Paced is free to use — if you'd like to support its maintenance, start here.
+  - name: Security issue
+    url: https://github.com/samumartinf/paced/security/advisories/new
+    about: Please report vulnerabilities privately (see SECURITY.md).
