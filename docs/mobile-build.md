@@ -5,8 +5,10 @@ Full prerequisites in the [Tauri docs](https://v2.tauri.app/start/prerequisites/
 ## iOS
 
 ```bash
-pnpm tauri ios build --export-method app-store-connect
+pnpm tauri ios build --export-method app-store-connect --ignore-version-mismatches
 ```
+
+`--ignore-version-mismatches` is needed while the `@tauri-apps/*` JS packages and the matching Rust crates are on different minor versions (tauri-cli 2.13+ refuses to build otherwise).
 
 Set `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` (App Store Connect API key, from App Store Connect → Users and Access → Integrations) when uploading with `xcrun altool`:
 
@@ -32,7 +34,7 @@ export JAVA_HOME="/path/to/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export NDK_HOME="$ANDROID_HOME/ndk/$(ls -1 $ANDROID_HOME/ndk)"
 
-pnpm tauri android build --aab true
+pnpm tauri android build --aab --ignore-version-mismatches
 ```
 
 Upload the generated `.aab` through the [Play Console](https://play.google.com/console).

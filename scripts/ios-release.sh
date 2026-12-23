@@ -93,7 +93,7 @@ echo "🔨 Building iOS app..."
 echo "   (this takes a few minutes — compiling Rust + SvelteKit + Xcode)"
 echo ""
 
-pnpm tauri ios build --export-method app-store-connect
+pnpm tauri ios build --export-method app-store-connect --ignore-version-mismatches
 
 echo ""
 echo "✅ Build complete"

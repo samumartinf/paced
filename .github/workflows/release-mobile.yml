@@ -109,7 +109,11 @@ jobs:
           fi
 
       - name: Build Android AAB
-        run: pnpm tauri android build --ci --aab true --apk false
+        # tauri-cli 2.13: --aab/--apk are plain flags (no value), and the CLI now
+        # refuses to build when the JS packages and Rust crates drift apart in
+        # minor version. That drift predates this release (see the 0.1.27 build)
+        # so keep building with the flag until the versions are aligned.
+        run: pnpm tauri android build --ci --aab --ignore-version-mismatches
 
       - name: Locate AAB
         id: aab
@@ -249,7 +253,9 @@ jobs:
           fi
 
       - name: Build iOS IPA
-        run: pnpm tauri ios build --ci --export-method app-store-connect
+        # see the note on the Android build step: tauri-cli 2.13 errors out on
+        # JS/Rust minor version drift that predates this release.
+        run: pnpm tauri ios build --ci --export-method app-store-connect --ignore-version-mismatches
 
       - name: Locate IPA
         id: ipa

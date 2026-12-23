@@ -84,7 +84,7 @@ echo "🔨 Building Android AAB..."
 echo "   (this takes a few minutes)"
 echo ""
 
-pnpm tauri android build --aab true
+pnpm tauri android build --aab --ignore-version-mismatches
 
 echo ""
 echo "✅ Build complete"
