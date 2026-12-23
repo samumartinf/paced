@@ -4,7 +4,8 @@
 	import * as m from '$lib/paraglide/messages';
 
 	// Animation state
-	let mounted = $state(false);
+	// Always true so the whole section is in the server-rendered HTML.
+	let mounted = $state(true);
 	let sectionElement: HTMLElement;
 
 	onMount(() => {

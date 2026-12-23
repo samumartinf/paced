@@ -49,6 +49,15 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Sign in · Paced</title>
+	<meta
+		name="description"
+		content="Sign in to Paced — the free, open-source habit tracker and task manager."
+	/>
+	<meta name="robots" content="noindex, follow" />
+</svelte:head>
+
 <AuthGuard requireAuth={false}>
 	<div
 		class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 p-4 transition-colors duration-200 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"

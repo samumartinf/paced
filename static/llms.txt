@@ -1,0 +1,41 @@
+# Paced
+
+> Paced is a free, open-source (AGPL-3.0) habit tracker and task manager that works offline-first on iPhone, iPad, Android, macOS, Windows, Linux and the web, and ships an MCP server so AI assistants can read and manage your habits and tasks.
+
+Paced combines habit tracking (daily and weekly goals, streaks, completion arcs, calendar view, reminders) with task management (Kanban boards, priorities, due dates, projects, sharing). All data syncs through the user's own PocketBase backend, so the app works without a subscription and can be self-hosted. It is built with SvelteKit, PocketBase and Tauri v2 from a single codebase.
+
+Key facts:
+
+- Name: Paced — Habit Tracker & Task Manager
+- Website: https://www.paced.app/
+- Source code: https://github.com/samumartinf/paced (AGPL-3.0-or-later)
+- Licence: GNU AGPL v3.0 — https://www.gnu.org/licenses/agpl-3.0.html
+- Platforms: iOS, iPadOS, Android, Web (PWA), macOS, Windows, Linux
+- Price: free; optional voluntary support at https://www.paced.app/support
+- iOS App Store: https://apps.apple.com/gb/app/paced/id6751472381
+- Google Play: https://play.google.com/store/apps/details?id=app.paced.samuelmf
+- Backend: PocketBase (self-hostable) — https://github.com/pocketbase/pocketbase
+- MCP server (AI assistants): https://paced-mcp.samumartinfrias.workers.dev — connect Claude, ChatGPT or any MCP-compatible assistant; tokens are created in Settings → Connect AI
+- Author: Samuel Martin Frias
+
+## Pages
+
+- [Home](https://www.paced.app/): what Paced is, features, platforms, download links
+- [Support Paced](https://www.paced.app/support): optional voluntary contribution
+- [Privacy policy](https://www.paced.app/privacy): no third-party analytics or tracking
+- [GitHub repository](https://github.com/samumartinf/paced): source code, issues, releases
+- [Sitemap](https://www.paced.app/sitemap.xml)
+
+## Why Paced is different
+
+- Offline-first: every change is written locally and synced when a connection returns
+- One app on every platform: native iOS/Android/desktop via Tauri v2 plus an installable web app
+- Free and open source under AGPL-3.0, with no ads, no tracking and no paid tier
+- Self-hostable backend (PocketBase) — you own your data
+- Built-in MCP server so an AI assistant can list, create and complete habits and tasks
+- No account required beyond an email address; sign-in is a one-time email code
+
+## Optional
+
+- [Changelog](https://github.com/samumartinf/paced/blob/main/CHANGELOG.md)
+- [Releases](https://github.com/samumartinf/paced/releases)
