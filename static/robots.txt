@@ -2,16 +2,13 @@ User-agent: *
 Allow: /
 
 # Sitemap location
-Sitemap: https://paced.app/sitemap.xml
+Sitemap: https://www.paced.app/sitemap.xml
 
-# Disallow private areas only (be more specific)
+# Private / functional areas
 Disallow: /api/
 Disallow: /app/
-Disallow: /demo/lucia/
+Disallow: /auth/
 Disallow: /debug/
 
-# Explicitly allow public pages
-Allow: /
-
 # No crawl delay to improve discovery
-# Crawl-delay: 1 
+# Crawl-delay: 1

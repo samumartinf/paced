@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { fly, fade, scale } from 'svelte/transition';
 	import { browser } from '$app/environment';
-	import { base } from '$app/paths';
+	import { page } from '$app/state';
 	import DeviceShowcase from '$lib/components/landingpage/DeviceShowcase.svelte';
 	import Footer from '$lib/components/landingpage/Footer.svelte';
 	import Features from '$lib/components/landingpage/Features.svelte';
@@ -109,52 +109,87 @@
 			isAppInstalled = isTauri || installedFlag || hasManifest;
 		}
 	}
+
+	// --- SEO -----------------------------------------------------------------
+	// The marketing pages are server-rendered (see (marketing)/+layout.ts) so
+	// crawlers and LLM agents see this copy in the raw HTML.
+	const SITE = 'https://www.paced.app';
+	const canonical = $derived(`${SITE}${page.url.pathname === '/' ? '/' : page.url.pathname}`);
+	const ogImage = `${SITE}/og.png`;
+	const softwareLd = {
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareApplication',
+		name: 'Paced',
+		alternateName: 'Paced — Habit Tracker & Task Manager',
+		description: m.landing_page_description(),
+		applicationCategory: 'ProductivityApplication',
+		applicationSubCategory: 'Habit tracker, Task manager',
+		operatingSystem: 'iOS, Android, Web, macOS, Windows, Linux',
+		url: `${SITE}/`,
+		sameAs: [
+			'https://github.com/samumartinf/paced',
+			'https://apps.apple.com/gb/app/paced/id6751472381',
+			'https://play.google.com/store/apps/details?id=app.paced.samuelmf'
+		],
+		license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+		codeRepository: 'https://github.com/samumartinf/paced',
+		softwareVersion: __APP_VERSION__,
+		datePublished: '2025-11-07',
+		inLanguage: ['en', 'es'],
+		offers: {
+			'@type': 'Offer',
+			price: '0',
+			priceCurrency: 'USD',
+			availability: 'https://schema.org/InStock'
+		},
+		author: { '@type': 'Person', name: 'Samuel Martin Frias' },
+		screenshot: [
+			`${SITE}/screenshots/habit-iphone-partrait.png`,
+			`${SITE}/screenshots/task-iphone-protrait.png`
+		],
+		featureList: [
+			'Habit tracking with streaks and daily/weekly goals',
+			'Kanban task management with priorities and due dates',
+			'Projects and sharing',
+			'Offline-first sync across iPhone, iPad, Android, macOS, Windows, Linux and the web',
+			'Daily habit reminders and task notifications with a Mark done action',
+			'Calendar view and completion stats',
+			'Dark mode',
+			'MCP server for AI assistants',
+			'Free and open source (AGPL-3.0)'
+		]
+	};
+
+	// '<\/script>' inside a template literal trips eslint (no-useless-escape), so
+	// the closing tag is assembled from two pieces.
+	const ldScript =
+		`<script type="application/ld+json">${JSON.stringify(softwareLd).replace(/</g, '\\u003c')}</` +
+		`script>`;
 </script>
 
 <svelte:head>
-	{#if isAppInstalled}
-		<title>Welcome to Paced</title>
-	{:else}
-		<title>{m.landing_page_title()}</title>
-	{/if}
-
-	<meta
-		name="description"
-		content={isAppInstalled ? m.onboarding_ready_description() : m.landing_page_description()}
-	/>
+	<title>{m.landing_page_title()}</title>
+	<meta name="description" content={m.landing_page_description()} />
 	<meta name="keywords" content={m.landing_page_keywords()} />
+	<link rel="canonical" href={canonical} />
 
 	<!-- Open Graph -->
-	<meta
-		property="og:title"
-		content={isAppInstalled ? 'Welcome to Paced' : m.landing_page_title()}
-	/>
-	<meta
-		property="og:description"
-		content={isAppInstalled ? m.onboarding_ready_description() : m.landing_page_description()}
-	/>
 	<meta property="og:type" content="website" />
-	{#if isAppInstalled}
-		<meta property="og:image" content="/icons/new-icon/cadence-logo-default.png" />
-	{:else}
-		<meta property="og:image" content="{base}/icons/new-icon/cadence-logo-default.png" />
-	{/if}
+	<meta property="og:site_name" content="Paced" />
+	<meta property="og:url" content={canonical} />
+	<meta property="og:title" content={m.landing_page_title()} />
+	<meta property="og:description" content={m.landing_page_description()} />
+	<meta property="og:image" content={ogImage} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
 
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta
-		name="twitter:title"
-		content={isAppInstalled ? 'Welcome to Paced' : m.landing_page_title()}
-	/>
-	<meta
-		name="twitter:description"
-		content={isAppInstalled ? m.onboarding_ready_description() : m.landing_page_description()}
-	/>
-	{#if isAppInstalled}
-		<meta name="twitter:image" content="/icons/new-icon/cadence-logo-default.png" />
-	{:else}
-		<meta name="twitter:image" content="{base}/icons/new-icon/cadence-logo-default.png" />
-	{/if}
+	<meta name="twitter:title" content={m.landing_page_title()} />
+	<meta name="twitter:description" content={m.landing_page_description()} />
+	<meta name="twitter:image" content={ogImage} />
+
+	{@html ldScript}
 </svelte:head>
 
 {#if isAppInstalled}

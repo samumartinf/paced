@@ -4,7 +4,7 @@
 	import { cubicOut, elasticOut } from 'svelte/easing';
 
 	const {
-		mounted = $bindable(false)
+		mounted = $bindable(true)
 	}: {
 		mounted?: boolean;
 	} = $props();

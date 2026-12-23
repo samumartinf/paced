@@ -7,7 +7,8 @@
 	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	let mounted = $state(false);
+	// Always true so the whole section is in the server-rendered HTML.
+	let mounted = $state(true);
 	let sectionElement: HTMLElement;
 
 	onMount(() => {

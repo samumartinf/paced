@@ -6,7 +6,9 @@
 	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	let mounted = $state(false);
+	// Always true: content must be in the server-rendered HTML for crawlers and
+	// LLM agents; the intro transitions simply skip on hydration.
+	let mounted = $state(true);
 
 	onMount(() => {
 		mounted = true;
