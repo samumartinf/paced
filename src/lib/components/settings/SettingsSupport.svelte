@@ -6,7 +6,7 @@
 
 	// Polar checkout links (dashboard-managed catalog, org paced.app).
 	const MONTHLY_URL = 'https://buy.polar.sh/polar_cl_PAcbV4ZHwmUFDdUH1csAC8nKcv0X0ooiIkZE42uoNP8';
-	const ONETIME_URL = 'https://buy.polar.sh/polar_cl_EgIzNJ6HjgbD1XuOxZHMrJn2IFPSWl0d2jJU3UQQWdi';
+	const ONETIME_URL = 'https://buy.polar.sh/polar_cl_TdvsCzri6boI1Aq098mFhGz9IW38yqcEr0AeY0Mstsh';
 
 	let justPaid = $state(false);
 
