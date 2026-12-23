@@ -71,7 +71,7 @@
 		"fake-indexeddb": "^6.2.9",
 		"formsnap": "2.1.0",
 		"globals": "^16.2.0",
-		"joi": "^17.13.3",
+		"joi": "^17.13.9",
 		"jsdom": "^26.1.0",
 		"mdsvex": "^0.12.6",
 		"paneforge": "1.0.2",
