@@ -43,6 +43,11 @@ concurrency:
 env:
   CI: true
   PUBLIC_POCKETBASE_URL: ${{ vars.PUBLIC_POCKETBASE_URL }}
+  # Comma-separated emails that switch the sign-in screen into the reviewer
+  # "Demo Access" (email + password) flow instead of the OTP-only form. Without
+  # it, App Review cannot reach the demo account: apple@apple.com would just be
+  # sent a one-time code to a mailbox they cannot read.
+  PUBLIC_DEMO_EMAILS: ${{ vars.PUBLIC_DEMO_EMAILS }}
 
 jobs:
   android:
