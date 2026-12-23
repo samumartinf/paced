@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.29](https://github.com/samumartinf/paced/compare/paced-v0.1.28...paced-v0.1.29) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** bake PUBLIC_DEMO_EMAILS into mobile release builds so App Review can sign in ([#69](https://github.com/samumartinf/paced/issues/69)) ([74cee49](https://github.com/samumartinf/paced/commit/74cee496259e4b8a27d575baf7da9d8173843250))
+* **ci:** mobile release builds under tauri-cli 2.13 ([#67](https://github.com/samumartinf/paced/issues/67)) ([d660b48](https://github.com/samumartinf/paced/commit/d660b480230e512dd750ef989234400718c8614d))
+
 ## [0.1.28](https://github.com/samumartinf/paced/compare/paced-v0.1.27...paced-v0.1.28) (2026-12-23)
 
 
