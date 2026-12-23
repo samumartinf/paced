@@ -9,12 +9,12 @@
 		"type-check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@modelcontextprotocol/sdk": "^1.12.0",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"zod": "^3.25.67"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^4.20251212.0",
 		"typescript": "^7.1.2",
-		"wrangler": "^4.0.0"
+		"wrangler": "^4.176.0"
 	}
 }
