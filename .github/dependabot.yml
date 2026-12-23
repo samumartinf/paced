@@ -9,6 +9,18 @@ updates:
       minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      # layerchart 2 ships component styles wrapped in @layer components,
+      # which Tailwind 3's PostCSS plugin rejects at build time. Revisit after
+      # migrating to Tailwind 4.
+      - dependency-name: layerchart
+        versions: ['>=2']
+      # SvelteKit 3 / vite 8 / vite-plugin-svelte 7 / vitest 5 are one
+      # coordinated framework upgrade; park all of them until then.
+      - dependency-name: vite
+        versions: ['>=8']
+      - dependency-name: '@sveltejs/kit'
+        versions: ['>=3']
 
   - package-ecosystem: npm
     directory: /mcp-worker
