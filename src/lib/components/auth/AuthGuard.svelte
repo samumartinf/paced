@@ -10,11 +10,11 @@
 		requireAuth = true,
 		redirectTo = '/auth/login',
 		children
-	} = $props<{
+	}: {
 		requireAuth?: boolean;
 		redirectTo?: string;
 		children: () => any;
-	}>();
+	} = $props();
 
 	// Check authentication on mount
 	onMount(() => {

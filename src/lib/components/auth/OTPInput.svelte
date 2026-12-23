@@ -11,14 +11,14 @@
 		isLoading = false,
 		error = null,
 		resendTimer = 0
-	} = $props<{
+	}: {
 		email: string;
 		onVerify: (otp: string) => Promise<void>;
 		onResend: () => Promise<void>;
 		isLoading?: boolean;
 		error?: string | null;
 		resendTimer?: number;
-	}>();
+	} = $props();
 
 	let otpValue = $state('');
 

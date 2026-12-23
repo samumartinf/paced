@@ -10,11 +10,11 @@
 	import * as m from '$lib/paraglide/messages';
 
 	// Props
-	const props = $props<{
+	const props: {
 		habit: Habit;
 		open: boolean;
 		onClose: () => void;
-	}>();
+	} = $props();
 
 	// State
 	let habit = $derived(props.habit);
@@ -40,7 +40,7 @@
 			const updateData: Habit = {
 				...habit,
 				name: habitData.name,
-				description: habitData.description || null,
+				description: habitData.description || '',
 				icon: habitData.icon,
 				color: habitData.color,
 				dailyCompletionGoal: habitData.dailyCompletionGoal || 1,
@@ -149,7 +149,7 @@
 
 				<div class="flex-1 px-6 py-6">
 					<div class="space-y-6">
-						<HabitForm habitData={habit} onClose={handleSheetClose} onSave={handleSaveHabit} />
+						<HabitForm habitData={habit} onSave={handleSaveHabit} />
 
 						<!-- Delete Section -->
 						<div class="border-t border-border/50 pt-4">

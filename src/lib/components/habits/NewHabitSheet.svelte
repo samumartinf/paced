@@ -8,11 +8,10 @@
 	import { toPocketBaseDate } from '$lib/utils/utils';
 
 	// Props
-	const props = $props<{
+	const props: {
 		open: boolean;
 		onClose: () => void;
-		onSave: (habitData: Habit) => void;
-	}>();
+	} = $props();
 
 	// State
 	let isLoading = $state(false);
@@ -100,7 +99,7 @@
 
 			<!-- Content -->
 			<div class="flex-1 px-6 py-6">
-				<HabitForm onClose={handleSheetClose} onSave={handleSaveHabit} />
+				<HabitForm onSave={handleSaveHabit} />
 
 				{#if error}
 					<div

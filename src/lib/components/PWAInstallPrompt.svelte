@@ -15,11 +15,11 @@
 		variant = 'banner',
 		showOnDelay = 5000,
 		dismissible = true
-	} = $props<{
+	}: {
 		variant?: 'banner' | 'modal' | 'toast';
 		showOnDelay?: number;
 		dismissible?: boolean;
-	}>();
+	} = $props();
 
 	let deferredPrompt: any = null;
 	let isInstallable = $state(false);

@@ -14,14 +14,14 @@
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	const props = $props<{
+	const props: {
 		habits: Habit[];
 		completions: Record<string, HabitCompletion[]>;
 		isLoading?: boolean;
 		onopenCompletionsModal?: (
 			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[] }>
 		) => void;
-	}>();
+	} = $props();
 
 	// Drag and drop state
 	let draggedHabit = $state<Habit | null>(null);

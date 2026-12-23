@@ -4,11 +4,11 @@
 	import { onMount } from 'svelte';
 
 	// Props
-	const props = $props<{
+	const props: {
 		view: 'task';
 		theme?: 'light' | 'dark';
 		message?: string;
-	}>();
+	} = $props();
 
 	// Detect dark mode from document class if theme prop is not provided
 	let isDarkMode = $state(false);

@@ -6,10 +6,13 @@
 	import * as m from '$lib/paraglide/messages';
 
 	// Svelte 5 runes props
-	const { selectedIcon = $bindable('activity'), onSelectIcon = (icon: string) => {} } = $props<{
+	const {
+		selectedIcon = $bindable('activity'),
+		onSelectIcon = (icon: string) => {}
+	}: {
 		selectedIcon: string;
 		onSelectIcon: (icon: string) => void;
-	}>();
+	} = $props();
 
 	let search = $state('');
 

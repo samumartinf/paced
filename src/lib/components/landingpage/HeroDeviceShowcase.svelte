@@ -3,9 +3,11 @@
 	import { fly, fade, scale } from 'svelte/transition';
 	import { cubicOut, elasticOut } from 'svelte/easing';
 
-	const { mounted = $bindable(false) } = $props<{
+	const {
+		mounted = $bindable(false)
+	}: {
 		mounted?: boolean;
-	}>();
+	} = $props();
 </script>
 
 <!-- Hero Device Showcase - Dual iPhone storytelling with dynamic animations -->

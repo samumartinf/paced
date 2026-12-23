@@ -2,10 +2,13 @@
 	import { getIcon, iconList } from '$lib/utils/utils';
 
 	// Props using Svelte 5 runes
-	const { selectedIcon = $bindable('activity'), onSelectIcon = (icon: string) => {} } = $props<{
+	const {
+		selectedIcon = $bindable('activity'),
+		onSelectIcon = (icon: string) => {}
+	}: {
 		selectedIcon: string;
 		onSelectIcon: (icon: string) => void;
-	}>();
+	} = $props();
 
 	// Available icons with their components
 	const icons = $state(iconList.map((icon) => ({ id: icon, component: getIcon(icon) })));

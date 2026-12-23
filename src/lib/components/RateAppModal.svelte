@@ -11,10 +11,13 @@
 
 	const dispatch = createEventDispatcher();
 
-	let { isOpen = $bindable(false), onclose } = $props<{
+	let {
+		isOpen = $bindable(false),
+		onclose
+	}: {
 		isOpen?: boolean;
 		onclose?: () => void;
-	}>();
+	} = $props();
 
 	let hoveredStar = $state(0);
 	let selectedRating = $state(0);

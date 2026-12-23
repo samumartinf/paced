@@ -8,13 +8,13 @@
 	import { getColor } from '$lib/utils/utils';
 	import { onMount } from 'svelte';
 
-	const props = $props<{
+	const props: {
 		habit: Habit;
 		completions: HabitCompletion[];
 		size?: 'small' | 'medium' | 'large';
 		/** Tapped a day (or the grid around them) — opens the completion calendar. */
 		onSelectDate?: (date?: Date) => void;
-	}>();
+	} = $props();
 
 	const habit = $derived(props.habit);
 	const completions = $derived(props.completions);

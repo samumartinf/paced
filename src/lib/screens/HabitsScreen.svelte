@@ -48,11 +48,6 @@
 		return () => dockActions.setPlus(null);
 	});
 
-	function handleSaveNewHabit(habitData: Habit) {
-		habitsActions.createHabit(habitData);
-		modalsActions.closeNewHabit();
-	}
-
 	function handleOpenCompletionsModal(
 		event: CustomEvent<{ habit: Habit; completions: HabitCompletion[]; date?: Date }>
 	) {
@@ -85,11 +80,7 @@
 
 {#if active}
 	<!-- New Habit Sheet -->
-	<NewHabitSheet
-		open={showNewHabitSheet}
-		onClose={() => modalsActions.closeNewHabit()}
-		onSave={handleSaveNewHabit}
-	/>
+	<NewHabitSheet open={showNewHabitSheet} onClose={() => modalsActions.closeNewHabit()} />
 
 	<!-- Completions Modal -->
 	{#if selectedHabit}

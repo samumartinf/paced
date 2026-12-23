@@ -29,17 +29,7 @@
 	}
 
 	// Props
-	const props: HabitCardProps = $props<{
-		habit: Habit;
-		completions: HabitCompletion[];
-		showWeeklyProgress?: boolean;
-		isDragging?: boolean;
-		onDragSetup?: (element: HTMLElement) => void;
-		onDragCleanup?: (habitId?: string) => void;
-		onopenCompletionsModal?: (
-			event: CustomEvent<{ habit: Habit; completions: HabitCompletion[]; date?: Date }>
-		) => void;
-	}>();
+	const props: HabitCardProps = $props();
 
 	// Consolidated state management
 	let completions = $state<HabitCompletion[]>(props.completions);

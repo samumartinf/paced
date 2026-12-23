@@ -6,21 +6,21 @@
 	import ColorSelector from '$lib/components/color-selector.svelte';
 	import HabitGoalInput from './HabitGoalInput.svelte';
 	import { HabitsColorOptions, type HabitsRecord as Habit } from '$lib/types';
+	import { asIso } from '$lib/types/helpers';
 	import * as m from '$lib/paraglide/messages';
 	import { Bell, BellOff } from '@lucide/svelte';
 
 	// Props
-	const props = $props<{
+	const props: {
 		habitData?: Habit;
-		onClose: () => void;
 		onSave: (habitData: Habit) => void;
-	}>();
+	} = $props();
 
 	// Form state using runes
 	let name = $state(props.habitData?.name || '');
 	let description = $state(props.habitData?.description || '');
 	let selectedIcon = $state(props.habitData?.icon || 'activity');
-	let selectedColor = $state(props.habitData?.color || HabitsColorOptions.blue);
+	let selectedColor = $state<HabitsColorOptions>(props.habitData?.color || HabitsColorOptions.blue);
 
 	// Additional advanced options
 	let dailyCompletionGoal = $state(props.habitData?.dailyCompletionGoal || 1);
@@ -44,17 +44,17 @@
 			weeklyCompletionGoal,
 			archived: props.habitData?.archived || false,
 			orderIndex: props.habitData?.orderIndex || 0,
-			createdAt: props.habitData?.createdAt || new Date(),
+			createdAt: props.habitData?.createdAt ?? asIso(new Date().toISOString()),
 			isInverse: props.habitData?.isInverse || false,
-			startDate: props.habitData?.startDate || new Date(),
-			endDate: props.habitData?.endDate || null,
+			startDate: props.habitData?.startDate ?? new Date().toISOString(),
+			endDate: props.habitData?.endDate ?? undefined,
 			userId: props.habitData?.userId || '',
 			streak: props.habitData?.streak || 0,
-			lastCompletedAt: props.habitData?.lastCompletedAt || null,
+			lastCompletedAt: props.habitData?.lastCompletedAt ?? undefined,
 			reminderEnabled,
 			reminderTime: reminderTime || '09:00',
 			reminderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-			updatedAt: props.habitData?.updatedAt || new Date()
+			updatedAt: props.habitData?.updatedAt ?? asIso(new Date().toISOString())
 		};
 
 		props.onSave(habitData);
@@ -62,10 +62,6 @@
 
 	function handleIconSelect(icon: string) {
 		selectedIcon = icon;
-	}
-
-	function handleColorSelect(color: string) {
-		selectedColor = color;
 	}
 
 	// Set title based on whether we're editing or creating

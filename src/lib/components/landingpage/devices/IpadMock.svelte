@@ -15,13 +15,13 @@
 		orientation = 'portrait',
 		kanban = false,
 		theme
-	} = $props<{
+	}: {
 		message: string;
 		view: 'task' | 'habit';
 		orientation: 'portrait' | 'landscape';
 		kanban: boolean;
 		theme?: 'light' | 'dark';
-	}>();
+	} = $props();
 
 	// Detect dark mode from document class if theme prop is not provided
 	let isDarkMode = $state(false);
