@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.30](https://github.com/samumartinf/paced/compare/paced-v0.1.29...paced-v0.1.30) (2026-12-23)
+
+
+### Bug Fixes
+
+* **build:** expose PUBLIC_* to import.meta.env so the App Review demo login works ([#70](https://github.com/samumartinf/paced/issues/70)) ([f7d4fb1](https://github.com/samumartinf/paced/commit/f7d4fb1ada6f6d66bef34eacc0eb6507d189641a))
+
 ## [0.1.29](https://github.com/samumartinf/paced/compare/paced-v0.1.28...paced-v0.1.29) (2026-12-23)
 
 
