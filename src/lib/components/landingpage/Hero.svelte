@@ -1,7 +1,7 @@
 <script>
 	import Logo from '$lib/components/Logo.svelte';
 	import HeroDeviceShowcase from '$lib/components/landingpage/HeroDeviceShowcase.svelte';
-	import { Monitor } from '@lucide/svelte';
+	import { Monitor, Github } from '@lucide/svelte';
 	import { fly, fade } from 'svelte/transition';
 	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -107,15 +107,26 @@
 							/>
 						</a>
 					</div>
-					<a
-						href="https://github.com/samumartinf/paced/releases/latest"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-					>
-						<Monitor class="h-4 w-4" />
-						{m.landing_hero_desktop_downloads()}
-					</a>
+					<div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 lg:justify-start">
+						<a
+							href="https://github.com/samumartinf/paced/releases/latest"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+						>
+							<Monitor class="h-4 w-4" />
+							{m.landing_hero_desktop_downloads()}
+						</a>
+						<a
+							href="https://github.com/samumartinf/paced"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+						>
+							<Github class="h-4 w-4" />
+							{m.landing_hero_github()}
+						</a>
+					</div>
 				</div>
 			{/if}
 		</div>
