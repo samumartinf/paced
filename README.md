@@ -130,6 +130,8 @@ Found a vulnerability? Please do **not** open a public issue — follow [SECURIT
 
 This project is licensed under the **[GNU Affero General Public License v3.0](LICENSE)** (AGPL-3.0-or-later).
 
+Copyright (C) 2026 Samuel Martin.
+
 In short: you are free to use, study, modify, and share Paced — including running your own instance for yourself or your organization. If you offer Paced (or a modified version) as a network service, you must make the corresponding source available to your users under the same license.
 
 If you want to embed Paced in a product under different terms, contact the maintainer about a commercial license.
