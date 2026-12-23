@@ -61,9 +61,11 @@ test('app loads, QA user signs in, tabs render and a task can be created', async
 	await expect(titleInput).toBeVisible({ timeout: 10_000 });
 	await titleInput.fill(title);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.locator('[data-task-id]').filter({ hasText: title })).toBeVisible({
-		timeout: 15_000
-	});
+	// Offline-first create shows the optimistic row (local uuid) and the synced
+	// PocketBase record (server id) for a moment, then reconciles to one row.
+	const taskRow = page.locator('[data-task-id]').filter({ hasText: title });
+	await expect(taskRow.first()).toBeVisible({ timeout: 15_000 });
+	await expect(taskRow).toHaveCount(1, { timeout: 15_000 });
 
 	// 5. Reach the dashboard and habits tabs through the dock.
 	await page.locator('a.tabbar-tab[href="/app/dashboard"]').click();
