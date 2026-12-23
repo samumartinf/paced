@@ -15,10 +15,12 @@ updates:
       # migrating to Tailwind 4.
       - dependency-name: layerchart
         versions: ['>=2']
-      # vite 8 needs SvelteKit 3 + @sveltejs/vite-plugin-svelte 7 + vitest 5.
-      # Upgrade them together in one dedicated change.
+      # SvelteKit 3 / vite 8 / vite-plugin-svelte 7 / vitest 5 are one
+      # coordinated framework upgrade; park all of them until then.
       - dependency-name: vite
         versions: ['>=8']
+      - dependency-name: '@sveltejs/kit'
+        versions: ['>=3']
 
   - package-ecosystem: npm
     directory: /mcp-worker
