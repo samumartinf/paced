@@ -62,9 +62,10 @@
 		'data-active': isActive,
 		...restProps
 	});
+	type ButtonSnippetProps = { props?: Record<string, unknown> };
 </script>
 
-{#snippet Button({ props }: { props?: Record<string, unknown> })}
+{#snippet Button({ props }: ButtonSnippetProps)}
 	{@const mergedProps = mergeProps(buttonProps, props)}
 	{#if child}
 		{@render child({ props: mergedProps })}

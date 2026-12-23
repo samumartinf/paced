@@ -2,9 +2,11 @@
 	import { HabitsColorOptions } from '$lib/types';
 
 	// Props using Svelte 5 runes
-	let { selectedColor = $bindable(HabitsColorOptions.blue) } = $props<{
+	let {
+		selectedColor = $bindable(HabitsColorOptions.blue)
+	}: {
 		selectedColor: HabitsColorOptions;
-	}>();
+	} = $props();
 
 	// Available colors with Tailwind names and corresponding HabitsColorOptions
 	const colors = $state([

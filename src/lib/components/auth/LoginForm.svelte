@@ -11,9 +11,11 @@
 	import { fly, fade } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages';
 
-	let { onLogin } = $props<{
+	let {
+		onLogin
+	}: {
 		onLogin: (user: any) => void;
-	}>();
+	} = $props();
 
 	let email = $state('');
 	let password = $state('');

@@ -15,11 +15,11 @@
 	import * as Table from '$lib/components/ui/table/index.js';
 
 	// Props
-	const props = $props<{
+	const props: {
 		habitId?: string; // Optional: show completions for a specific habit only
 		limit?: number; // Optional: limit the number of completions shown
 		showActions?: boolean; // Optional: show delete buttons
-	}>();
+	} = $props();
 
 	// State
 	let error = $state<string | null>(null);

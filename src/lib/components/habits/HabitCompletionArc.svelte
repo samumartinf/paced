@@ -1,18 +1,19 @@
 <script lang="ts">
 	import { getColorRGB } from '$lib/utils/utils';
+	import type { HabitsColorOptions } from '$lib/types';
 
 	import { Arc, Chart, Svg, Text } from 'layerchart';
 	import { SpringValue } from 'svelte-ux';
 	import { mode } from 'mode-watcher';
 
 	// Define props using Svelte 5 runes
-	const props = $props<{
+	const props: {
 		targetCompletions: number;
 		completions: number;
 		color: string;
 		onComplete?: () => void;
 		compact?: boolean;
-	}>();
+	} = $props();
 
 	// Destructure props with defaults
 	let targetCompletions = $derived(props.targetCompletions ?? 0);
@@ -52,7 +53,7 @@
 						padAngle={0.1}
 						class="arc-segment"
 						fill={(segmentIndex / targetCompletions) * 100 < (value ?? 0)
-							? getColorRGB(props.color)
+							? getColorRGB(props.color as HabitsColorOptions)
 							: mode.current === 'dark'
 								? 'rgba(255, 255, 255, 0.2)'
 								: 'rgba(0, 0, 0, 0.2)'}

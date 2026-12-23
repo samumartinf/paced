@@ -3,14 +3,14 @@
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import { Minus, Plus } from '@lucide/svelte';
 
-	const props = $props<{
+	const props: {
 		label: string;
 		value: number;
 		min?: number;
 		max?: number;
 		color?: string;
 		onValueChange: (value: number) => void;
-	}>();
+	} = $props();
 
 	const min = $derived(props.min ?? 1);
 	const max = $derived(props.max ?? 10);
