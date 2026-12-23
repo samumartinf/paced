@@ -96,6 +96,20 @@
 			</div>
 		{/if}
 
+		<!-- GitHub link -->
+		{#if mounted}
+			<div class="mb-4" in:fly={{ y: 50, duration: 800, delay: 400 }}>
+				<a
+					href="https://github.com/samumartinf/paced"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-sm text-gray-500 underline-offset-4 transition-colors hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-white"
+				>
+					{m.landing_hero_github()}
+				</a>
+			</div>
+		{/if}
+
 		<!-- Copyright -->
 		{#if mounted}
 			<p
