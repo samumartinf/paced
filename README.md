@@ -6,6 +6,8 @@
 
 A Progressive Web App and native desktop/mobile app for building habits and shipping projects — offline-first, self-hostable, and yours.
 
+Paced is free and open-source software, licensed under **AGPL-3.0-or-later**. Source code: [github.com/samumartinf/paced](https://github.com/samumartinf/paced).
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/samumartinf/paced)](https://github.com/samumartinf/paced/releases/latest)
 
