@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.28](https://github.com/samumartinf/paced/compare/paced-v0.1.27...paced-v0.1.28) (2026-12-23)
+
+
+### Features
+
+* **landing:** state open source (AGPL-3.0) with repo link ([c946ecd](https://github.com/samumartinf/paced/commit/c946ecdf059df14a76231fb8a85fb739e75a53b0))
+* **landing:** state open source (AGPL-3.0) with repo link ([a475411](https://github.com/samumartinf/paced/commit/a475411a0b2c162bd40a4e136caa0bb35cecbff9))
+* **landing:** surface the GitHub link in hero CTA row and footer ([55eb420](https://github.com/samumartinf/paced/commit/55eb420757b8fb60f35b65e795e9df724369a404))
+* **landing:** surface the GitHub link in hero CTA row and footer ([b2dd525](https://github.com/samumartinf/paced/commit/b2dd525ca5b71995ca0039066f3d45a67e27e64a))
+
+
+### Bug Fixes
+
+* **support:** replace dead one-time Polar checkout link ([764fae3](https://github.com/samumartinf/paced/commit/764fae360d0577e536a94cd059778550017873be))
+* **support:** replace dead one-time Polar checkout link ([db0d23b](https://github.com/samumartinf/paced/commit/db0d23be8923ed73cb16bbdaa7012a7a2870657b))
+
 ## [0.1.27](https://github.com/samumartinf/paced/compare/paced-v0.1.26...paced-v0.1.27) (2026-12-22)
 
 
