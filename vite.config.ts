@@ -16,6 +16,10 @@ const host = process.env.TAURI_DEV_HOST;
 // More info at: https://storybook.js.org/docs/writing-tests/test-addon
 export default defineConfig({
 	clearScreen: false, //prevent vite from obscuring rust errors
+	// SvelteKit only exposes PUBLIC_* through $env/*; declare the prefix here so
+	// `import.meta.env.PUBLIC_*` (e.g. the App Review demo-email list) is inlined
+	// into the bundle instead of always evaluating to undefined.
+	envPrefix: ['VITE_', 'PUBLIC_'],
 	define: {
 		__APP_VERSION__: JSON.stringify(pkg.version)
 	},

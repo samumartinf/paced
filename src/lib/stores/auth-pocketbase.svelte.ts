@@ -415,6 +415,7 @@ export const authActions = {
 	// Check if email should use demo/password flow
 	// Configure via PUBLIC_DEMO_EMAILS (comma-separated) at build time.
 	// Leave unset in public builds — the demo flow simply stays disabled.
+	// (import.meta.env only sees PUBLIC_* because vite.config.ts sets envPrefix.)
 	isAppleReviewEmail: (email: string): boolean => {
 		const configured = (import.meta.env.PUBLIC_DEMO_EMAILS as string | undefined)?.trim();
 		if (!configured) return false;
