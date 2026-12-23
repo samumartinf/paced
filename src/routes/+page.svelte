@@ -226,6 +226,18 @@
 			<!-- About -->
 			<About />
 
+			<!-- Open source note (server-rendered so crawlers see it) -->
+			<div class="px-6 pb-6 text-center">
+				<a
+					href="https://github.com/samumartinf/paced"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-sm text-gray-500 underline-offset-4 transition-colors hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-white"
+				>
+					{m.landing_open_source()}
+				</a>
+			</div>
+
 			<!-- Footer -->
 			<Footer />
 		</div>
