@@ -117,7 +117,7 @@
 		"csv-parse": "^5.6.0",
 		"dexie": "^4.4.7",
 		"dotenv": "^16.6.0",
-		"layerchart": "^1.0.11",
+		"layerchart": "^2.17.0",
 		"mode-watcher": "^1.0.8",
 		"node": "22",
 		"pocketbase": "^0.29.0",
