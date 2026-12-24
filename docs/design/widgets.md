@@ -1,8 +1,9 @@
 # Home screen widgets — design spec
 
-**Status:** draft for sign-off
-**Date:** 2026-12-23
+**Status:** direction chosen (2026-12-24) — ready to build
+**Date:** 2026-12-23 · updated 2026-12-24
 **Owner:** Samuel
+**Chosen direction:** **A · Arc grid** — prototypes: https://samumartinf.github.io/paced-widget-sketch/
 
 ## 1. Problem
 
@@ -43,6 +44,15 @@ extension can read (`WidgetSnapshot`):
 	"generatedAt": "2026-12-23T08:15:00Z",
 	"localDate": "2026-12-23",
 	"locale": "en",
+	"week": [
+		{ "date": "2026-12-17", "state": "done" },
+		{ "date": "2026-12-18", "state": "done" },
+		{ "date": "2026-12-19", "state": "missed" },
+		{ "date": "2026-12-20", "state": "partial" },
+		{ "date": "2026-12-21", "state": "done" },
+		{ "date": "2026-12-22", "state": "missed" },
+		{ "date": "2026-12-23", "state": "partial" }
+	],
 	"habits": [
 		{
 			"id": "h1",
@@ -111,6 +121,10 @@ Rules (all computed in the web layer from Dexie, not in Swift/Kotlin):
   fields above. `count` is today's summed completion count for the habit
   (`habitCompletions.localDate === localDate`), `done` is `count >= goal` — the
   same rule the MCP `get_today_progress` tool already uses.
+- `week`: seven entries, oldest first, ending on `localDate`; `state` is
+  `done` when every non-archived habit reached its goal that day, `partial`
+  when at least one completion exists, `missed` otherwise. Feeds the week
+  dot row.
 - `counts`: over **all** habits and tasks, not just the truncated lists.
   `tasksOverdue` = `status != done` and `dueDate < today`; `tasksDueToday` =
   `status != done` and `dueDate` is today.
@@ -161,33 +175,46 @@ platform minimum) plus on-write broadcasts.
 
 ## 4. UX
 
+**Chosen direction: A · Arc grid** (2026-12-24, after comparing three prototype
+directions at https://samumartinf.github.io/paced-widget-sketch/). It is the one
+direction built from Paced's own segmented completion arc, so the widget reads
+like the app rather than a list skin, and it degrades cleanly from 6 tiles to 4
+to fewer. The week dot row from direction C was kept as a shared component.
+
 One widget, "Today", three sizes:
 
-- **iOS small (2×2)** — ring `2/5` (habits done / total) with the fraction in
-  the middle, the words "habits today" underneath, and the next task as one
-  truncated line ("Send invoice · 09:30"). If there are no tasks: "No tasks
-  due". If no habits yet: "Add your first habit".
-- **iOS medium (4×2)** — left column: habit checklist, up to 4 rows (coloured
-  dot, name, ✓ or empty ring; done rows muted). Right column, separated by a
-  hairline: `3 due today`, `1 overdue` and the next task with its time.
-- **Android (4×2, resizable to 2×2)** — same content as iOS medium; resized
-  down to 2×2 it falls back to the small layout.
+- **iOS small (2×2)** — header `Today` + `2/5`; a 2×2 grid of up to 4 arc tiles
+  (no labels at this size; when there are more than 4 habits the header shows
+  `+N`).
+- **iOS medium (4×2)** — header `Today`, the 7-dot week row and `2/5`; a row of
+  up to 6 arc tiles with 10.5 px labels under them; footer = `Send invoice
+09:30` with a clock glyph and the overdue count in red (`1 overdue`). Habits
+  beyond 6 appear in the header as `+N`.
+- **Android (4×2, resizable to 2×2)** — same as iOS medium with 5 tiles; at 2×2
+  it falls back to the small layout.
+
+Tile anatomy (shared with the in-app `HabitArcTile`):
+
+- ring = segmented arc, one segment per completion unit of the goal (goal 4 →
+  4 segments); when done the ring is full, the disc is tinted at 14 % and a
+  check badge appears bottom-right; the icon inside is the habit's Lucide icon
+  (`HabitIcon`), colour from `getColorRGB(habit.color)`.
+- done tile: label in the foreground colour; unfinished: muted label.
+- week row: filled dot = `done`, half dot = `partial`, track dot = `missed`;
+  today has a soft ring.
 
 Shared rules:
 
-- All-done state: ring full, checklist all ✓, and the footer becomes
-  "All done for today ✓". Overdue tasks still show.
-- Not signed in / no snapshot: "Open Paced to get started".
-- Tap anywhere opens Paced (v1 has no deep links; the widget's whole surface is
-  one tap target that launches the app).
-- Light/dark follows the system; iOS 17 `containerBackground`, Android Glance
-  Material You colours with the app's seed colour so it reads as Paced.
-- Localised widget copy in `en` and `es` (Swift strings / Android `values-es`),
-  chosen from `snapshot.locale`. Habit names are user content.
-- Font: system; the ring uses the habit accent green when complete, neutral
-  otherwise. No brand logo in the widget body — only the label Paced under the
-  ring (App Store guideline 4.2/5.2 looks at widgets as part of the app, not a
-  billboard).
+- All-done state: every ring full, header `5/5`, the footer still shows the
+  next task. No congratulatory copy on the widget.
+- Empty states: no habits → "Add your first habit"; no tasks → "No tasks due";
+  no snapshot → "Open Paced to get started".
+- Tap anywhere opens Paced (v1 has no deep links).
+- Light/dark follows the system; iOS 17 `containerBackground`; Android Glance
+  Material You with the app seed colour.
+- Localised widget copy in `en` and `es` chosen from `snapshot.locale`. Habit
+  names are user content.
+- Font: system. No brand logo in the widget body.
 
 ## 5. Where it is built
 
@@ -232,6 +259,21 @@ Shared rules:
   truncation, ordering, overdue/due-today counts and the stale-date rule with
   demo numbers above.
 - No web/PWA widget (browser limit); the snapshot builder no-ops outside Tauri.
+
+### Components (in the app)
+
+The widget's two pieces are real app components first, so the widget preview and
+the app never drift:
+
+- `src/lib/components/habits/HabitArcTile.svelte` — props `habit`,
+  `completions`, `size` (`sm` 40 | `md` 48 | `lg` 56), `showLabel`; reuses
+  `HabitIcon`, `getColorRGB` and the same optimistic toggle as `HabitRow`.
+- `src/lib/components/habits/WeekDotRow.svelte` — props `days`
+  (`{ date, state }[]`), `summary` for the aria label; used in the widget medium
+  header and (next) on the habits screen.
+- `src/lib/utils/habit-progress.ts` — `countCompletionsOnDate` and
+  `getWeekDots(habits, completions, today)`; unit-tested; the snapshot builder
+  reuses them.
 
 ### Settings
 
@@ -309,22 +351,15 @@ engine. If our solution works cleanly, the contributions in order are:
 Acceptance for any upstream PR: reproducible on a fresh `pnpm tauri ios init`
 project, tested on the current Xcode (26/27), includes the `project.yml` diff.
 
-## 9. Open questions for sign-off
+## 9. Decisions
 
-1. **Own bridge or `tauri-plugin-widgets`?**
-   Recommendation: **own minimal bridge for v1**. The widget is read-only and
-   the document is ~10 fields; that is one Rust command, one Swift file
-   (Codable + WidgetKit view) and one Glance file — roughly 300 lines, no
-   third-party IR between the design and the screen, and no dependency on a
-   0.9.0 single-maintainer crate for something this static. Re-evaluate the
-   plugin (its `state`/AppIntents layer) when we do interactive check-off.
-2. **What does v1 show — habits only, or habits + tasks?**
-   Recommendation: **habits + task summary in one "Today" widget** (small: ring
-   - next task; medium: checklist + due/overdue counts). A habits-only widget
-     duplicates Streaks; the task counts are what makes it Paced.
-3. **Interactive check-off (tap a habit in the widget to mark it done) in v1?**
-   Recommendation: **v1.1**. It needs iOS 17 AppIntents and a Glance action, and
-   more importantly a write-back path: widget-written completions have to land
-   in the sync outbox on next app open under the same LWW rules — that is a
-   small sync feature of its own, and v1 already gets the value from being
-   readable. v1 taps just open the app.
+Resolved with the direction choice (2026-12-24):
+
+1. **Direction** — **A · Arc grid**; the week dot row from C ships as the
+   `WeekDotRow` component.
+2. **Own bridge, not `tauri-plugin-widgets`** for v1 (the snapshot is read-only
+   and tiny); revisit the plugin when interactive check-off arrives.
+3. **v1 content** — habits + task summary (small: tiles + fraction; medium:
+   week row + tiles + next task/overdue).
+4. **Interactive check-off** — v1.1 (iOS 17 AppIntents / Glance action plus a
+   write-back path into the sync outbox).
