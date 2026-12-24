@@ -20,6 +20,7 @@
 		completionDateKey,
 		completionUnits,
 		countCompletionsOnDate,
+		currentStreak,
 		toLocalDateKey
 	} from '$lib/utils/habit-progress';
 
@@ -64,7 +65,7 @@
 	// Computed values from completions
 	let dailyCompletions = $derived(calculateDailyCompletions(completions));
 	let fullyCompletedToday = $derived(dailyCompletions >= habit.dailyCompletionGoal);
-	let calculatedStreak = $derived(calculateStreak(completions));
+	let calculatedStreak = $derived(currentStreak(completions, habit.dailyCompletionGoal));
 	let weeklyProgressDays = $derived(calculateWeeklyProgressDays(completions));
 
 	// Update completions when props change
@@ -117,77 +118,6 @@
 
 	// Add state for detail sheet
 	let showDetailSheet = $state(false);
-
-	// Calculate streak from completions history
-	function calculateStreak(completions: HabitCompletion[]): number {
-		if (!completions || completions.length === 0) return 0;
-
-		// Sort completions by date (most recent first)
-		const sortedCompletions = [...completions].sort(
-			(a, b) => new Date(b.localDate).getTime() - new Date(a.localDate).getTime()
-		);
-
-		// Get today's date and format as YYYY-MM-DD
-		const today = new Date();
-		const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-		const hasTodayCompletion = sortedCompletions.some((c) => {
-			if (!c.localDate) return false;
-			const completionDate = new Date(c.localDate);
-			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-			return completionDateString === todayString;
-		});
-
-		// If no completion today, we check the latest completion
-		if (!hasTodayCompletion && sortedCompletions.length > 0) {
-			const latestDate = new Date(sortedCompletions[0].localDate);
-			const daysSinceLatest = Math.floor(
-				(today.getTime() - latestDate.getTime()) / (1000 * 60 * 60 * 24)
-			);
-
-			// If the latest completion is not yesterday, streak is broken
-			if (daysSinceLatest > 1) return 0;
-		}
-
-		let currentStreak = hasTodayCompletion ? 1 : 0;
-		let previousDate = hasTodayCompletion ? today : null;
-
-		// Calculate streak by checking consecutive days
-		for (const completion of sortedCompletions) {
-			const completionDate = new Date(completion.localDate);
-
-			// Skip today's completion as we've already counted it
-			if (hasTodayCompletion && completionDate === today) continue;
-
-			// If this is the first date we're checking
-			if (previousDate === null) {
-				previousDate = completionDate;
-				currentStreak = 1;
-				continue;
-			}
-
-			// Calculate days between this completion and previous one
-			const prevDate = new Date(previousDate);
-			const daysBetween = Math.floor(
-				(prevDate.getTime() - completionDate.getTime()) / (1000 * 60 * 60 * 24)
-			);
-
-			// If consecutive day (1 day apart), increment streak
-			if (daysBetween === 1) {
-				currentStreak++;
-				previousDate = completionDate;
-			}
-			// If same day, just update previousDate
-			else if (daysBetween === 0) {
-				previousDate = completionDate;
-			}
-			// If not consecutive, break the streak calculation
-			else {
-				break;
-			}
-		}
-
-		return currentStreak;
-	}
 
 	// Open detail sheet
 	function openDetailSheet() {

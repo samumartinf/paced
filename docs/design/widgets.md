@@ -124,7 +124,9 @@ Rules (all computed in the web layer from Dexie, not in Swift/Kotlin):
 - `week`: seven entries, oldest first, ending on `localDate`; `state` is
   `done` when every non-archived habit reached its goal that day, `partial`
   when at least one completion exists, `missed` otherwise. Feeds the week
-  dot row.
+  dot row. Each entry also carries `intensity` (0..1: logged units ÷ units
+  needed across the active habits, same as `getWeekDots`) so the widget can
+  grade partial dots like the in-app `WeekDotRow`; decoders may ignore it.
 - `counts`: over **all** habits and tasks, not just the truncated lists.
   `tasksOverdue` = `status != done` and `dueDate < today`; `tasksDueToday` =
   `status != done` and `dueDate` is today.
@@ -251,14 +253,28 @@ Shared rules:
 
 ### Web (app layer)
 
-- `src/lib/utils/widget-snapshot.ts`: `buildWidgetSnapshot()` from Dexie
-  (`habits`, `habitCompletions` for today, `tasks`), `writeWidgetSnapshot()`
-  (hash-skip + `invoke('widget_snapshot_write', …)` under
-  `'__TAURI__' in window`), and a `widgetSync.start()` subscriber wired in the
-  `/app` layout (debounced) next to the existing sync engine. Unit tests cover
-  truncation, ordering, overdue/due-today counts and the stale-date rule with
-  demo numbers above.
+- `src/lib/utils/widget-snapshot.ts` **(implemented)**:
+  - `composeWidgetSnapshot(source, { today, locale })` — the pure projection
+    (ordering, 6-habit / 3-task caps, counts, due-time formatting, week dots);
+  - `buildWidgetSnapshot()` reads Dexie (`habits`, `habitCompletions`, `tasks`);
+  - `writeWidgetSnapshotPayload(json)` hash-skips (`syncMeta['widgetSnapshotHash']`)
+    then `invoke('widget_snapshot_write', { payload })` under `'__TAURI__' in window`;
+  - `scheduleWidgetSnapshotWrite()` (800 ms debounce), `startWidgetSnapshotSync()`
+    (foreground/background + online + local-midnight writes) — wired in
+    `src/routes/app/+layout.svelte` with an `$effect` over the habits,
+    completions and tasks stores.
+  - Colours come from `rgbToHex(getColorRGB(color))`; the palette lives in
+    `src/lib/utils/habit-colors.ts` so this module (and its Node tests) never
+    imports the Lucide/i18n barrel in `utils.ts`.
+  - `currentStreak()` in `habit-progress.ts` is now the one streak rule (hub
+    and widget): consecutive goal-met days ending today, or yesterday while
+    today is still open.
 - No web/PWA widget (browser limit); the snapshot builder no-ops outside Tauri.
+- **Still to build:** the Rust command `widget_snapshot_write` (iOS Swift file
+  write into `group.app.paced.samuelmf` + `WidgetCenter.reloadTimelines`,
+  Android SharedPreferences broadcast), the `PacedWidget` WidgetKit target in
+  `project.yml` (App Group on both App IDs — manual on the portal), the Glance
+  widget, and the Settings → Integrations row.
 
 ### Components (in the app)
 

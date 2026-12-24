@@ -19,6 +19,14 @@
 		shouldShowRating,
 		markRatingShown
 	} from '$lib/utils/rate-app-nudge.svelte';
+	import {
+		getHabits,
+		getCompletions,
+		getIsInitialLoading as getHabitsLoading
+	} from '$lib/stores/habits.svelte';
+	import { getTasks, getIsInitialLoading as getTasksLoading } from '$lib/stores/tasks.svelte';
+	import { getWeekDots, toLocalDateKey, countCompletionsOnDate } from '$lib/utils/habit-progress';
+	import { scheduleWidgetSnapshotWrite, startWidgetSnapshotSync } from '$lib/utils/widget-snapshot';
 
 	let { children } = $props();
 	let isAndroidDevice = $state(false);
@@ -92,6 +100,32 @@
 			isAndroidDevice = detectAndroidDevice();
 			isIosDevice = isIOS();
 		}
+		// Home-screen widget snapshot → foreground/background + midnight writes
+		return startWidgetSnapshotSync();
+	});
+
+	// Home-screen widget snapshot: any habit, completion or task change re-arms
+	// the debounced write (docs/design/widgets.md §3.2). The reads below are the
+	// fields the snapshot is built from, so in-place edits count as changes too.
+	$effect(() => {
+		if (!browser) return;
+		if (getHabitsLoading() || getTasksLoading()) return;
+		if (!getIsAuthenticated()) return;
+		const habits = getHabits();
+		const completions = getCompletions();
+		const tasks = getTasks();
+		const today = toLocalDateKey(new Date());
+		void [
+			...habits.map(
+				(h) =>
+					`${h.id}:${h.name}:${h.icon}:${h.color}:${h.dailyCompletionGoal}:${h.archived}:${h.orderIndex ?? ''}:${countCompletionsOnDate(completions[h.id] ?? [], today)}`
+			),
+			...tasks.map((t) => `${t.id}:${t.title}:${t.status}:${t.priority}:${t.dueDate ?? ''}`),
+			getWeekDots(habits, completions)
+				.map((d) => `${d.state}${d.intensity ?? ''}`)
+				.join('|')
+		].join(';');
+		scheduleWidgetSnapshotWrite();
 	});
 
 	// Redirect to onboarding if user hasn't completed it
