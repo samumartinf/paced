@@ -408,8 +408,19 @@
 	"habit_form_reminder_label": "Reminder",
 	"habit_form_reminder_time_label": "Reminder time",
 	"habit_form_reminder_every_day": "Every day",
-	"grid_name_selector": "Grid",
 	"habits_view_group": "Habits view",
-	"habits_grid_hint": "Tap to complete, hold to edit",
-	"home_week_summary": "Last 7 days: {done} of {total} days complete"
+	"home_week_summary": "Last 7 days: {done} of {total} days complete",
+	"habits_view_day": "Day",
+	"habits_view_week": "Week",
+	"habits_view_cards": "Cards",
+	"habits_day_today": "Today",
+	"habits_day_pick_aria": "Choose a day",
+	"habits_state_done": "done",
+	"habits_state_partial": "partial",
+	"habits_state_missed": "missed",
+	"habits_week_cell_aria": "{name} on {date}: {state}",
+	"habits_select_day": "Show {date}",
+	"habits_progress_aria": "{name}: {count} of {goal}",
+	"habits_log_today_aria": "Log {name} for today",
+	"habits_log_day_aria": "Log {name} on {date}"
 }

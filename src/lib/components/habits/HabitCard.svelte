@@ -15,6 +15,7 @@
 	import { impactFeedback } from '@tauri-apps/plugin-haptics';
 	import { getColorRGB } from '$lib/utils/utils';
 	import { vibrate } from '$lib/utils/motion';
+	import * as m from '$lib/paraglide/messages';
 	import {
 		completionDateKey,
 		completionUnits,
@@ -304,13 +305,19 @@
 					bind:this={dragHandleElement}
 					class="-m-1 flex min-w-0 flex-1 cursor-grab items-center gap-2 rounded-lg p-1 active:cursor-grabbing"
 				>
-					<div
-						class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full text-2xl transition-colors {fullyCompletedToday
+					<button
+						type="button"
+						onclick={handleArcComplete}
+						aria-label={m.habits_log_today_aria({ name: habit.name })}
+						title={m.habits_log_today_aria({ name: habit.name })}
+						class="flex h-14 w-14 flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-2xl transition-all active:scale-95 {fullyCompletedToday
 							? habitColorClass + ' text-white'
-							: 'bg-muted'} duration-500"
+							: 'bg-muted hover:ring-2 hover:ring-foreground/15'} {celebrating
+							? 'habit-pop'
+							: ''} duration-500"
 					>
 						<HabitIcon icon={habit.icon || 'activity'} size="md" className="" />
-					</div>
+					</button>
 					<div class="flex min-w-0 flex-1 flex-col justify-center p-1">
 						<span class="truncate text-base font-bold leading-tight text-card-foreground"
 							>{habit.name}</span

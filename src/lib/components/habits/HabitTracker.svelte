@@ -5,8 +5,8 @@
 	} from '$lib/types';
 	import { HabitsColorOptions } from '$lib/types';
 
-	import { getColor } from '$lib/utils/utils';
-	import { countCompletionsOnDate } from '$lib/utils/habit-progress';
+	import { getColor, getColorRGB } from '$lib/utils/utils';
+	import { countCompletionsOnDate, unitTintAlpha, withAlpha } from '$lib/utils/habit-progress';
 	import { onMount } from 'svelte';
 
 	const props: {
@@ -244,14 +244,18 @@
 						<div class="grid auto-cols-fr grid-flow-col gap-[3px]">
 							{#each weeks as week}
 								{#if week.days[dayIndex]}
+									{@const dayData = week.days[dayIndex]}
+									{@const dayGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
 									<div
 										class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {getColorClasses(
 											habit.color,
-											week.days[dayIndex].count,
-											week.days[dayIndex].isToday
+											dayData.count,
+											dayData.isToday
 										)}"
-										title="{formatDate(week.days[dayIndex].date)}: {week.days[dayIndex]
-											.count} completions"
+										style={dayData.count > 0 && dayData.count < dayGoal
+											? `background-color: ${withAlpha(getColorRGB(habit.color), unitTintAlpha(dayData.count, dayGoal))}`
+											: ''}
+										title="{formatDate(dayData.date)}: {dayData.count} completions"
 									>
 										<button
 											type="button"
