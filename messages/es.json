@@ -407,5 +407,9 @@
 	"install_step_windows_4_desc": "Busca Paced en el menú Inicio",
 	"habit_form_reminder_label": "Recordatorio",
 	"habit_form_reminder_time_label": "Hora del recordatorio",
-	"habit_form_reminder_every_day": "Todos los días"
+	"habit_form_reminder_every_day": "Todos los días",
+	"grid_name_selector": "Cuadrícula",
+	"habits_view_group": "Vista de hábitos",
+	"habits_grid_hint": "Toca para completar, mantén pulsado para editar",
+	"home_week_summary": "Últimos 7 días: {done} de {total} días completos"
 }

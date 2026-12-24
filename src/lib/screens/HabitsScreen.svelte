@@ -1,6 +1,8 @@
 <script lang="ts">
 	import HabitList from '$lib/components/habits/HabitList.svelte';
+	import HabitTileGrid from '$lib/components/habits/HabitTileGrid.svelte';
 	import NewHabitSheet from '$lib/components/habits/NewHabitSheet.svelte';
+	import { LayoutGrid, List } from '@lucide/svelte';
 	import type {
 		HabitsRecord as Habit,
 		HabitCompletionsRecord as HabitCompletion
@@ -20,6 +22,20 @@
 	/** True while this pane is the visible one. */
 	let { active = true }: { active?: boolean } = $props();
 
+	// List (cards with the tracker grid) or Grid (condensed arc tiles).
+	type HabitsView = 'list' | 'grid';
+	const VIEW_STORAGE_KEY = 'habits-view';
+	let view = $state<HabitsView>('list');
+
+	function setView(next: HabitsView) {
+		view = next;
+		try {
+			localStorage.setItem(VIEW_STORAGE_KEY, next);
+		} catch {
+			/* private mode / storage disabled — the choice just won't persist */
+		}
+	}
+
 	let showCompletionsModal = $state(false);
 	let selectedHabit = $state<Habit | null>(null);
 	let selectedCompletions = $state<HabitCompletion[]>([]);
@@ -27,6 +43,12 @@
 	let showNewHabitSheet = $derived(getShowNewHabit());
 
 	onMount(async () => {
+		try {
+			const stored = localStorage.getItem(VIEW_STORAGE_KEY);
+			if (stored === 'list' || stored === 'grid') view = stored;
+		} catch {
+			/* ignore */
+		}
 		try {
 			await habitsActions.fetchAll();
 		} catch (err) {
@@ -68,14 +90,56 @@
 	}
 </script>
 
-<div class="container mx-auto flex h-full max-w-3xl flex-col overflow-hidden px-4 pt-4 sm:px-6">
-	<!-- Habit list -->
-	<HabitList
-		{habits}
-		{completions}
-		{isLoading}
-		onopenCompletionsModal={handleOpenCompletionsModal}
-	/>
+<div class="container mx-auto flex h-full max-w-3xl flex-col overflow-hidden px-4 pt-3 sm:px-6">
+	<div class="flex shrink-0 items-center justify-end pb-1">
+		<div
+			class="inline-flex items-center gap-0.5 rounded-xl border border-border bg-muted/60 p-0.5"
+			role="group"
+			aria-label={m.habits_view_group()}
+		>
+			<button
+				type="button"
+				aria-label={m.list_name_selector()}
+				aria-pressed={view === 'list'}
+				title={m.list_name_selector()}
+				onclick={() => setView('list')}
+				class="inline-flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors {view ===
+				'list'
+					? 'bg-background text-foreground shadow-sm'
+					: 'text-muted-foreground hover:text-foreground'}"
+			>
+				<List size={18} />
+			</button>
+			<button
+				type="button"
+				aria-label={m.grid_name_selector()}
+				aria-pressed={view === 'grid'}
+				title={m.grid_name_selector()}
+				onclick={() => setView('grid')}
+				class="inline-flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors {view ===
+				'grid'
+					? 'bg-background text-foreground shadow-sm'
+					: 'text-muted-foreground hover:text-foreground'}"
+			>
+				<LayoutGrid size={18} />
+			</button>
+		</div>
+	</div>
+
+	<div class="min-h-0 flex-1">
+		{#if view === 'grid'}
+			<!-- Condensed arc-tile grid -->
+			<HabitTileGrid {habits} {completions} {isLoading} />
+		{:else}
+			<!-- Habit list -->
+			<HabitList
+				{habits}
+				{completions}
+				{isLoading}
+				onopenCompletionsModal={handleOpenCompletionsModal}
+			/>
+		{/if}
+	</div>
 </div>
 
 {#if active}

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	completionDateKey,
+	completionUnits,
 	countCompletionsOnDate,
 	getWeekDots,
 	toLocalDateKey,
@@ -54,6 +55,20 @@ describe('completionDateKey / countCompletionsOnDate', () => {
 		const c = completion('h1', '2026-12-23');
 		delete (c as Partial<HabitCompletion>).completionCount;
 		expect(countCompletionsOnDate([c], '2026-12-23')).toBe(1);
+	});
+
+	it('reads the Dexie `count` field when there is no completionCount', () => {
+		// The local store hands components Dexie-shaped records (`count`), not PB-shaped ones.
+		const local = {
+			habitId: 'h1',
+			id: 'c-local',
+			localDate: '2026-12-23',
+			count: 3
+		} as unknown as HabitCompletion;
+		expect(completionUnits(local)).toBe(3);
+		expect(countCompletionsOnDate([local], '2026-12-23')).toBe(3);
+		// PB-shaped still wins when both are present
+		expect(completionUnits({ completionCount: 2, count: 5 } as unknown as HabitCompletion)).toBe(2);
 	});
 
 	it('keeps a date-only localDate on that exact day', () => {
