@@ -16,12 +16,15 @@
 		habit,
 		completions = [],
 		size = 'md',
-		showLabel = false
+		showLabel = false,
+		onLongPress
 	}: {
 		habit: Habit;
 		completions?: HabitCompletion[];
 		size?: TileSize;
 		showLabel?: boolean;
+		/** Hold the tile for ~0.5 s (touch) or right-click: used by the tile grid to open the edit sheet. */
+		onLongPress?: () => void;
 	} = $props();
 
 	const PX: Record<TileSize, number> = { sm: 40, md: 48, lg: 56 };
@@ -49,6 +52,35 @@
 	let celebrating = $state(false);
 	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
 
+	// Hold-to-edit: a 500 ms press (or right-click) fires `onLongPress` instead of toggling.
+	const LONG_PRESS_MS = 500;
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+	let longPressed = false;
+
+	function startPress(event: PointerEvent) {
+		// Primary button / touch only (right-click is handled by contextmenu)
+		if (!onLongPress || event.button > 0) return;
+		longPressed = false;
+		clearTimeout(pressTimer);
+		pressTimer = setTimeout(() => {
+			longPressed = true;
+			vibrate(18);
+			onLongPress();
+		}, LONG_PRESS_MS);
+	}
+
+	function cancelPress() {
+		clearTimeout(pressTimer);
+		pressTimer = undefined;
+	}
+
+	function handleContextMenu(event: MouseEvent) {
+		if (!onLongPress) return;
+		event.preventDefault();
+		if (longPressed) return;
+		onLongPress();
+	}
+
 	// One arc segment per unit of the daily goal: goal 4 → four segments
 	let segments = $derived.by(() => {
 		const gap = goal > 1 ? SEGMENT_GAP : 0;
@@ -70,6 +102,10 @@
 	}
 
 	async function handleToggle() {
+		if (longPressed) {
+			longPressed = false;
+			return;
+		}
 		if (isUpdating) return;
 		isUpdating = true;
 
@@ -77,7 +113,8 @@
 		if (!wasDone) {
 			celebrate();
 			vibrate(12);
-			optimistic = goal;
+			// One tap logs one completion; a multi-goal habit fills up one segment at a time.
+			optimistic = Math.min(goal, count + 1);
 		} else {
 			optimistic = 0;
 		}
@@ -100,10 +137,15 @@
 <button
 	type="button"
 	onclick={handleToggle}
+	onpointerdown={startPress}
+	onpointerup={cancelPress}
+	onpointerleave={cancelPress}
+	onpointercancel={cancelPress}
+	oncontextmenu={handleContextMenu}
 	title={`${habit.name} · ${count}/${goal}`}
 	aria-label={`${habit.name}, ${count} of ${goal}`}
 	aria-pressed={done}
-	class="group flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl bg-transparent p-0.5 text-foreground transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 {celebrating
+	class="group flex shrink-0 cursor-pointer select-none flex-col items-center gap-1 rounded-xl bg-transparent p-0.5 text-foreground transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 {celebrating
 		? 'habit-pop'
 		: ''}"
 >

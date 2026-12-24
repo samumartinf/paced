@@ -32,9 +32,22 @@ export function completionDateKey(completion: HabitCompletion): string {
 export function countCompletionsOnDate(completions: HabitCompletion[], dayKey: string): number {
 	let total = 0;
 	for (const c of completions) {
-		if (completionDateKey(c) === dayKey) total += c.completionCount || 1;
+		if (completionDateKey(c) === dayKey) total += completionUnits(c);
 	}
 	return total;
+}
+
+/**
+ * How many completions one record stands for.
+ *
+ * The app holds two shapes: PocketBase records carry `completionCount`, while
+ * the Dexie-backed local store (what the components actually receive) uses
+ * `count`. Reading only one of them silently turns every multi-goal record
+ * into a single completion.
+ */
+export function completionUnits(completion: HabitCompletion): number {
+	const raw = completion as HabitCompletion & { count?: number };
+	return raw.completionCount ?? raw.count ?? 1;
 }
 
 /**

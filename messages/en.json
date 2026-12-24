@@ -407,5 +407,9 @@
 	"install_step_windows_4_desc": "Find Paced in your Start Menu",
 	"habit_form_reminder_label": "Reminder",
 	"habit_form_reminder_time_label": "Reminder time",
-	"habit_form_reminder_every_day": "Every day"
+	"habit_form_reminder_every_day": "Every day",
+	"grid_name_selector": "Grid",
+	"habits_view_group": "Habits view",
+	"habits_grid_hint": "Tap to complete, hold to edit",
+	"home_week_summary": "Last 7 days: {done} of {total} days complete"
 }

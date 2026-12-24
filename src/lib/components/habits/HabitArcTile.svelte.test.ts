@@ -105,4 +105,48 @@ describe('HabitArcTile', () => {
 		await fireEvent.click(getByRole('button'));
 		expect(deleteDailyCompletions).toHaveBeenCalledWith('h1', expect.any(Date));
 	});
+
+	it('fires onLongPress after a 500 ms hold and swallows the click', async () => {
+		vi.useFakeTimers();
+		try {
+			const onLongPress = vi.fn();
+			const { getByRole } = render(HabitArcTile, {
+				props: { habit: habit(), completions: [], onLongPress }
+			});
+			const button = getByRole('button');
+
+			await fireEvent.pointerDown(button, { button: 0 });
+			vi.advanceTimersByTime(499);
+			expect(onLongPress).not.toHaveBeenCalled();
+			vi.advanceTimersByTime(1);
+			expect(onLongPress).toHaveBeenCalledTimes(1);
+
+			await fireEvent.pointerUp(button);
+			await fireEvent.click(button);
+			expect(handleCompletion).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not fire onLongPress on a short press', async () => {
+		vi.useFakeTimers();
+		try {
+			const onLongPress = vi.fn();
+			const { getByRole } = render(HabitArcTile, {
+				props: { habit: habit(), completions: [], onLongPress }
+			});
+			const button = getByRole('button');
+
+			await fireEvent.pointerDown(button, { button: 0 });
+			await fireEvent.pointerUp(button);
+			vi.advanceTimersByTime(600);
+			expect(onLongPress).not.toHaveBeenCalled();
+
+			await fireEvent.click(button);
+			expect(handleCompletion).toHaveBeenCalledWith('h1', expect.any(Date));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

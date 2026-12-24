@@ -2,6 +2,9 @@
 	import { Button } from '$lib/components/ui/button';
 	import { ArrowRight } from '@lucide/svelte';
 	import HabitRow from '$lib/components/habits/HabitRow.svelte';
+	import WeekDotRow from '$lib/components/habits/WeekDotRow.svelte';
+	import { getWeekDots } from '$lib/utils/habit-progress';
+	import * as m from '$lib/paraglide/messages';
 	import TaskListItem from '$lib/components/todos/TaskListItem.svelte';
 	import CreateTaskModal from '$lib/components/todos/CreateTaskModal.svelte';
 	import type {
@@ -39,6 +42,15 @@
 
 	// Top 3 active habits
 	let topHabits = $derived(habits.slice(0, 3));
+
+	// The week as one line: seven dots ending today (all non-archived habits)
+	let weekDots = $derived(getWeekDots(habits, completions));
+	let weekSummary = $derived(
+		m.home_week_summary({
+			done: weekDots.filter((d) => d.state === 'done').length,
+			total: weekDots.length
+		})
+	);
 
 	// Top tasks: overdue first, then due today, then priority, then in-progress — max 6
 	let dashboardTasks = $derived.by(() => {
@@ -113,11 +125,14 @@
 	<!-- Habits -->
 	<section>
 		{#if topHabits.length > 0}
-			<div class="mb-2 flex items-center justify-between">
-				<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Today's Habits</h2>
+			<div class="mb-2 flex items-center justify-between gap-2">
+				<div class="flex min-w-0 items-center gap-2">
+					<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Today's Habits</h2>
+					<WeekDotRow days={weekDots} summary={weekSummary} size="sm" />
+				</div>
 				<a
 					href="/app/habits"
-					class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
+					class="flex shrink-0 items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
 				>
 					View all <ArrowRight size={12} />
 				</a>
