@@ -3,6 +3,7 @@
 	import * as Calendar from '$lib/components/ui/calendar/index.js';
 	import { cn } from '$lib/utils.js';
 	import { getColorRGB } from '$lib/utils/utils';
+	import { countCompletionsOnDate } from '$lib/utils/habit-progress';
 	import type {
 		HabitCompletionsRecord as HabitCompletion,
 		HabitsRecord as Habit
@@ -29,19 +30,7 @@
 		if (!completions || !Array.isArray(completions)) return 0;
 
 		const dateString = `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
-		return completions
-			.filter((completion: HabitCompletion) => {
-				if (!completion.localDate) return false;
-
-				// Use the same approach as the modal to avoid timezone issues
-				const completionDate = new Date(completion.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-
-				return completionDateString === dateString;
-			})
-			.reduce((sum, completion: HabitCompletion) => {
-				return sum + (completion.completionCount || 1);
-			}, 0);
+		return countCompletionsOnDate(completions, dateString);
 	}
 
 	// Helper function to generate completion dots

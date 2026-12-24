@@ -156,6 +156,41 @@ describe('Habits Store', () => {
 			expect(mockDataLayer.completeHabit).not.toHaveBeenCalled();
 			expect(result).toBeUndefined();
 		});
+
+		it('counts units when a single record holds several completions (Dexie `count`)', async () => {
+			// Local store records are one-per-day with an incremented `count`, not N records.
+			const habitWithGoal = { ...mockHabit, dailyCompletionGoal: 4 };
+			const completions = [{ ...mockCompletion, count: 3 }];
+			mockDataLayer.getCompletions.mockResolvedValue(completions);
+			mockDataLayer.getHabits.mockResolvedValue([habitWithGoal]);
+			mockDataLayer.completeHabit.mockResolvedValue({ ...mockCompletion, count: 4, _synced: true });
+
+			await habitsActions.fetchAll();
+			await habitsActions.handleCompletion('habit-1', TODAY);
+
+			expect(mockDataLayer.completeHabit).toHaveBeenCalledWith(
+				'habit-1',
+				TODAY_STR,
+				'test-user-id'
+			);
+			expect(mockDataLayer.deleteDailyCompletions).not.toHaveBeenCalled();
+		});
+
+		it('un-completes the day once a multi-goal record reaches the goal', async () => {
+			const habitWithGoal = { ...mockHabit, dailyCompletionGoal: 4 };
+			const completions = [{ ...mockCompletion, count: 4 }];
+			mockDataLayer.getCompletions.mockResolvedValue(completions);
+			mockDataLayer.getHabits.mockResolvedValue([habitWithGoal]);
+			mockDataLayer.deleteDailyCompletions.mockResolvedValue(undefined);
+
+			await habitsActions.fetchAll();
+			const result = await habitsActions.handleCompletion('habit-1', TODAY);
+
+			expect(mockDataLayer.deleteDailyCompletions).toHaveBeenCalledWith('habit-1', TODAY_STR);
+			expect(mockDataLayer.completeHabit).not.toHaveBeenCalled();
+			expect(result).toBeUndefined();
+			expect(getHabitCompletions('habit-1')).toHaveLength(0);
+		});
 	});
 
 	describe('deleteHabit', () => {

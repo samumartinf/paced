@@ -9,6 +9,7 @@
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
 	import { vibrate } from '$lib/utils/motion';
+	import { countCompletionsOnDate, toLocalDateKey } from '$lib/utils/habit-progress';
 
 	let {
 		habit,
@@ -18,10 +19,11 @@
 		completions: HabitCompletion[];
 	} = $props();
 
-	let internalCompletions = $state(completions);
 	let isUpdating = $state(false);
 	let celebrating = $state(false);
 	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
+	// Optimistic units for the tap in flight; null = trust the store
+	let optimistic = $state<number | null>(null);
 
 	function celebrate() {
 		celebrating = false;
@@ -32,24 +34,9 @@
 		});
 	}
 
-	$effect(() => {
-		internalCompletions = completions;
-	});
-
-	let dailyCompletions = $derived.by(() => {
-		const today = new Date();
-		const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-		return internalCompletions
-			.filter((c) => {
-				if (!c.localDate) return false;
-				const d = new Date(c.localDate);
-				return (
-					`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` ===
-					ts
-				);
-			})
-			.reduce((sum, c) => sum + (c.completionCount || 1), 0);
-	});
+	let dailyCompletions = $derived(
+		optimistic ?? countCompletionsOnDate(completions, toLocalDateKey(new Date()))
+	);
 
 	let goal = $derived(habit.dailyCompletionGoal || 1);
 	let fullyCompleted = $derived(dailyCompletions >= goal);
@@ -64,35 +51,10 @@
 		if (!wasComplete) {
 			celebrate();
 			vibrate(12);
-		}
-
-		// Optimistic update
-		if (!wasComplete) {
-			internalCompletions = [
-				...internalCompletions,
-				{
-					id: `temp-${Date.now()}`,
-					habitId: habit.id,
-					localDate: now.toISOString(),
-					completionCount: 1,
-					completedAt: now.toISOString(),
-					createdAt: now.toISOString(),
-					updatedAt: now.toISOString(),
-					userId: habit.userId,
-					timezoneOffsetInMinutes: now.getTimezoneOffset()
-				} as HabitCompletion
-			];
+			// One tap = one unit; a multi-goal habit fills up one unit at a time
+			optimistic = Math.min(goal, dailyCompletions + 1);
 		} else {
-			const today = new Date();
-			const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-			internalCompletions = internalCompletions.filter((c) => {
-				if (!c.localDate) return true;
-				const d = new Date(c.localDate);
-				return (
-					`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` !==
-					ts
-				);
-			});
+			optimistic = 0;
 		}
 
 		try {
@@ -103,8 +65,8 @@
 			}
 		} catch (err) {
 			console.error('Failed to toggle habit:', err);
-			internalCompletions = completions; // revert
 		} finally {
+			optimistic = null;
 			isUpdating = false;
 		}
 	}

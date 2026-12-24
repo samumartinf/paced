@@ -14,6 +14,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, Trash2, Calendar as CalendarIcon, Check, X, RotateCcw } from '@lucide/svelte';
 	import { getColorRGB } from '$lib/utils/utils';
+	import { completionDateKey, countCompletionsOnDate } from '$lib/utils/habit-progress';
 	import { toast } from 'svelte-sonner';
 	import { fade, scale } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
@@ -52,27 +53,23 @@
 		localCompletions = habitCompletions;
 	});
 
-	// Filter completions for the selected date
-	const selectedDateCompletions = $derived(() => {
-		if (!selectedDate || !localCompletions) return [];
-
-		const dateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
-		return localCompletions.filter((completion: HabitCompletion) => {
-			if (!completion.localDate) return false;
-
-			// Convert the completion's localDate to the same format for comparison
-			// Use the same approach as the server to avoid timezone issues
-			const completionDate = new Date(completion.localDate);
-			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-
-			return completionDateString === dateString;
-		});
-	});
+	// `YYYY-MM-DD` of the selected day ('' when nothing is selected)
+	const selectedDateKey = $derived(() =>
+		selectedDate
+			? `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`
+			: ''
+	);
 
 	// Convert DateValue to Date for API calls
 	function dateValueToDate(dateValue: typeof selectedDate): Date {
 		return dateValue.toDate(getLocalTimeZone());
 	}
+
+	// Units logged on the selected date (a record's `count` can be > 1)
+	const dailyCompletions = $derived(() => {
+		if (!selectedDate) return 0;
+		return countCompletionsOnDate(localCompletions, selectedDateKey());
+	});
 
 	// Check if we can add more completions for the selected date
 	const canAddCompletion = $derived(() => {
@@ -85,25 +82,18 @@
 		if (selectedDateObj > now) return false;
 
 		// Check if we've reached the daily limit
-		const currentCount = selectedDateCompletions().length;
-		return currentCount < (habit.dailyCompletionGoal || 1);
+		return dailyCompletions() < (habit.dailyCompletionGoal || 1);
 	});
 
 	// Check if we should show reset button (max completions reached)
 	const shouldShowReset = $derived(() => {
-		const currentCount = selectedDateCompletions().length;
+		const currentCount = dailyCompletions();
 		const maxCompletions = habit.dailyCompletionGoal || 1;
 		return currentCount >= maxCompletions && currentCount > 0;
 	});
 
-	// Calculate daily completions for selected date
-	const dailyCompletions = $derived(() => {
-		return selectedDateCompletions().length;
-	});
-
 	// Check if fully completed for selected date
 	const fullyCompleted = $derived(() => {
-		console.log('goal: ' + habit.dailyCompletionGoal + ' and current: ' + dailyCompletions());
 		return dailyCompletions() >= (habit.dailyCompletionGoal || 1);
 	});
 
@@ -111,8 +101,7 @@
 	async function handleDateClick() {
 		if (!selectedDate || isLoading) return;
 
-		const selectedCompletions = selectedDateCompletions();
-		const currentCount = selectedCompletions.length;
+		const currentCount = dailyCompletions();
 		const maxCompletions = habit.dailyCompletionGoal || 1;
 		const date = dateValueToDate(selectedDate);
 
@@ -134,13 +123,8 @@
 			localCompletions = [...localCompletions, tempCompletion];
 		} else {
 			// Delete all completions for this date
-			const targetDateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
-			localCompletions = localCompletions.filter((c) => {
-				if (!c.localDate) return true;
-				const completionDate = new Date(c.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateString !== targetDateString;
-			});
+			const targetDateString = selectedDateKey();
+			localCompletions = localCompletions.filter((c) => completionDateKey(c) !== targetDateString);
 		}
 
 		try {
@@ -270,8 +254,7 @@
 
 				<!-- Selected Date Details -->
 				{#if selectedDate}
-					{@const selectedCompletions = selectedDateCompletions()}
-					{@const currentCount = selectedCompletions.length}
+					{@const currentCount = dailyCompletions()}
 					{@const maxCompletions = habit.dailyCompletionGoal || 1}
 					<div class="space-y-4">
 						<div class="flex items-center justify-between">
