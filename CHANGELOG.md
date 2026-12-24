@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.31](https://github.com/samumartinf/paced/compare/paced-v0.1.30...paced-v0.1.31) (2026-12-24)
+
+
+### Features
+
+* **habits:** add condensed HabitArcTile and WeekDotRow components ([#76](https://github.com/samumartinf/paced/issues/76)) ([89baa2c](https://github.com/samumartinf/paced/commit/89baa2c8983e278a6ca0ceef0e4ed9d8e997d8c8))
+* **habits:** Day · Week · Cards views with a per-habit week matrix ([#79](https://github.com/samumartinf/paced/issues/79)) ([2116d08](https://github.com/samumartinf/paced/commit/2116d081d7865458e0f9ed51d4fb2441dd1de0e8))
+* **habits:** wire WeekDotRow into Home and add a tile-grid view on Habits ([#77](https://github.com/samumartinf/paced/issues/77)) ([14f245a](https://github.com/samumartinf/paced/commit/14f245abf8a91cae60c93649655fea4e41ec80d0))
+* **seo:** server-render the marketing pages; clean head, real JSON-LD, sitemap, llms.txt ([#73](https://github.com/samumartinf/paced/issues/73)) ([8590f15](https://github.com/samumartinf/paced/commit/8590f1596f74f71fef5490dc27e7d450f0b40c07))
+
+
+### Bug Fixes
+
+* **habits:** count completion units everywhere (multi-goal habits) ([#78](https://github.com/samumartinf/paced/issues/78)) ([0aefde7](https://github.com/samumartinf/paced/commit/0aefde7847c80bfbccc8e5e78a8eebe549a66e77))
+
 ## [0.1.30](https://github.com/samumartinf/paced/compare/paced-v0.1.29...paced-v0.1.30) (2026-12-23)
 
 
