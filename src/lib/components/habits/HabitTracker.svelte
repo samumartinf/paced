@@ -6,6 +6,7 @@
 	import { HabitsColorOptions } from '$lib/types';
 
 	import { getColor } from '$lib/utils/utils';
+	import { countCompletionsOnDate } from '$lib/utils/habit-progress';
 	import { onMount } from 'svelte';
 
 	const props: {
@@ -117,19 +118,7 @@
 	// Helper functions
 	function getCompletionCountForDate(dateString: string): number {
 		if (!completions || !Array.isArray(completions)) return 0;
-		return completions
-			.filter((completion: HabitCompletion) => {
-				if (!completion.localDate) return false;
-
-				// Use the same approach as other components to avoid timezone issues
-				const completionDate = new Date(completion.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-
-				return completionDateString === dateString;
-			})
-			.reduce((sum, completion: HabitCompletion) => {
-				return sum + (completion.completionCount || 1);
-			}, 0);
+		return countCompletionsOnDate(completions, dateString);
 	}
 
 	function getColorClasses(color: HabitsColorOptions, count: number, isToday: boolean): string {

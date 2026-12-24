@@ -15,6 +15,12 @@
 	import { impactFeedback } from '@tauri-apps/plugin-haptics';
 	import { getColorRGB } from '$lib/utils/utils';
 	import { vibrate } from '$lib/utils/motion';
+	import {
+		completionDateKey,
+		completionUnits,
+		countCompletionsOnDate,
+		toLocalDateKey
+	} from '$lib/utils/habit-progress';
 
 	interface HabitCardProps {
 		habit: Habit;
@@ -80,17 +86,7 @@
 		if (!props.habit) return 0;
 		if (!completions || completions.length === 0) return 0;
 
-		const today = new Date();
-		const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-		return completions.filter((completion) => {
-			if (!completion.localDate) return false;
-
-			const completionDate = new Date(completion.localDate);
-			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-
-			return completionDateString === todayString;
-		}).length;
+		return countCompletionsOnDate(completions, toLocalDateKey(new Date()));
 	}
 
 	function getColorClass(color: string): string {
@@ -226,10 +222,11 @@
 		// Map of dateString to count
 		const dayCounts: Record<string, number> = {};
 		completions.forEach((c) => {
-			const d = new Date(c.localDate);
+			const key = completionDateKey(c);
+			if (!key) return;
+			const d = new Date(`${key}T00:00:00`);
 			if (d >= startOfWeek && d <= endOfWeek) {
-				const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-				dayCounts[ds] = (dayCounts[ds] || 0) + (c.completionCount || 1);
+				dayCounts[key] = (dayCounts[key] || 0) + completionUnits(c);
 			}
 		});
 		// Count days where daily goal was met
@@ -245,16 +242,11 @@
 		}
 
 		const now = new Date();
-		const todayString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-		const todayCompletions = completions.filter((c) => {
-			if (!c.localDate) return false;
-			const completionDate = new Date(c.localDate);
-			const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-			return completionDateString === todayString;
-		});
+		const todayString = toLocalDateKey(now);
+		const todayCount = countCompletionsOnDate(completions, todayString);
 
 		// Optimistically update UI
-		if (todayCompletions.length < habit.dailyCompletionGoal) {
+		if (todayCount < habit.dailyCompletionGoal) {
 			celebrate();
 			const newCompletion: HabitCompletion = {
 				id: `temp-${Date.now()}`,
@@ -269,17 +261,14 @@
 			};
 			completions = [...completions, newCompletion];
 		} else {
-			completions = completions.filter((completion) => {
-				if (!completion.localDate) return true;
-				const completionDate = new Date(completion.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateString !== todayString;
-			});
+			completions = completions.filter(
+				(completion) => completionDateKey(completion) !== todayString
+			);
 		}
 
 		try {
 			isUpdating = true;
-			if (calculateDailyCompletions(props.completions) < habit.dailyCompletionGoal) {
+			if (todayCount < habit.dailyCompletionGoal) {
 				await habitsActions.handleCompletion(habit.id, now);
 			} else {
 				await habitsActions.deleteDailyCompletions(habit.id, now);

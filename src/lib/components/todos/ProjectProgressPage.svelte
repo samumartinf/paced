@@ -10,6 +10,7 @@
 	import { getTasks, getProjects, tasksActions } from '$lib/stores/tasks.svelte';
 	import { getHabits, getCompletions, habitsActions } from '$lib/stores/habits.svelte';
 	import { getTextColorClass, getColorWithBrightness, getColor } from '$lib/utils/utils';
+	import { completionDateKey, completionUnits } from '$lib/utils/habit-progress';
 	import { Layers, TrendingUp, Calendar, Target, Zap, CheckCircle2 } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -180,14 +181,11 @@
 				projectHabits.forEach((habit) => {
 					const completions = habitCompletions[habit.id] || [];
 					completions.forEach((completion) => {
-						if (completion.localDate) {
-							const completionDate = new Date(completion.localDate);
-							const completionDateString = getDateString(completionDate);
-							if (dailyActivities[completionDateString]) {
-								dailyActivities[completionDateString].habitCompletions +=
-									completion.completionCount || 1;
-								totalHabitCompletions += completion.completionCount || 1;
-							}
+						const completionDateString = completionDateKey(completion);
+						const units = completionUnits(completion);
+						if (completionDateString && dailyActivities[completionDateString]) {
+							dailyActivities[completionDateString].habitCompletions += units;
+							totalHabitCompletions += units;
 						}
 					});
 				});
@@ -242,14 +240,11 @@
 			unlinkedHabits.forEach((habit) => {
 				const completions = habitCompletions[habit.id] || [];
 				completions.forEach((completion) => {
-					if (completion.localDate) {
-						const completionDate = new Date(completion.localDate);
-						const completionDateString = getDateString(completionDate);
-						if (dailyActivities[completionDateString]) {
-							dailyActivities[completionDateString].habitCompletions +=
-								completion.completionCount || 1;
-							totalHabitCompletions += completion.completionCount || 1;
-						}
+					const completionDateString = completionDateKey(completion);
+					const units = completionUnits(completion);
+					if (completionDateString && dailyActivities[completionDateString]) {
+						dailyActivities[completionDateString].habitCompletions += units;
+						totalHabitCompletions += units;
 					}
 				});
 			});

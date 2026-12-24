@@ -10,6 +10,11 @@ import {
 	scheduleHabitReminder,
 	cancelHabitReminder
 } from '$lib/utils/notifications';
+import {
+	completionDateKey,
+	countCompletionsOnDate,
+	toLocalDateKey
+} from '$lib/utils/habit-progress';
 
 let internalHabits = $state<Habit[]>([]);
 let internalCompletionsMap = $state<Record<string, HabitCompletion[]>>({});
@@ -280,7 +285,7 @@ export const habitsActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			const targetDateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+			const targetDateStr = toLocalDateKey(date);
 
 			await dataLayer.deleteDailyCompletions(habitId, targetDateStr);
 
@@ -288,12 +293,7 @@ export const habitsActions = {
 			const habitCompletions = internalCompletionsMap[habitId] || [];
 			internalCompletionsMap = {
 				...internalCompletionsMap,
-				[habitId]: habitCompletions.filter((c) => {
-					if (!c.localDate) return true;
-					const completionDate = new Date(c.localDate);
-					const completionDateStr = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-					return completionDateStr !== targetDateStr;
-				})
+				[habitId]: habitCompletions.filter((c) => completionDateKey(c) !== targetDateStr)
 			};
 			console.log('Deleted daily completions for habit:', habitId, 'on date:', date);
 			return true;
@@ -323,27 +323,20 @@ export const habitsActions = {
 			}
 
 			const habitCompletions = internalCompletionsMap[habitId] || [];
-			const todayString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-			const todayCompletions = habitCompletions.filter((c) => {
-				if (!c.localDate) return false;
-				const completionDate = new Date(c.localDate);
-				const completionDateString = `${completionDate.getFullYear()}-${String(completionDate.getMonth() + 1).padStart(2, '0')}-${String(completionDate.getDate()).padStart(2, '0')}`;
-				return completionDateString === todayString;
-			});
+			const dateString = toLocalDateKey(date);
+			// A day's progress is the sum of its completion units — a multi-goal habit
+			// keeps one record per day and increments `count`, so counting records
+			// (or reading only `completionCount`) never reaches the goal.
+			const dayCount = countCompletionsOnDate(habitCompletions, dateString);
 
-			const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-			if (habit.dailyCompletionGoal && todayCompletions.length >= habit.dailyCompletionGoal) {
+			if (habit.dailyCompletionGoal && dayCount >= habit.dailyCompletionGoal) {
 				await dataLayer.deleteDailyCompletions(habitId, dateString);
 				// Update completions map after deletion
 				internalCompletionsMap = {
 					...internalCompletionsMap,
-					[habitId]: (internalCompletionsMap[habitId] || []).filter((c) => {
-						if (!c.localDate) return false;
-						const cd = new Date(c.localDate);
-						const cds = `${cd.getFullYear()}-${String(cd.getMonth() + 1).padStart(2, '0')}-${String(cd.getDate()).padStart(2, '0')}`;
-						return cds !== dateString;
-					})
+					[habitId]: (internalCompletionsMap[habitId] || []).filter(
+						(c) => completionDateKey(c) !== dateString
+					)
 				};
 				return; // Un-did the completion — nothing more to do
 			}
