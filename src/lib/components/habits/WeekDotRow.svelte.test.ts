@@ -43,4 +43,19 @@ describe('WeekDotRow', () => {
 		const { container } = render(WeekDotRow, { props: { days, size: 'sm' } });
 		expect(container.querySelectorAll('span')[0].className).toContain('h-1.5');
 	});
+
+	it('grades a partial dot by the day’s intensity instead of a flat tint', () => {
+		const graded: WeekDot[] = [
+			{ date: '2026-12-20', state: 'partial', intensity: 0.25 },
+			{ date: '2026-12-21', state: 'partial', intensity: 0.75 },
+			{ date: '2026-12-22', state: 'done', intensity: 1 }
+		];
+		const { container } = render(WeekDotRow, { props: { days: graded } });
+		const dots = [...container.querySelectorAll('span')];
+		expect(dots[0].getAttribute('style')).toContain('rgba(16, 185, 129, 0.39)');
+		expect(dots[1].getAttribute('style')).toContain('rgba(16, 185, 129, 0.72)');
+		// done stays solid and carries no inline tint
+		expect(dots[2].getAttribute('style')).toBeFalsy();
+		expect(dots[2].className).toContain('bg-emerald-500');
+	});
 });

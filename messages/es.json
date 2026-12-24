@@ -408,8 +408,19 @@
 	"habit_form_reminder_label": "Recordatorio",
 	"habit_form_reminder_time_label": "Hora del recordatorio",
 	"habit_form_reminder_every_day": "Todos los días",
-	"grid_name_selector": "Cuadrícula",
 	"habits_view_group": "Vista de hábitos",
-	"habits_grid_hint": "Toca para completar, mantén pulsado para editar",
-	"home_week_summary": "Últimos 7 días: {done} de {total} días completos"
+	"home_week_summary": "Últimos 7 días: {done} de {total} días completos",
+	"habits_view_day": "Día",
+	"habits_view_week": "Semana",
+	"habits_view_cards": "Tarjetas",
+	"habits_day_today": "Hoy",
+	"habits_day_pick_aria": "Elegir un día",
+	"habits_state_done": "hecho",
+	"habits_state_partial": "parcial",
+	"habits_state_missed": "sin hacer",
+	"habits_week_cell_aria": "{name} el {date}: {state}",
+	"habits_select_day": "Ver {date}",
+	"habits_progress_aria": "{name}: {count} de {goal}",
+	"habits_log_today_aria": "Registrar {name} hoy",
+	"habits_log_day_aria": "Registrar {name} el {date}"
 }

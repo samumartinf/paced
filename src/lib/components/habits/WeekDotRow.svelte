@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { WeekDot } from '$lib/utils/habit-progress';
+	import { tintAlpha, withAlpha, type WeekDot } from '$lib/utils/habit-progress';
 
 	let {
 		days,
@@ -19,6 +19,7 @@
 		partial: 'bg-emerald-500/45',
 		missed: 'bg-zinc-200 dark:bg-zinc-700'
 	} as const;
+	const EMERALD = 'rgb(16, 185, 129)';
 
 	let doneDays = $derived(days.filter((d) => d.state === 'done').length);
 	let label = $derived(
@@ -28,11 +29,12 @@
 
 <div class="inline-flex items-center gap-1.5" role="img" aria-label={label} title={label}>
 	{#each days as day, index (day.date)}
+		{@const graded = day.state === 'partial' && day.intensity != null}
 		<span
-			class="inline-block shrink-0 rounded-full {SIZE[size]} {STATE[day.state]} {index ===
-			days.length - 1
-				? 'ring-2 ring-emerald-500/30'
-				: ''}"
+			class="inline-block shrink-0 rounded-full {SIZE[size]} {graded
+				? 'bg-emerald-500'
+				: STATE[day.state]} {index === days.length - 1 ? 'ring-2 ring-emerald-500/30' : ''}"
+			style={graded ? `background-color: ${withAlpha(EMERALD, tintAlpha(day.intensity ?? 0))}` : ''}
 			aria-hidden="true"
 		></span>
 	{/each}
