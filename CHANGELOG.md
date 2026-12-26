@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.33](https://github.com/samumartinf/paced/compare/paced-v0.1.32...paced-v0.1.33) (2026-12-26)
+
+
+### Bug Fixes
+
+* **widgets:** register the Swift snapshot writer at startup instead of linking to it ([#84](https://github.com/samumartinf/paced/issues/84)) ([af69541](https://github.com/samumartinf/paced/commit/af695413fda9d9bc124743c54b5eb4e095d8b582))
+
 ## [0.1.32](https://github.com/samumartinf/paced/compare/paced-v0.1.31...paced-v0.1.32) (2026-12-26)
 
 
