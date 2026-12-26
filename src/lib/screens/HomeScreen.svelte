@@ -3,7 +3,7 @@
 	import { ArrowRight } from '@lucide/svelte';
 	import HabitRow from '$lib/components/habits/HabitRow.svelte';
 	import WeekDotRow from '$lib/components/habits/WeekDotRow.svelte';
-	import { getWeekDots } from '$lib/utils/habit-progress';
+	import { getWeekDots, isDueOn, isQuotaHabit, toLocalDateKey } from '$lib/utils/habit-progress';
 	import * as m from '$lib/paraglide/messages';
 	import TaskListItem from '$lib/components/todos/TaskListItem.svelte';
 	import CreateTaskModal from '$lib/components/todos/CreateTaskModal.svelte';
@@ -40,8 +40,11 @@
 	let projects = $derived(getProjects());
 	let tasksLoading = $derived(getTasksLoading());
 
-	// Top 3 active habits
-	let topHabits = $derived(habits.slice(0, 3));
+	// Top 3 active habits due today (weekly-quota habits are always available)
+	let todayKey = $derived(toLocalDateKey(new Date()));
+	let topHabits = $derived(
+		habits.filter((h) => !h.archived && (isDueOn(h, todayKey) || isQuotaHabit(h))).slice(0, 3)
+	);
 
 	// The week as one line: seven dots ending today (all non-archived habits)
 	let weekDots = $derived(getWeekDots(habits, completions));

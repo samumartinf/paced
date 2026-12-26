@@ -17,7 +17,9 @@
 	const STATE = {
 		done: 'bg-emerald-500',
 		partial: 'bg-emerald-500/45',
-		missed: 'bg-zinc-200 dark:bg-zinc-700'
+		missed: 'bg-zinc-200 dark:bg-zinc-700',
+		// no habit was due and nothing was logged: faintest track dot, no "missed" weight
+		off: 'bg-zinc-200 opacity-40 dark:bg-zinc-700'
 	} as const;
 	const EMERALD = 'rgb(16, 185, 129)';
 

@@ -23,6 +23,7 @@ export function pbToHabit(record: Record<string, unknown>): HabitRecord {
 		color: (record.color as string) || '',
 		dailyCompletionGoal: (record.dailyCompletionGoal as number) || 1,
 		weeklyCompletionGoal: (record.weeklyCompletionGoal as number) || 0,
+		schedule: (record.schedule as Record<string, unknown> | null) ?? null,
 		description: (record.description as string) || '',
 		isInverse: (record.isInverse as boolean) || false,
 		archived: (record.archived as boolean) || false,

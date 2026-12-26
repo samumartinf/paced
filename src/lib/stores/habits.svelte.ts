@@ -162,7 +162,7 @@ export const habitsActions = {
 			internalCompletionsMap = completionsMap;
 
 			// Keep the OS reminders in step with the habit list (daily reminders).
-			void scheduleAllHabitReminders(internalHabits).catch((err) =>
+			void scheduleAllHabitReminders(internalHabits, completionsMap).catch((err) =>
 				console.warn('Failed to schedule habit reminders:', err)
 			);
 
@@ -198,6 +198,7 @@ export const habitsActions = {
 				isInverse: habitData.isInverse,
 				dailyCompletionGoal: habitData.dailyCompletionGoal,
 				weeklyCompletionGoal: habitData.weeklyCompletionGoal,
+				schedule: habitData.schedule ?? null,
 				startDate: habitData.startDate,
 				endDate: habitData.endDate,
 				streak: habitData.streak,
@@ -241,9 +242,10 @@ export const habitsActions = {
 				h.id === habit.id ? (habit as unknown as Habit) : h
 			);
 
-			void scheduleHabitReminder(habit as unknown as Habit).catch((err) =>
-				console.warn('Failed to schedule habit reminder:', err)
-			);
+			void scheduleHabitReminder(
+				habit as unknown as Habit,
+				internalCompletionsMap[habit.id] || []
+			).catch((err) => console.warn('Failed to schedule habit reminder:', err));
 			return habit;
 		} catch (err) {
 			console.error('Failed to update habit:', err);
@@ -295,7 +297,12 @@ export const habitsActions = {
 				...internalCompletionsMap,
 				[habitId]: habitCompletions.filter((c) => completionDateKey(c) !== targetDateStr)
 			};
-			console.log('Deleted daily completions for habit:', habitId, 'on date:', date);
+			const deletedHabit = internalHabits.find((h) => h.id === habitId);
+			if (deletedHabit) {
+				void scheduleHabitReminder(deletedHabit, internalCompletionsMap[habitId] || []).catch(
+					(err) => console.warn('Failed to re-arm habit reminder:', err)
+				);
+			}
 			return true;
 		} catch (err) {
 			console.error('Failed to delete daily completions:', err);
@@ -338,6 +345,9 @@ export const habitsActions = {
 						(c) => completionDateKey(c) !== dateString
 					)
 				};
+				void scheduleHabitReminder(habit, internalCompletionsMap[habitId]).catch((err) =>
+					console.warn('Failed to re-arm habit reminder:', err)
+				);
 				return; // Un-did the completion — nothing more to do
 			}
 
@@ -356,6 +366,11 @@ export const habitsActions = {
 				...internalCompletionsMap,
 				[habitId]: updatedCompletions
 			};
+
+			// A weekly-quota habit stops reminding for the rest of the week once met
+			void scheduleHabitReminder(habit, updatedCompletions).catch((err) =>
+				console.warn('Failed to re-arm habit reminder:', err)
+			);
 
 			return completion;
 		} catch (err) {

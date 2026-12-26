@@ -3,7 +3,7 @@
 	import * as Calendar from '$lib/components/ui/calendar/index.js';
 	import { cn } from '$lib/utils.js';
 	import { getColorRGB } from '$lib/utils/utils';
-	import { countCompletionsOnDate } from '$lib/utils/habit-progress';
+	import { countCompletionsOnDate, isDueOn, isQuotaHabit } from '$lib/utils/habit-progress';
 	import type {
 		HabitCompletionsRecord as HabitCompletion,
 		HabitsRecord as Habit
@@ -31,6 +31,13 @@
 
 		const dateString = `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
 		return countCompletionsOnDate(completions, dateString);
+	}
+
+	// Off days (not scheduled and nothing logged) draw as a faint dashed day
+	function isOffDay(date: DateValue): boolean {
+		if (isQuotaHabit(habit)) return false;
+		const dateString = `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`;
+		return !isDueOn(habit, dateString);
 	}
 
 	// Helper function to generate completion dots
@@ -82,11 +89,12 @@
 										{@const completionCount = getCompletionCountForDate(date)}
 										{@const dots = generateCompletionDots(completionCount)}
 										{@const isSelected = isDateSelected(date)}
+										{@const offDay = completionCount === 0 && isOffDay(date)}
 
 										<Calendar.Day
 											class="relative flex h-9 w-full items-center justify-center rounded-md transition-colors hover:bg-muted/50 hover:text-accent-foreground {isSelected
 												? 'bg-transparent'
-												: ''}"
+												: ''} {offDay ? 'border border-dashed border-border/70' : ''}"
 										>
 											<!-- Date number -->
 											<span class="relative z-10 {isSelected ? 'font-semibold' : ''}">

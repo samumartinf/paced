@@ -8,6 +8,9 @@ import {
 	dayKeyDiff,
 	daysEndingOn,
 	getWeekDots,
+	isDueOn,
+	normaliseSchedule,
+	quotaProgress,
 	stateForUnits,
 	tintAlpha,
 	toLocalDateKey,
@@ -130,9 +133,9 @@ describe('getWeekDots', () => {
 		expect(dots[6].state).toBe('done');
 	});
 
-	it('is all missed when there are no habits', () => {
+	it('is all off when there are no habits', () => {
 		const dots = getWeekDots([], {}, today);
-		expect(dots.every((d) => d.state === 'missed')).toBe(true);
+		expect(dots.every((d) => d.state === 'off')).toBe(true);
 	});
 });
 
@@ -286,6 +289,164 @@ describe('getWeekDots intensity', () => {
 		const gym = habit({ id: 'h1' });
 		const dots = getWeekDots([gym], { h1: [completion('h1', '2026-12-23')] }, today);
 		expect(dots[6].intensity).toBe(1);
-		expect(getWeekDots([], {}, today)[0].intensity).toBe(0);
+		expect(getWeekDots([], {}, today)[0].intensity).toBeUndefined();
+	});
+});
+
+describe('schedules (docs/design/habit-schedules.md)', () => {
+	const weds = habit({ id: 'w', schedule: { freq: 'weekly', days: [1, 3] } });
+	const quota = habit({ id: 'q', schedule: { freq: 'weeklyQuota', count: 3 } });
+	const monthly = habit({ id: 'm', schedule: { freq: 'monthly', day: 15 } });
+	const lastDay = habit({ id: 'l', schedule: { freq: 'monthly', day: -1 } });
+	const quarterly = habit({
+		id: 'qq',
+		schedule: { freq: 'monthly', day: 1, months: [1, 4, 7, 10] }
+	});
+	const yearly = habit({ id: 'y', schedule: { freq: 'monthly', day: 15, months: [3] } });
+
+	it('normalises degenerate or malformed input back to daily', () => {
+		expect(normaliseSchedule(null)).toEqual({ freq: 'daily' });
+		expect(normaliseSchedule({})).toEqual({ freq: 'daily' });
+		expect(normaliseSchedule({ freq: 'weekly', days: [] })).toEqual({ freq: 'daily' });
+		expect(normaliseSchedule({ freq: 'weekly', days: [1, 2, 3, 4, 5, 6, 7] })).toEqual({
+			freq: 'daily'
+		});
+		expect(normaliseSchedule({ freq: 'weekly', days: [3, 1, 3, 9] })).toEqual({
+			freq: 'weekly',
+			days: [1, 3]
+		});
+		expect(normaliseSchedule({ freq: 'weeklyQuota', count: 99 })).toEqual({
+			freq: 'weeklyQuota',
+			count: 7
+		});
+		expect(normaliseSchedule({ freq: 'monthly', day: 32 })).toEqual({ freq: 'daily' });
+		expect(normaliseSchedule({ freq: 'monthly', day: 15, months: [] })).toEqual({
+			freq: 'monthly',
+			day: 15
+		});
+		expect(normaliseSchedule({ freq: 'nope' })).toEqual({ freq: 'daily' });
+	});
+
+	it('isDueOn: weekly fixed days, quota never due, monthly skips missing days', () => {
+		// 2026-12-23 is a Wednesday (ISO 3) · 2026-12-21 Monday (ISO 1)
+		expect(isDueOn(weds, '2026-12-23')).toBe(true);
+		expect(isDueOn(weds, '2026-12-21')).toBe(true);
+		expect(isDueOn(weds, '2026-12-22')).toBe(false);
+		expect(isDueOn(quota, '2026-12-23')).toBe(false);
+		expect(isDueOn(habit(), '2026-12-23')).toBe(true);
+		expect(isDueOn(monthly, '2026-12-15')).toBe(true);
+		expect(isDueOn(monthly, '2026-12-16')).toBe(false);
+		// 31st does not exist in April, February or November → not an occurrence, never clamped
+		const m31 = habit({ id: 'm31', schedule: { freq: 'monthly', day: 31 } });
+		expect(isDueOn(m31, '2026-01-31')).toBe(true);
+		expect(isDueOn(m31, '2026-04-30')).toBe(false);
+		expect(isDueOn(m31, '2026-04-31')).toBe(false);
+		expect(isDueOn(m31, '2026-02-28')).toBe(false);
+		expect(isDueOn(m31, '2026-03-31')).toBe(true);
+		// last day of the month
+		expect(isDueOn(lastDay, '2026-02-28')).toBe(true);
+		expect(isDueOn(lastDay, '2026-04-30')).toBe(true);
+		expect(isDueOn(lastDay, '2028-02-29')).toBe(true);
+		expect(isDueOn(lastDay, '2026-04-29')).toBe(false);
+		// quarter starts: Jan/Apr/Jul/Oct 1st only
+		expect(isDueOn(quarterly, '2026-01-01')).toBe(true);
+		expect(isDueOn(quarterly, '2026-04-01')).toBe(true);
+		expect(isDueOn(quarterly, '2026-05-01')).toBe(false);
+		expect(isDueOn(quarterly, '2026-04-02')).toBe(false);
+		// yearly: 15 March only
+		expect(isDueOn(yearly, '2026-03-15')).toBe(true);
+		expect(isDueOn(yearly, '2026-03-16')).toBe(false);
+		expect(isDueOn(yearly, '2026-04-15')).toBe(false);
+	});
+
+	it('quotaProgress counts units in the ISO week (Mon–Sun) containing the date', () => {
+		// week Mon 2026-12-21 … Sun 2026-12-27
+		const completions = [
+			completion('q', '2026-12-21'),
+			completion('q', '2026-12-23', 2),
+			completion('q', '2026-12-20'), // previous Sunday — out
+			completion('q', '2026-12-28') // next Monday — out
+		];
+		expect(quotaProgress(quota, completions, '2026-12-23')).toEqual({ done: 3, goal: 3 });
+		expect(quotaProgress(quota, completions, '2026-12-27')).toEqual({ done: 3, goal: 3 });
+		expect(quotaProgress(quota, completions, '2026-12-25')).toEqual({ done: 3, goal: 3 });
+		expect(quotaProgress(quota, completions, '2026-12-28')).toEqual({ done: 1, goal: 3 });
+	});
+
+	it('getWeekDots: off on days with nothing due, done/partial/missed across schedules', () => {
+		const today = new Date(2026, 11, 23); // Wednesday
+		const dots = getWeekDots([weds], {}, today);
+		const byDate = Object.fromEntries(dots.map((d) => [d.date, d]));
+		// Mon 21 & Wed 23 due (missed), the rest off
+		expect(byDate['2026-12-21'].state).toBe('missed');
+		expect(byDate['2026-12-22'].state).toBe('off');
+		expect(byDate['2026-12-23'].state).toBe('missed');
+		expect(byDate['2026-12-20'].state).toBe('off');
+		// a bonus log on an off day makes it partial
+		const bonus = getWeekDots([weds], { w: [completion('w', '2026-12-22')] }, today);
+		expect(bonus.find((d) => d.date === '2026-12-22')!.state).toBe('partial');
+		// a quota-only habit: nothing logged → off; logged → partial
+		const q0 = getWeekDots([quota], {}, today);
+		expect(q0.every((d) => d.state === 'off')).toBe(true);
+		const qlogged = getWeekDots([quota], { q: [completion('q', '2026-12-22')] }, today);
+		expect(qlogged.find((d) => d.date === '2026-12-22')!.state).toBe('partial');
+		expect(qlogged.find((d) => d.date === '2026-12-22')!.intensity).toBeUndefined();
+		// quota units never satisfy a due habit's day
+		const both = getWeekDots(
+			[weds, quota],
+			{ w: [completion('w', '2026-12-23')], q: [completion('q', '2026-12-23')] },
+			today
+		);
+		expect(both.find((d) => d.date === '2026-12-23')!.state).toBe('done');
+		expect(both.find((d) => d.date === '2026-12-22')!.state).toBe('off');
+	});
+
+	it('currentStreak skips off days for fixed-day habits', () => {
+		const today = new Date(2026, 11, 23); // Wednesday
+		// Mon 21, Wed 23 logged; Tue 22 was off → streak 2
+		const completions = [completion('w', '2026-12-21'), completion('w', '2026-12-23')];
+		expect(currentStreak(completions, 1, today, { freq: 'weekly', days: [1, 3] })).toBe(2);
+		// today still open: only Monday logged → 1
+		expect(
+			currentStreak([completion('w', '2026-12-21')], 1, today, { freq: 'weekly', days: [1, 3] })
+		).toBe(1);
+		// a bonus log on an off day neither extends nor breaks the streak
+		const bonus = [
+			completion('w', '2026-12-21'),
+			completion('w', '2026-12-22'),
+			completion('w', '2026-12-23')
+		];
+		expect(currentStreak(bonus, 1, today, { freq: 'weekly', days: [1, 3] })).toBe(2);
+		// missed a due day → 1 (today only)
+		expect(
+			currentStreak([completion('w', '2026-12-23')], 1, today, { freq: 'weekly', days: [1, 3] })
+		).toBe(1);
+	});
+
+	it('currentStreak counts consecutive quota weeks (current week only once met)', () => {
+		const today = new Date(2026, 11, 23); // Wednesday of week Dec 21–27
+		const q = { freq: 'weeklyQuota' as const, count: 3 };
+		// this week 1 of 3; last week 3 of 3; week before 2 of 3 → 1
+		const c1 = [
+			completion('q', '2026-12-22'),
+			completion('q', '2026-12-14'),
+			completion('q', '2026-12-16'),
+			completion('q', '2026-12-18'),
+			completion('q', '2026-12-07'),
+			completion('q', '2026-12-09')
+		];
+		expect(currentStreak(c1, 1, today, q)).toBe(1);
+		// this week met (3 units) + last week met + week before met → 3
+		const c2 = [
+			completion('q', '2026-12-21'),
+			completion('q', '2026-12-22', 2),
+			completion('q', '2026-12-14'),
+			completion('q', '2026-12-16'),
+			completion('q', '2026-12-18'),
+			completion('q', '2026-12-07'),
+			completion('q', '2026-12-08'),
+			completion('q', '2026-12-09')
+		];
+		expect(currentStreak(c2, 1, today, q)).toBe(3);
 	});
 });

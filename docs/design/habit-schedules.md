@@ -1,6 +1,6 @@
 # Habit schedules — recurring habits beyond "every day"
 
-**Status:** DRAFT for sign-off (2026-12-25) · Author: Hermes · Scope: habits only (tasks keep due dates)
+**Status:** BUILT (2026-12-27) — slices 1–4 + widget snapshot schedule awareness; slice 5 (snapshot v2 + Swift + MCP fields) pending · Author: Hermes · Scope: habits only (tasks keep due dates)
 **Prototype:** [week preview, 3 variants](https://samumartinf.github.io/paced-widget-sketch/habit-schedules/)
 
 Today every habit is due every day. This adds **when** a habit is due:

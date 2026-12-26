@@ -21,6 +21,9 @@ import {
 	countCompletionsOnDate,
 	currentStreak,
 	getWeekDots,
+	isDueOn,
+	isQuotaHabit,
+	scheduleOf,
 	toLocalDateKey,
 	type WeekDayState
 } from '$lib/utils/habit-progress';
@@ -161,8 +164,14 @@ export function composeWidgetSnapshot(
 		(completionsByHabit[completion.habitId] ??= []).push(completion);
 	}
 
+	// Only habits due today (+ weekly-quota habits, always available) belong on
+	// the widget: a Mon/Wed habit should not read "0/1" on a Tuesday.
+	const dueHabits = activeHabits.filter(
+		(habit) => isDueOn(habit, localDate) || isQuotaHabit(habit)
+	);
+
 	let habitsDone = 0;
-	const allHabits: WidgetSnapshotHabit[] = activeHabits.map((habit) => {
+	const allHabits: WidgetSnapshotHabit[] = dueHabits.map((habit) => {
 		const goal = Math.max(1, habit.dailyCompletionGoal || 1);
 		const completions = completionsByHabit[habit.id] ?? [];
 		const count = countCompletionsOnDate(completions, localDate);
@@ -176,7 +185,7 @@ export function composeWidgetSnapshot(
 			goal,
 			count,
 			done,
-			streak: currentStreak(completions, goal, today)
+			streak: currentStreak(completions, goal, today, scheduleOf(habit))
 		};
 	});
 

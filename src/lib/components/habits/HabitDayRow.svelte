@@ -1,11 +1,19 @@
 <script lang="ts">
 	import { Check, Plus } from '@lucide/svelte';
 	import HabitIcon from './HabitIcon.svelte';
+	import QuotaRing from './QuotaRing.svelte';
+	import QuotaPill from './QuotaPill.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
 	import { vibrate } from '$lib/utils/motion';
 	import { createLongPress } from '$lib/utils/long-press';
-	import { countCompletionsOnDate, dateFromKey, withAlpha } from '$lib/utils/habit-progress';
+	import {
+		countCompletionsOnDate,
+		dateFromKey,
+		isQuotaHabit,
+		quotaProgress,
+		withAlpha
+	} from '$lib/utils/habit-progress';
 	import type {
 		HabitsRecord as Habit,
 		HabitCompletionsRecord as HabitCompletion
@@ -34,6 +42,11 @@
 	let count = $derived(optimistic ?? countCompletionsOnDate(completions, dayKey));
 	let done = $derived(count >= goal);
 	let pct = $derived(Math.min(100, Math.round((count / goal) * 100)));
+	// Weekly-quota habits show the week's progress on the icon (ring) + an n/N pill
+	let quota = $derived(isQuotaHabit(habit) ? quotaProgress(habit, completions, dayKey) : null);
+	let quotaLabel = $derived(
+		quota ? m.habits_quota_aria({ done: quota.done, goal: quota.goal }) : ''
+	);
 	// Tint deepens with every unit: a part-full row is faint, a complete one is rich
 	let tint = $derived(0.1 + 0.24 * Math.min(1, count / goal));
 
@@ -109,19 +122,38 @@
 		style="width: {pct}%; background-color: {withAlpha(color, tint)}"
 	></span>
 
-	<span
-		class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 {done
-			? 'text-white'
-			: 'bg-muted'}"
-		style={done ? `background-color: ${color}` : ''}
-	>
-		<HabitIcon icon={habit.icon || 'activity'} size="md" />
-	</span>
+	{#if quota}
+		<QuotaRing done={quota.done} goal={quota.goal} {color} size={36} stroke={3} label={quotaLabel}>
+			<span
+				class="flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors duration-300 {quota.done >=
+				quota.goal
+					? 'text-white'
+					: 'bg-muted text-foreground'}"
+				style={quota.done >= quota.goal ? `background-color: ${color}` : ''}
+			>
+				<HabitIcon icon={habit.icon || 'activity'} size="sm" />
+			</span>
+		</QuotaRing>
+	{:else}
+		<span
+			class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 {done
+				? 'text-white'
+				: 'bg-muted'}"
+			style={done ? `background-color: ${color}` : ''}
+		>
+			<HabitIcon icon={habit.icon || 'activity'} size="md" />
+		</span>
+	{/if}
 
 	<span class="relative min-w-0 flex-1">
-		<span class="block truncate text-sm font-medium text-card-foreground {done ? 'opacity-70' : ''}"
-			>{habit.name}</span
-		>
+		<span class="flex items-center gap-1.5">
+			<span class="truncate text-sm font-medium text-card-foreground {done ? 'opacity-70' : ''}"
+				>{habit.name}</span
+			>
+			{#if quota}
+				<QuotaPill done={quota.done} goal={quota.goal} {color} label={quotaLabel} />
+			{/if}
+		</span>
 		<span class="block text-xs tabular-nums text-muted-foreground">{count}/{goal}</span>
 	</span>
 
