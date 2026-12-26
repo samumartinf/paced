@@ -3,7 +3,7 @@
 	"description": "Habit tracking and task management PWA + native app (Tauri v2), self-hostable via PocketBase",
 	"license": "AGPL-3.0-or-later",
 	"private": true,
-	"version": "0.1.31",
+	"version": "0.1.32",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
