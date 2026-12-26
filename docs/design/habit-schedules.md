@@ -13,15 +13,15 @@ Daily stays the default: a habit with no schedule is daily, nothing migrates.
 
 ## 1 · Decisions taken (2026-12-25)
 
-| Question                                                  | Decision                                                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fixed days only, or also flexible weekly?                 | **Both.** Weekly fixed days and "N times a week, any day" (`weeklyQuota`)                                                                         |
-| Non-due days in Day/Home                                  | hidden behind a collapsed "Not scheduled today" line; Week/Cards show them as `off` (hollow hairline cell, no fill)                               |
-| Completions on an off day                                 | **allowed as a bonus** — stored normally, shown, but never required and never extends/breaks the streak                                           |
-| Monthly day that doesn't exist in a month (31st in April) | **skip that month** — no clamping (Samuel, 2026-12-25). "Last day of every month" is its own explicit option (`day: -1`)                          |
-| Reminders                                                 | one time per habit, fires **only on due days**; the native side arms the **next 4 occurrences** per habit                                         |
-| Quota visualisation                                       | prototype decision pending between **A quota ring**, **B secured week** (halfway tint on un-met days once quota is met), **C icon ramp** — see §5 |
-| Quota period                                              | local **ISO week, Mon–Sun** (week resets Monday 00:00). Confirm.                                                                                  |
+| Question                                                  | Decision                                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fixed days only, or also flexible weekly?                 | **Both.** Weekly fixed days and "N times a week, any day" (`weeklyQuota`)                                                                                                                                                           |
+| Non-due days in Day/Home                                  | hidden behind a collapsed "Not scheduled today" line; Week/Cards show them as `off` (hollow hairline cell, no fill)                                                                                                                 |
+| Completions on an off day                                 | **allowed as a bonus** — stored normally, shown, but never required and never extends/breaks the streak                                                                                                                             |
+| Monthly day that doesn't exist in a month (31st in April) | **skip that month** — no clamping (Samuel, 2026-12-25). "Last day of every month" is its own explicit option (`day: -1`)                                                                                                            |
+| Reminders                                                 | one time per habit, fires **only on due days**; the native side arms the **next 4 occurrences** per habit                                                                                                                           |
+| Quota visualisation                                       | **A · quota ring** (decided 2026-12-25): days stay truthful (solid = logged, grey = not logged, `off` = not scheduled); quota progress on the habit icon as a ring + `n/N` pill, full ring/solid pill when the quota closes. See §5 |
+| Quota period                                              | local **ISO week, Mon–Sun** (week resets Monday 00:00). Confirm.                                                                                                                                                                    |
 
 Out of scope for v1: "every N days/weeks" intervals, per-occurrence reminder times, multiple reminders a day, pause/skip-a-week, schedules on tasks.
 
@@ -110,15 +110,18 @@ Quota habits are never "due" per day: they are excluded from the day's requireme
 `HabitForm` / `NewHabitSheet`: a **Schedule** block above the daily goal —
 `Daily · Specific days · Times a week · Monthly…`; Specific days = 7 weekday chips; Times a week = 1–7 stepper ("3× a week"); Monthly = day picker (1–31 + "Last day") + month chips (default all; "Quarter starts" preset = Jan/Apr/Jul/Oct). i18n keys for en + es.
 
-## 5 · Quota visualisation — prototype, pick one
+## 5 · Quota visualisation — decided: **A · quota ring**
 
-[Open the prototype on your phone →](https://samumartinf.github.io/paced-widget-sketch/habit-schedules/) (same week, three variants, tap to switch, dark toggle).
+Prototype (same week in three variants, tap to switch, dark toggle): [samumartinf.github.io/paced-widget-sketch/habit-schedules](https://samumartinf.github.io/paced-widget-sketch/habit-schedules/)
 
-- **A · Quota ring** — days stay truthful (solid = done, grey = not logged); week progress = the habit icon becomes a ring (arc = done ÷ quota, same feel as the unit ramp) + a `2/3` pill; full ring + solid pill when closed. Nothing pretends a day happened.
-- **B · Secured week** — what Samuel suggested: days actually completed are solid; once the quota closes, the **remaining days of the week** take a faint tint + hairline in the habit colour. Prettiest at the moment it lands; risk: a tinted square already means "partly logged" on multi-goal habits, so it can read as activity on a day with none.
-- **C · Icon ramp** — the 30×30 habit tile fills with the existing unit ramp (2/3 → ~66 %, 3/3 → solid), no ring/pill. Cheapest, but the weakest glance-read on a phone.
+**Chosen 2026-12-25 — A · Quota ring.** Days stay truthful: solid cell = logged that day, grey = not logged, hollow hairline = not scheduled (`off`). Week progress lives on the habit icon: a ring whose arc is done ÷ quota (same feel as the unit ramp) plus an `n/N` pill next to the name; when the quota closes the ring + pill go solid. Nothing pretends a day was done.
 
-**Hybrid worth considering:** A for the ring (always truthful) + B's faint "secured" tint only for the days _after_ the quota closes (the week is covered from here), never before. Say which one (or the hybrid) and it goes into the build.
+Implementation notes for A:
+
+- Ring = 30 px circular progress (SVG circle or `conic-gradient(var(--habit) calc(var(--p) * 1turn), var(--track) 0)`), inner disc = card background, habit icon inside; `--p` = min(1, done / goal). `aria-label` carries "n of N this week".
+- **Dark mode:** completed cells must stay the solid habit colour (`getColorRGB` + `unitTintAlpha`), never inherit the dark "missed" fill — the sketch's first dark pass had a CSS specificity bug that hid completions (fixed: track/missed colour is a token, don't override `.done`). Real components already separate `bg-zinc-200 dark:bg-zinc-700` (missed) from the inline habit fill; keep it that way and verify dark in the QA script.
+- Pill: `n/N` neutral; solid habit colour + white text when met.
+- Rejected: **B · secured week** (faint tint on the remaining days once the quota closes — prettiest on landing, but a tinted square is the same vocabulary as a partially-logged day on multi-goal habits); **C · icon ramp** (tile fills with the unit ramp, no ring/pill — weakest glance-read).
 
 ## 6 · Build slices (once signed off)
 
