@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.36](https://github.com/samumartinf/paced/compare/paced-v0.1.35...paced-v0.1.36) (2026-12-26)
+
+
+### Bug Fixes
+
+* **habits:** colour the week-matrix icon when the selected day is done; unbreak the habit sheet header ([#90](https://github.com/samumartinf/paced/issues/90)) ([ae7b14f](https://github.com/samumartinf/paced/commit/ae7b14f7d30d97a2c930ea6e73e9792da9e911ee))
+
 ## [0.1.35](https://github.com/samumartinf/paced/compare/paced-v0.1.34...paced-v0.1.35) (2026-12-26)
 
 
