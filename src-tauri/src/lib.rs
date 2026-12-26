@@ -234,10 +234,40 @@ fn prune_native(_app: tauri::AppHandle, _keep_ids: &[String]) -> Result<u32, Str
 }
 
 // Swift drop-in in the iOS app target (`Sources/paced/PacedWidgetBridge.swift`)
-// that writes the snapshot into the App Group container and reloads WidgetKit.
+// writes the snapshot into the App Group container and reloads WidgetKit.
+//
+// Rust cannot call the Swift function as a plain `extern "C"`: this crate is
+// also built as a `cdylib` for iOS (cargo links a `libpaced.dylib`), and that
+// link fails on a symbol only the Swift object defines. Instead `main.mm`
+// hands the Swift function pointer to `paced_widget_register_writer` before
+// `start_app()`, and the command calls through it.
 #[cfg(target_os = "ios")]
-extern "C" {
-    fn paced_widget_snapshot_write(payload: *const std::os::raw::c_char) -> i32;
+mod widget_bridge {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    pub type Writer = extern "C" fn(payload: *const std::os::raw::c_char) -> i32;
+
+    static WRITER: AtomicUsize = AtomicUsize::new(0);
+
+    /// Registers the Swift writer; called from `main.mm` before `start_app()`.
+    #[no_mangle]
+    pub extern "C" fn paced_widget_register_writer(writer: Option<Writer>) {
+        WRITER.store(writer.map_or(0, |f| f as usize), Ordering::SeqCst);
+    }
+
+    pub fn write(payload: *const std::os::raw::c_char) -> Result<(), String> {
+        let raw = WRITER.load(Ordering::SeqCst);
+        if raw == 0 {
+            return Err("Widget writer is not registered".to_string());
+        }
+        // SAFETY: only `paced_widget_register_writer` writes WRITER, and it only
+        // ever stores the address of a valid `Writer` for the life of the app.
+        let writer: Writer = unsafe { std::mem::transmute::<usize, Writer>(raw) };
+        match writer(payload) {
+            0 => Ok(()),
+            other => Err(format!("Widget snapshot write failed (code {})", other)),
+        }
+    }
 }
 
 /// Write the home-screen widget snapshot (docs/design/widgets.md §3.3).
@@ -260,11 +290,7 @@ fn widget_snapshot_write_impl(payload: String) -> Result<(), String> {
         .map_err(|_| "Widget snapshot payload contains an interior NUL byte".to_string())?;
     // SAFETY: `c_payload` is a valid NUL-terminated string that outlives the
     // call; the Swift side only reads it for the duration of the function.
-    let code = unsafe { paced_widget_snapshot_write(c_payload.as_ptr()) };
-    match code {
-        0 => Ok(()),
-        other => Err(format!("Widget snapshot write failed (code {})", other)),
-    }
+    widget_bridge::write(c_payload.as_ptr())
 }
 
 #[cfg(not(target_os = "ios"))]
