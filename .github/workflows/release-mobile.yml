@@ -257,6 +257,25 @@ jobs:
             grep -c "$SWIFT_DIR" "$PBX"
           fi
 
+      - name: Stamp the PacedWidget extension version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          # tauri-cli stamps the *app's* Info.plist from tauri.conf.json at export;
+          # the widget extension's plist is ours and has to carry the very same
+          # CFBundleShortVersionString / CFBundleVersion or App Store Connect
+          # rejects the bundle (ITMS-90473: version mismatch with the app).
+          VERSION="${TAG#paced-v}"
+          WIDGET_PLIST="src-tauri/gen/apple/Sources/PacedWidget/Info.plist"
+          PB="/usr/libexec/PlistBuddy"
+          "$PB" -c "Set :CFBundleShortVersionString ${VERSION}" "${WIDGET_PLIST}"
+          "$PB" -c "Set :CFBundleVersion ${VERSION}" "${WIDGET_PLIST}"
+          # Keep project.yml in step so a later xcodegen regenerate writes the
+          # same numbers (both targets carry these keys).
+          sed -i '' -e "s/^\( *CFBundleShortVersionString:\).*/\1 ${VERSION}/" \
+            -e "s/^\( *CFBundleVersion:\).*/\1 \"${VERSION}\"/" src-tauri/gen/apple/project.yml
+          echo "PacedWidget version -> $("$PB" -c "Print :CFBundleShortVersionString" "${WIDGET_PLIST}") ($("$PB" -c "Print :CFBundleVersion" "${WIDGET_PLIST}"))"
+
       - name: Build iOS IPA
         # see the note on the Android build step: tauri-cli 2.13 errors out on
         # JS/Rust minor version drift that predates this release.

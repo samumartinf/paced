@@ -30,6 +30,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+        excludes:
+          - PacedWidget
+          - PacedWidget/**
       - path: Assets.xcassets
       - path: Externals
       - path: paced_iOS
@@ -58,6 +61,9 @@ targets:
         CFBundleVersion: "0.1.25"
     entitlements:
       path: paced_iOS/paced_iOS.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.paced.samuelmf
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -73,6 +79,8 @@ targets:
         EXCLUDED_ARCHS[sdk=iphoneos*]: x86_64
       groups: [app]
     dependencies:
+      - target: PacedWidget
+        embed: true
       - framework: libapp.a
         embed: false
       - sdk: CoreGraphics.framework
@@ -89,3 +97,31 @@ targets:
         outputFiles:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
+  PacedWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/PacedWidget
+    info:
+      path: Sources/PacedWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Paced
+        CFBundleShortVersionString: 0.1.25
+        CFBundleVersion: "0.1.25"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Sources/PacedWidget/PacedWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.paced.samuelmf
+    settings:
+      base:
+        PRODUCT_NAME: PacedWidget
+        PRODUCT_BUNDLE_IDENTIFIER: app.paced.samuelmf.widget
+        DEVELOPMENT_TEAM: 449A99F2B2
+        SWIFT_VERSION: 5.0
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1,2"

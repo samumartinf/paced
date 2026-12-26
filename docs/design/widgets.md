@@ -270,11 +270,22 @@ Shared rules:
     and widget): consecutive goal-met days ending today, or yesterday while
     today is still open.
 - No web/PWA widget (browser limit); the snapshot builder no-ops outside Tauri.
-- **Still to build:** the Rust command `widget_snapshot_write` (iOS Swift file
-  write into `group.app.paced.samuelmf` + `WidgetCenter.reloadTimelines`,
-  Android SharedPreferences broadcast), the `PacedWidget` WidgetKit target in
-  `project.yml` (App Group on both App IDs — manual on the portal), the Glance
-  widget, and the Settings → Integrations row.
+- **iOS native side (implemented, slice 2):** `widget_snapshot_write` in
+  `src-tauri/src/lib.rs` → `PacedWidgetBridge.swift` (`@_cdecl`) writes
+  `widget-snapshot.json` atomically into `group.app.paced.samuelmf` and calls
+  `WidgetCenter.reloadTimelines(ofKind: "Today")` (coalesced to 1/15 s);
+  `PacedWidget` WidgetKit extension target in `project.yml` (bundle id
+  `app.paced.samuelmf.widget`, App Group entitlement on both targets, SwiftUI
+  small/medium/large per §4, placeholder + stale states, midnight-rollover
+  timeline). `release-mobile.yml` stamps the extension's
+  CFBundleShortVersionString/CFBundleVersion from the tag (the app's own plist
+  is stamped by tauri-cli) — without it App Store Connect rejects the bundle
+  (ITMS-90473). Icon names map to SF Symbols inside the extension (no Lucide
+  assets); unknown names fall back to `circle.fill`; build the extension with
+  `-target PacedWidget` (no scheme).
+- **Still to build:** Android SharedPreferences broadcast + Glance widget, the
+  Settings → Integrations row, and the App Group registration on the Apple
+  portal (`group.app.paced.samuelmf`, both App IDs — manual).
 
 ### Components (in the app)
 
