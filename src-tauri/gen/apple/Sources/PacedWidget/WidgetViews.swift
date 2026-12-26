@@ -93,18 +93,51 @@ struct WidgetStrings {
     func overdue(_ count: Int) -> String { "\(count) \(overdueSuffix)" }
 }
 
-// MARK: - Lucide icon name → SF Symbol
+// MARK: - Lucide icon name → asset catalog glyph (SF Symbol fallback)
 
 enum LucideSymbol {
-    /// Snapshot `icon` values are Lucide kebab-case names (HabitIcon on the
-    /// web). WidgetKit can only draw SF Symbols without shipping the Lucide
-    /// asset, so map the app's known icons and fall back to a neutral glyph.
+    /// Snapshot `icon` values come from the app's curated Lucide set
+    /// (src/lib/habit-icons.ts) and are stored in mixed case ("bike",
+    /// "MessageCircle", "book-open"). Normalise to lowercase-alphanumeric and
+    /// look up the widget bundle's copy of the same Lucide glyph: every
+    /// curated icon ships as a template SVG asset (`lucide-<kebab>`, generated
+    /// from @lucide/svelte), so the widget draws the exact logo the app draws.
+    private static let assets: [String: String] = [
+        "activity": "lucide-activity", "alarmclock": "lucide-alarm-clock", "apple": "lucide-apple",
+        "archive": "lucide-archive", "award": "lucide-award", "baby": "lucide-baby",
+        "bed": "lucide-bed", "bike": "lucide-bike", "book": "lucide-book",
+        "bookopen": "lucide-book-open", "brain": "lucide-brain", "briefcase": "lucide-briefcase",
+        "brush": "lucide-brush", "bug": "lucide-bug", "bus": "lucide-bus",
+        "calendar": "lucide-calendar", "camera": "lucide-camera", "check": "lucide-check",
+        "clipboard": "lucide-clipboard", "code": "lucide-code", "coffee": "lucide-coffee",
+        "cookingpot": "lucide-cooking-pot", "cross": "lucide-cross", "crown": "lucide-crown",
+        "dumbbell": "lucide-dumbbell", "eye": "lucide-eye", "film": "lucide-film",
+        "flame": "lucide-flame", "gamepad2": "lucide-gamepad-2", "gift": "lucide-gift",
+        "github": "lucide-github", "globe": "lucide-globe", "graduationcap": "lucide-graduation-cap",
+        "heart": "lucide-heart", "home": "lucide-house", "laptop": "lucide-laptop",
+        "leaf": "lucide-leaf", "lightbulb": "lucide-lightbulb", "mail": "lucide-mail",
+        "medal": "lucide-medal", "messagecircle": "lucide-message-circle", "moon": "lucide-moon",
+        "mountain": "lucide-mountain", "music": "lucide-music", "palette": "lucide-palette",
+        "pawprint": "lucide-paw-print", "pen": "lucide-pen", "phone": "lucide-phone",
+        "pill": "lucide-pill", "plane": "lucide-plane", "play": "lucide-play",
+        "plus": "lucide-plus", "puzzle": "lucide-puzzle", "rabbit": "lucide-rabbit",
+        "rocket": "lucide-rocket", "school": "lucide-school", "settings": "lucide-settings",
+        "shoppingcart": "lucide-shopping-cart", "smile": "lucide-smile", "star": "lucide-star",
+        "sun": "lucide-sun", "sword": "lucide-sword", "target": "lucide-target",
+        "timer": "lucide-timer", "trash2": "lucide-trash-2", "treepalm": "lucide-tree-palm",
+        "trendingup": "lucide-trending-up", "users": "lucide-users", "utensils": "lucide-utensils",
+        "video": "lucide-video", "wallet": "lucide-wallet", "wrench": "lucide-wrench",
+        "zap": "lucide-zap"
+    ]
+
+    /// SF Symbol fallback for icon values outside the curated set
+    /// (legacy rows, MCP-created habits with an unknown name).
     static func symbol(for icon: String) -> String {
-        switch icon.lowercased() {
+        switch normalise(icon) {
         case "dumbbell": return "figure.walk"
-        case "book-open": return "book.fill"
-        case "droplet": return "drop.fill"
-        case "pen-line", "pen": return "pencil"
+        case "bookopen": return "book.fill"
+        case "droplet", "droplets": return "drop.fill"
+        case "penline", "pen": return "pencil"
         case "moon": return "moon.fill"
         case "heart": return "heart.fill"
         case "coffee": return "cup.and.saucer.fill"
@@ -113,11 +146,19 @@ enum LucideSymbol {
         case "target": return "target"
         case "music": return "music.note"
         case "zap": return "bolt.fill"
-        case "check-circle": return "checkmark.circle.fill"
+        case "checkcircle": return "checkmark.circle.fill"
         case "calendar": return "calendar"
-        case "user": return "person.fill"
+        case "user", "users": return "person.fill"
         default: return "circle.fill"
         }
+    }
+
+    static func assetName(for icon: String) -> String? {
+        assets[normalise(icon)]
+    }
+
+    private static func normalise(_ icon: String) -> String {
+        icon.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 }
 
@@ -164,9 +205,7 @@ struct ArcTile: View {
                         .fill(habit.color.opacity(0.14))
                 }
                 ring
-                Image(systemName: LucideSymbol.symbol(for: habit.icon))
-                    .font(.system(size: size * 0.32, weight: .semibold))
-                    .foregroundColor(habit.done ? habit.color : Color.primary.opacity(0.75))
+                iconView
             }
             .frame(width: size, height: size)
             .overlay(
@@ -194,6 +233,25 @@ struct ArcTile: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(habit.name) \(habit.clampedCount)/\(habit.goal)"))
+    }
+
+    /// The habit's Lucide logo from the widget bundle's asset catalog (template
+    /// SVG tinted like the app does); SF Symbol fallback for unknown icon names.
+    @ViewBuilder
+    private var iconView: some View {
+        let tint: Color = habit.done ? habit.color : Color.primary.opacity(0.75)
+        if let asset = LucideSymbol.assetName(for: habit.icon) {
+            Image(asset)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.42, height: size * 0.42)
+                .foregroundColor(tint)
+        } else {
+            Image(systemName: LucideSymbol.symbol(for: habit.icon))
+                .font(.system(size: size * 0.32, weight: .semibold))
+                .foregroundColor(tint)
+        }
     }
 
     private var ring: some View {

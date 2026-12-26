@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00A049128839C35ADE88C3D1 /* PacedWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57CC622EFCF13FAA432570F0 /* PacedWidgetBundle.swift */; };
+		04D416E8AA9BAB38C106A816 /* libapp.a in Resources */ = {isa = PBXBuildFile; fileRef = 121160A256D6F6176EB81ED8 /* libapp.a */; };
 		100D2A25EFE0C4983E77F69F /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BD10101E25D33247166F520 /* Security.framework */; };
 		310292E3163F57DBFA60A370 /* PacedWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466CBA0DB19555431484DBEE /* PacedWidgetBridge.swift */; };
 		344EB464E16A559FD0C04DD4 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 437A6ED62711844A892CB73D /* MetalKit.framework */; };
@@ -23,6 +24,7 @@
 		CD1A27AA402389B32C8D755E /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 163D350D6ED840AF43925B8B /* QuartzCore.framework */; };
 		D2453A79320DEC1E78EE4F1B /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF6DAAE5AE521364FE261F6 /* WidgetViews.swift */; };
 		D8B2C508843BBAEBB1D550B5 /* PacedWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE4A9874BD894873BD8FA01 /* PacedWidget.swift */; };
+		EF5F95F92068B06A938E24F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 38E7987BE9F68372DA151D3B /* Assets.xcassets */; };
 		F4243919B0745D52194A4753 /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38427A855C71FD0C33A35F51 /* Snapshot.swift */; };
 		F936C12D22B5E54C7CCEBB42 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 32CB092DD79B2ED603F52135 /* libapp.a */; };
 /* End PBXBuildFile section */
@@ -55,10 +57,12 @@
 		001C36F287374FA9F9EA7983 /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
 		04816C7686341D9BA7CA2675 /* PacedWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PacedWidget.entitlements; sourceTree = "<group>"; };
 		0A52D9958C274C4DD7E6AB8B /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		121160A256D6F6176EB81ED8 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		130C6472FAD00900EB50E45F /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		163D350D6ED840AF43925B8B /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		32CB092DD79B2ED603F52135 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
 		38427A855C71FD0C33A35F51 /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
+		38E7987BE9F68372DA151D3B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3C0FD6869FBD9D3D33AD211B /* paced_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = paced_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		437A6ED62711844A892CB73D /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		448DDDA9251DFEFD879175C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -129,6 +133,7 @@
 		817D89B355B1491B720647B8 /* Externals */ = {
 			isa = PBXGroup;
 			children = (
+				B95F804B8E254CB11E453F5F /* arm64 */,
 			);
 			path = Externals;
 			sourceTree = "<group>";
@@ -160,9 +165,18 @@
 			path = bindings;
 			sourceTree = "<group>";
 		};
+		B95F804B8E254CB11E453F5F /* arm64 */ = {
+			isa = PBXGroup;
+			children = (
+				EAA5A79D8216E2AA6B04A312 /* release */,
+			);
+			path = arm64;
+			sourceTree = "<group>";
+		};
 		C8511670D40ABD77DF6925B1 /* PacedWidget */ = {
 			isa = PBXGroup;
 			children = (
+				38E7987BE9F68372DA151D3B /* Assets.xcassets */,
 				448DDDA9251DFEFD879175C0 /* Info.plist */,
 				04816C7686341D9BA7CA2675 /* PacedWidget.entitlements */,
 				5EE4A9874BD894873BD8FA01 /* PacedWidget.swift */,
@@ -205,18 +219,19 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		"TEMP_6C2CFD0F-80A6-421E-B77B-F743D23EF134" /* x86_64 */ = {
+		EAA5A79D8216E2AA6B04A312 /* release */ = {
+			isa = PBXGroup;
+			children = (
+				121160A256D6F6176EB81ED8 /* libapp.a */,
+			);
+			path = release;
+			sourceTree = "<group>";
+		};
+		"TEMP_BC56FDEB-C40E-42EE-BEA6-FC23FDF4A721" /* x86_64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
 			path = x86_64;
-			sourceTree = "<group>";
-		};
-		"TEMP_E309C9EF-3D80-472F-BCD6-A82BABD41C71" /* arm64 */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = arm64;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -249,6 +264,7 @@
 			buildConfigurationList = 162CADE186BD15F49369E719 /* Build configuration list for PBXNativeTarget "PacedWidget" */;
 			buildPhases = (
 				2118CC20568DBC6725F14442 /* Sources */,
+				8542FB4A18BD89DE9A17C8C3 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -306,6 +322,15 @@
 				9EC58D480A0D4B1E146669C5 /* Assets.xcassets in Resources */,
 				BF35693B0938053A382501CF /* LaunchScreen.storyboard in Resources */,
 				A77864D4CDB54F15B695410D /* assets in Resources */,
+				04D416E8AA9BAB38C106A816 /* libapp.a in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8542FB4A18BD89DE9A17C8C3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EF5F95F92068B06A938E24F7 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
