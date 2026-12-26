@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.37](https://github.com/samumartinf/paced/compare/paced-v0.1.36...paced-v0.1.37) (2026-12-26)
+
+
+### Features
+
+* **habits:** schedules — daily, specific days, N times a week, monthly ([#92](https://github.com/samumartinf/paced/issues/92)) ([ef96e6b](https://github.com/samumartinf/paced/commit/ef96e6bdcc34f582912c069b45f9b83611b29794))
+
 ## [0.1.36](https://github.com/samumartinf/paced/compare/paced-v0.1.35...paced-v0.1.36) (2026-12-26)
 
 
