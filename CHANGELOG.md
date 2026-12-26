@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.35](https://github.com/samumartinf/paced/compare/paced-v0.1.34...paced-v0.1.35) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ios:** keep the rust staticlib out of the app's Resources phase ([#88](https://github.com/samumartinf/paced/issues/88)) ([dd395e6](https://github.com/samumartinf/paced/commit/dd395e67825aa030ed5eca4f9da59cb4fc24204b))
+
 ## [0.1.34](https://github.com/samumartinf/paced/compare/paced-v0.1.33...paced-v0.1.34) (2026-12-26)
 
 
