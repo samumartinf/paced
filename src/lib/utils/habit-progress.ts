@@ -1,6 +1,25 @@
-import type { HabitsRecord as Habit, HabitCompletionsRecord as HabitCompletion } from '$lib/types';
-
 export type WeekDayState = 'done' | 'partial' | 'missed';
+
+/**
+ * What the completion helpers read. Both shapes in the app satisfy it: the
+ * PocketBase record (`completionCount`, ISO-string fields) and the Dexie row
+ * (`count`, `localDate` sliced to the day) — so the same helpers can run on
+ * either side of the data layer.
+ */
+export type CompletionLike = {
+	localDate?: string | null;
+	completedAt?: string | null;
+	count?: number | null;
+	completionCount?: number | null;
+};
+
+/** What the habit helpers read — satisfied by `HabitsRecord` and the Dexie row. */
+export type HabitLike = {
+	id: string;
+	name?: string;
+	archived?: boolean;
+	dailyCompletionGoal?: number;
+};
 
 export type WeekDot = {
 	/** Local `YYYY-MM-DD` */
@@ -10,7 +29,7 @@ export type WeekDot = {
 	intensity?: number;
 };
 
-export type CompletionsByHabit = Record<string, HabitCompletion[]>;
+export type CompletionsByHabit = Record<string, CompletionLike[]>;
 
 /** Local `YYYY-MM-DD` key for a date — the convention the data layer stores in `localDate`. */
 export function toLocalDateKey(date: Date): string {
@@ -20,7 +39,7 @@ export function toLocalDateKey(date: Date): string {
 }
 
 /** Local date key of one completion record. */
-export function completionDateKey(completion: HabitCompletion): string {
+export function completionDateKey(completion: CompletionLike): string {
 	const raw = completion.localDate || completion.completedAt;
 	if (!raw) return '';
 	// A pure date string is already the local day (parsing it as UTC would shift it)
@@ -31,7 +50,7 @@ export function completionDateKey(completion: HabitCompletion): string {
 }
 
 /** Sum of the completions logged for one habit on one local day. */
-export function countCompletionsOnDate(completions: HabitCompletion[], dayKey: string): number {
+export function countCompletionsOnDate(completions: CompletionLike[], dayKey: string): number {
 	let total = 0;
 	for (const c of completions) {
 		if (completionDateKey(c) === dayKey) total += completionUnits(c);
@@ -47,9 +66,8 @@ export function countCompletionsOnDate(completions: HabitCompletion[], dayKey: s
  * `count`. Reading only one of them silently turns every multi-goal record
  * into a single completion.
  */
-export function completionUnits(completion: HabitCompletion): number {
-	const raw = completion as HabitCompletion & { count?: number };
-	return raw.completionCount ?? raw.count ?? 1;
+export function completionUnits(completion: CompletionLike): number {
+	return completion.completionCount ?? completion.count ?? 1;
 }
 
 /**
@@ -60,7 +78,7 @@ export function completionUnits(completion: HabitCompletion): number {
  * `missed`  nothing logged
  */
 export function getWeekDots(
-	habits: Habit[],
+	habits: HabitLike[],
 	completions: CompletionsByHabit,
 	today: Date = new Date(),
 	days = 7
@@ -159,4 +177,41 @@ export function tintAlpha(fraction: number): number {
 	if (f <= 0) return 0;
 	if (f >= 1) return 1;
 	return Math.round((0.22 + 0.66 * f) * 100) / 100;
+}
+
+/**
+ * Current streak: consecutive local days where the habit reached its daily
+ * goal, counting back from today (or from yesterday when today is still open).
+ * A day logged below the goal does not break or extend the streak — only
+ * goal-met days count. Goal-1 habits behave like the old any-completion streak.
+ */
+export function currentStreak(
+	completions: CompletionLike[],
+	goal: number,
+	today: Date = new Date()
+): number {
+	const g = Math.max(1, goal || 1);
+	const counts = new Map<string, number>();
+	for (const completion of completions) {
+		const key = completionDateKey(completion);
+		if (!key) continue;
+		counts.set(key, (counts.get(key) ?? 0) + completionUnits(completion));
+	}
+	if (counts.size === 0) return 0;
+
+	const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+	const met = (d: Date) => (counts.get(toLocalDateKey(d)) ?? 0) >= g;
+
+	if (!met(day)) {
+		// Today is not over yet: yesterday's chain still stands
+		day.setDate(day.getDate() - 1);
+		if (!met(day)) return 0;
+	}
+
+	let streak = 0;
+	while (met(day)) {
+		streak++;
+		day.setDate(day.getDate() - 1);
+	}
+	return streak;
 }

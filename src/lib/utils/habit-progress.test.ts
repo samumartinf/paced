@@ -3,6 +3,7 @@ import {
 	completionDateKey,
 	completionUnits,
 	countCompletionsOnDate,
+	currentStreak,
 	dateFromKey,
 	dayKeyDiff,
 	daysEndingOn,
@@ -189,6 +190,45 @@ describe('daysEndingOn / dayKeyDiff / dateFromKey / stateForUnits', () => {
 		expect(stateForUnits(1, 4)).toBe('partial');
 		expect(stateForUnits(4, 4)).toBe('done');
 		expect(stateForUnits(3, 0)).toBe('done');
+	});
+});
+
+describe('currentStreak', () => {
+	const today = new Date(2026, 11, 23, 12, 0); // Wed 23 Dec 2026, local
+
+	it('counts consecutive goal-met days ending today (or yesterday when today is open)', () => {
+		const completions = [
+			completion('h1', '2026-12-23'),
+			completion('h1', '2026-12-22'),
+			completion('h1', '2026-12-21')
+		];
+		expect(currentStreak(completions, 1, today)).toBe(3);
+		// without today: the chain still stands until the day is over
+		expect(currentStreak(completions.slice(1), 1, today)).toBe(2);
+	});
+
+	it('breaks on a missed day and collapses to 0 when the last chain is stale', () => {
+		const completions = [
+			completion('h1', '2026-12-23'),
+			completion('h1', '2026-12-22'),
+			completion('h1', '2026-12-20')
+		];
+		expect(currentStreak(completions, 1, today)).toBe(2);
+		expect(currentStreak([completion('h1', '2026-12-20')], 1, today)).toBe(0);
+	});
+
+	it('only counts days that reached the daily goal for multi-unit habits', () => {
+		const completions = [
+			completion('h2', '2026-12-23', 2), // 2 of 4 → not met
+			completion('h2', '2026-12-22', 4), // met
+			completion('h2', '2026-12-21', 4), // met
+			completion('h2', '2026-12-20', 1) // not met
+		];
+		expect(currentStreak(completions, 4, today)).toBe(2);
+	});
+
+	it('is 0 with no completions', () => {
+		expect(currentStreak([], 1, today)).toBe(0);
 	});
 });
 
