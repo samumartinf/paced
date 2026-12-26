@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.32](https://github.com/samumartinf/paced/compare/paced-v0.1.31...paced-v0.1.32) (2026-12-26)
+
+
+### Features
+
+* **widgets:** native iOS bridge + PacedWidget WidgetKit extension (slice 2) ([#81](https://github.com/samumartinf/paced/issues/81)) ([51086b4](https://github.com/samumartinf/paced/commit/51086b4094122035ddf79eda9f4177288c4a7e27))
+* **widgets:** widget snapshot contract + debounced sync (slice 1) ([#80](https://github.com/samumartinf/paced/issues/80)) ([2ca55a4](https://github.com/samumartinf/paced/commit/2ca55a4871c4053f9d96ce38d8ceedf6aefc27ad))
+
 ## [0.1.31](https://github.com/samumartinf/paced/compare/paced-v0.1.30...paced-v0.1.31) (2026-12-24)
 
 
