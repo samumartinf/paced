@@ -1,5 +1,7 @@
 <script lang="ts">
 	import HabitIcon from './HabitIcon.svelte';
+	import QuotaRing from './QuotaRing.svelte';
+	import QuotaPill from './QuotaPill.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
 	import { prefersReducedMotion, vibrate } from '$lib/utils/motion';
@@ -7,6 +9,9 @@
 		countCompletionsOnDate,
 		dateFromKey,
 		dayKeyDiff,
+		isDueOn,
+		isQuotaHabit,
+		quotaProgress,
 		stateForUnits,
 		toLocalDateKey,
 		unitTintAlpha,
@@ -44,6 +49,7 @@
 	function stateLabel(state: WeekDayState): string {
 		if (state === 'done') return m.habits_state_done();
 		if (state === 'partial') return m.habits_state_partial();
+		if (state === 'off') return m.habits_state_off();
 		return m.habits_state_missed();
 	}
 
@@ -177,47 +183,101 @@
 
 					<!-- Habit rows: name, then one square per day -->
 					{#each props.habits as habit (habit.id)}
+						{@const habitRgb = getColorRGB(habit.color)}
 						{@const rowGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
 						{@const rowDone = unitsFor(habit, props.selectedKey) >= rowGoal}
+						{@const rowQuota = isQuotaHabit(habit)
+							? quotaProgress(habit, props.completions[habit.id] ?? [], props.selectedKey)
+							: null}
+						{@const quotaLabel = rowQuota
+							? m.habits_quota_aria({ done: rowQuota.done, goal: rowQuota.goal })
+							: ''}
 						<div
 							data-habit-week-row={habit.id}
 							class="grid grid-cols-[minmax(0,1fr)_repeat(7,1.625rem)] items-center gap-x-1 border-b border-border/40 px-3 py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_repeat(7,2rem)] sm:gap-x-2 sm:px-4"
 						>
 							<div class="flex min-w-0 items-center gap-2 pr-2">
 								<!-- Tap the icon to log one unit for the selected day -->
-								<button
-									type="button"
-									onclick={() => toggleCell(habit, props.selectedKey)}
-									aria-label={m.habits_log_day_aria({
-										name: habit.name,
-										date: fmtDate(props.selectedKey, {
-											weekday: 'short',
-											day: 'numeric',
-											month: 'short'
-										})
-									})}
-									title={m.habits_log_day_aria({
-										name: habit.name,
-										date: fmtDate(props.selectedKey, {
-											weekday: 'short',
-											day: 'numeric',
-											month: 'short'
-										})
-									})}
-									class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-all active:scale-90 {rowDone
-										? 'text-white shadow-sm hover:brightness-110'
-										: 'bg-muted text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground'}"
-									style={rowDone ? `background-color: ${getColorRGB(habit.color)}` : ''}
-								>
-									<HabitIcon icon={habit.icon || 'activity'} size="sm" />
-								</button>
+								{#if rowQuota}
+									<button
+										type="button"
+										onclick={() => toggleCell(habit, props.selectedKey)}
+										aria-label={m.habits_log_day_aria({
+											name: habit.name,
+											date: fmtDate(props.selectedKey, {
+												weekday: 'short',
+												day: 'numeric',
+												month: 'short'
+											})
+										})}
+										title={quotaLabel}
+										class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-90"
+									>
+										<QuotaRing
+											done={rowQuota.done}
+											goal={rowQuota.goal}
+											color={habitRgb}
+											size={28}
+											stroke={2.5}
+											label={quotaLabel}
+										>
+											<span
+												class="flex h-[21px] w-[21px] items-center justify-center rounded-full {rowQuota.done >=
+												rowQuota.goal
+													? 'text-white'
+													: 'bg-muted text-muted-foreground'}"
+												style={rowQuota.done >= rowQuota.goal
+													? `background-color: ${habitRgb}`
+													: ''}
+											>
+												<HabitIcon icon={habit.icon || 'activity'} size="sm" />
+											</span>
+										</QuotaRing>
+									</button>
+								{:else}
+									<button
+										type="button"
+										onclick={() => toggleCell(habit, props.selectedKey)}
+										aria-label={m.habits_log_day_aria({
+											name: habit.name,
+											date: fmtDate(props.selectedKey, {
+												weekday: 'short',
+												day: 'numeric',
+												month: 'short'
+											})
+										})}
+										title={m.habits_log_day_aria({
+											name: habit.name,
+											date: fmtDate(props.selectedKey, {
+												weekday: 'short',
+												day: 'numeric',
+												month: 'short'
+											})
+										})}
+										class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-all active:scale-90 {rowDone
+											? 'text-white shadow-sm hover:brightness-110'
+											: 'bg-muted text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground'}"
+										style={rowDone ? `background-color: ${habitRgb}` : ''}
+									>
+										<HabitIcon icon={habit.icon || 'activity'} size="sm" />
+									</button>
+								{/if}
 								<span class="truncate text-sm font-medium text-card-foreground">{habit.name}</span>
+								{#if rowQuota}
+									<QuotaPill
+										done={rowQuota.done}
+										goal={rowQuota.goal}
+										color={habitRgb}
+										label={quotaLabel}
+									/>
+								{/if}
 							</div>
 
 							{#each props.days as day (day)}
 								{@const goal = Math.max(1, habit.dailyCompletionGoal || 1)}
 								{@const units = unitsFor(habit, day)}
-								{@const state = stateForUnits(units, goal)}
+								{@const off = !isQuotaHabit(habit) && !isDueOn(habit, day) && units === 0}
+								{@const state: WeekDayState = off ? 'off' : stateForUnits(units, goal)}
 								<button
 									type="button"
 									onclick={() => toggleCell(habit, day)}
@@ -232,9 +292,11 @@
 									class="aspect-square w-full rounded-[7px] transition-[scale] duration-150 hover:outline-2 hover:outline-offset-1 hover:outline-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-90 {state ===
 									'missed'
 										? 'bg-zinc-200 dark:bg-zinc-700'
-										: ''}"
+										: state === 'off'
+											? 'border border-dashed border-border/70 bg-transparent'
+											: ''}"
 									style={units > 0
-										? `background-color: ${withAlpha(getColorRGB(habit.color), unitTintAlpha(units, goal))}${
+										? `background-color: ${withAlpha(habitRgb, unitTintAlpha(units, goal))}${
 												state === 'done'
 													? '; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18)'
 													: ''

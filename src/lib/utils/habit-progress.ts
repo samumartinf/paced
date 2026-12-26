@@ -1,4 +1,20 @@
-export type WeekDayState = 'done' | 'partial' | 'missed';
+export type WeekDayState = 'done' | 'partial' | 'missed' | 'off';
+
+/**
+ * Recurrence for a habit. Absent/null on the record means `{ freq: 'daily' }`
+ * (see docs/design/habit-schedules.md).
+ *
+ * - weekly:      ISO weekdays 1=Mon … 7=Sun, non-empty
+ * - weeklyQuota: N completion units per local ISO week (Mon–Sun), 1–7
+ * - monthly:     day 1..31 or -1 (last day of the month); months 1..12, omitted = every month
+ */
+export type HabitSchedule =
+	| { freq: 'daily' }
+	| { freq: 'weekly'; days: number[] }
+	| { freq: 'weeklyQuota'; count: number }
+	| { freq: 'monthly'; day: number; months?: number[] };
+
+export const DAILY_SCHEDULE: HabitSchedule = { freq: 'daily' };
 
 /**
  * What the completion helpers read. Both shapes in the app satisfy it: the
@@ -19,6 +35,7 @@ export type HabitLike = {
 	name?: string;
 	archived?: boolean;
 	dailyCompletionGoal?: number;
+	schedule?: HabitSchedule | Record<string, unknown> | null;
 };
 
 export type WeekDot = {
@@ -73,9 +90,14 @@ export function completionUnits(completion: CompletionLike): number {
 /**
  * The week at a glance: the last `days` local days, oldest first, ending on `today`.
  *
- * `done`    every non-archived habit reached its daily goal that day
- * `partial` at least one completion was logged that day
- * `missed`  nothing logged
+ * `done`    every habit due that day reached its daily goal
+ * `partial` something was logged (a due habit below goal, or a bonus/quota log)
+ * `missed`  a habit was due and nothing was logged
+ * `off`     no habit was due that day and nothing was logged
+ *
+ * Quota habits (`weeklyQuota`) are never "due" per day: they don't count
+ * towards the day's requirement or the intensity denominator, but their units
+ * still make the day `partial`.
  */
 export function getWeekDots(
 	habits: HabitLike[],
@@ -89,7 +111,8 @@ export function getWeekDots(
 	for (let i = days - 1; i >= 0; i--) {
 		const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
 		const key = toLocalDateKey(day);
-		let complete = 0;
+		let dueCount = 0;
+		let met = 0;
 		let any = 0;
 		let units = 0;
 		let unitsGoal = 0;
@@ -98,14 +121,19 @@ export function getWeekDots(
 			const goal = Math.max(1, habit.dailyCompletionGoal || 1);
 			const count = countCompletionsOnDate(completions[habit.id] ?? [], key);
 			if (count > 0) any++;
-			if (count >= goal) complete++;
-			unitsGoal += goal;
-			units += Math.min(count, goal);
+			if (isDueOn(habit, key)) {
+				dueCount++;
+				if (count >= goal) met++;
+				unitsGoal += goal;
+				units += Math.min(count, goal);
+			}
 		}
 
-		const state: WeekDayState =
-			active.length > 0 && complete === active.length ? 'done' : any > 0 ? 'partial' : 'missed';
-		const intensity = unitsGoal > 0 ? Math.round((units / unitsGoal) * 100) / 100 : 0;
+		let state: WeekDayState;
+		if (dueCount === 0) state = any > 0 ? 'partial' : 'off';
+		else if (met === dueCount) state = 'done';
+		else state = any > 0 ? 'partial' : 'missed';
+		const intensity = unitsGoal > 0 ? Math.round((units / unitsGoal) * 100) / 100 : undefined;
 		dots.push({ date: key, state, intensity });
 	}
 
@@ -153,6 +181,124 @@ export function dateFromKey(key: string): Date | null {
 	return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
+/**
+ * Validate a raw `schedule` value (record JSON, form state) and collapse
+ * degenerate input back to daily: empty or all-7 weekly days, unknown freqs,
+ * out-of-range counts/days/months.
+ */
+export function normaliseSchedule(input: unknown): HabitSchedule {
+	if (!input || typeof input !== 'object') return { freq: 'daily' };
+	const raw = input as Record<string, unknown>;
+	switch (raw.freq) {
+		case 'weekly': {
+			const rawDays = Array.isArray(raw.days) ? raw.days : [];
+			const days = [
+				...new Set(
+					rawDays.map((d) => Number(d)).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7)
+				)
+			].sort((a, b) => a - b);
+			if (days.length === 0 || days.length === 7) return { freq: 'daily' };
+			return { freq: 'weekly', days };
+		}
+		case 'weeklyQuota': {
+			const count = Math.trunc(Number(raw.count));
+			if (!Number.isFinite(count)) return { freq: 'daily' };
+			return { freq: 'weeklyQuota', count: Math.min(7, Math.max(1, count)) };
+		}
+		case 'monthly': {
+			const day = Math.trunc(Number(raw.day));
+			if (day !== -1 && (!Number.isFinite(day) || day < 1 || day > 31)) return { freq: 'daily' };
+			let months: number[] | undefined;
+			if (Array.isArray(raw.months)) {
+				const picked = [
+					...new Set(
+						raw.months.map((m) => Number(m)).filter((m) => Number.isInteger(m) && m >= 1 && m <= 12)
+					)
+				].sort((a, b) => a - b);
+				if (picked.length > 0 && picked.length < 12) months = picked;
+			}
+			return months ? { freq: 'monthly', day, months } : { freq: 'monthly', day };
+		}
+		default:
+			return { freq: 'daily' };
+	}
+}
+
+/** A habit's schedule — a missing/null/invalid value is daily. */
+export function scheduleOf(habit: HabitLike): HabitSchedule {
+	return normaliseSchedule(habit.schedule);
+}
+
+/** True for "N times a week, any day" habits (never due on a specific day). */
+export function isQuotaHabit(habit: HabitLike): boolean {
+	return scheduleOf(habit).freq === 'weeklyQuota';
+}
+
+/** ISO weekday of a local date: 1 = Monday … 7 = Sunday. */
+export function isoWeekday(date: Date): number {
+	const day = date.getDay();
+	return day === 0 ? 7 : day;
+}
+
+function daysInMonth(year: number, month1: number): number {
+	return new Date(year, month1, 0).getDate();
+}
+
+/** Midnight on the Monday of the local ISO week containing `date`. */
+export function startOfIsoWeek(date: Date): Date {
+	const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+	monday.setDate(monday.getDate() - (isoWeekday(monday) - 1));
+	return monday;
+}
+
+/**
+ * Is the habit due on a local date?
+ *
+ * daily → always · weekly → selected weekdays · monthly → matching day (a day
+ * a month does not have, like the 31st in April, is simply not an occurrence;
+ * `-1` is the last day of the month) · weeklyQuota → false: quota habits are
+ * never due on a specific day (they are always available, see `quotaProgress`).
+ */
+export function isDueOn(habit: HabitLike, dateKey: string): boolean {
+	const schedule = scheduleOf(habit);
+	if (schedule.freq === 'daily') return true;
+	if (schedule.freq === 'weeklyQuota') return false;
+	const date = dateFromKey(dateKey);
+	if (!date) return false;
+	if (schedule.freq === 'weekly') return schedule.days.includes(isoWeekday(date));
+	const month = date.getMonth() + 1;
+	if (schedule.months && !schedule.months.includes(month)) return false;
+	if (schedule.day === -1) return date.getDate() === daysInMonth(date.getFullYear(), month);
+	return date.getDate() === schedule.day;
+}
+
+/**
+ * Progress of the ISO week containing `date`: units logged that week (`done`)
+ * against the goal. For a `weeklyQuota` habit the goal is the schedule's
+ * `count`; for any other habit it is the daily goal (units in the week).
+ */
+export function quotaProgress(
+	habit: HabitLike,
+	completions: CompletionLike[],
+	date: Date | string
+): { done: number; goal: number } {
+	const schedule = scheduleOf(habit);
+	const goal =
+		schedule.freq === 'weeklyQuota' ? schedule.count : Math.max(1, habit.dailyCompletionGoal || 1);
+	const d = typeof date === 'string' ? (dateFromKey(date) ?? new Date()) : date;
+	const monday = startOfIsoWeek(d);
+	const keys = new Set<string>();
+	for (let i = 0; i < 7; i++) {
+		const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+		keys.add(toLocalDateKey(day));
+	}
+	let done = 0;
+	for (const completion of completions) {
+		if (keys.has(completionDateKey(completion))) done += completionUnits(completion);
+	}
+	return { done, goal };
+}
+
 /** Day state from the number of units logged and the habit's daily goal. */
 export function stateForUnits(count: number, goal: number): WeekDayState {
 	const g = Math.max(1, goal || 1);
@@ -180,15 +326,24 @@ export function tintAlpha(fraction: number): number {
 }
 
 /**
- * Current streak: consecutive local days where the habit reached its daily
- * goal, counting back from today (or from yesterday when today is still open).
+ * Current streak.
+ *
+ * - daily / weekly / monthly: consecutive **due** days where the habit reached
+ *   its daily goal, counting back from today (or from yesterday when today is
+ *   still open) and skipping days the habit is not scheduled on. Off-day bonus
+ *   logs never extend or break it.
+ * - weeklyQuota: consecutive ISO weeks (Mon–Sun) where the quota was met
+ *   (the current week counts once it is met; while it is still open the chain
+ *   runs from last week).
+ *
  * A day logged below the goal does not break or extend the streak — only
- * goal-met days count. Goal-1 habits behave like the old any-completion streak.
+ * goal-met days count.
  */
 export function currentStreak(
 	completions: CompletionLike[],
 	goal: number,
-	today: Date = new Date()
+	today: Date = new Date(),
+	schedule: HabitSchedule = DAILY_SCHEDULE
 ): number {
 	const g = Math.max(1, goal || 1);
 	const counts = new Map<string, number>();
@@ -199,18 +354,42 @@ export function currentStreak(
 	}
 	if (counts.size === 0) return 0;
 
-	const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-	const met = (d: Date) => (counts.get(toLocalDateKey(d)) ?? 0) >= g;
-
-	if (!met(day)) {
-		// Today is not over yet: yesterday's chain still stands
-		day.setDate(day.getDate() - 1);
-		if (!met(day)) return 0;
+	if (schedule.freq === 'weeklyQuota') {
+		const goalUnits = Math.max(1, schedule.count || 1);
+		const weekUnits = (monday: Date): number => {
+			let total = 0;
+			for (let i = 0; i < 7; i++) {
+				const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+				total += counts.get(toLocalDateKey(d)) ?? 0;
+			}
+			return total;
+		};
+		const monday = startOfIsoWeek(today);
+		// The current week is open until Sunday: start from it only once it is met
+		if (weekUnits(monday) < goalUnits) monday.setDate(monday.getDate() - 7);
+		let streak = 0;
+		while (weekUnits(monday) >= goalUnits && streak < 520) {
+			streak++;
+			monday.setDate(monday.getDate() - 7);
+		}
+		return streak;
 	}
 
+	const met = (d: Date) => (counts.get(toLocalDateKey(d)) ?? 0) >= g;
+	const due = (d: Date) => isDueOn({ id: '', schedule }, toLocalDateKey(d));
+
+	const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+	// Today is not over yet: if it is due and not met, the chain may end yesterday
+	if (due(day) && !met(day)) day.setDate(day.getDate() - 1);
+
 	let streak = 0;
-	while (met(day)) {
-		streak++;
+	// ~11 years covers a yearly habit counting four occurrences back
+	for (let guard = 0; guard < 4000; guard++) {
+		if (met(day) && due(day)) {
+			streak++;
+		} else if (due(day)) {
+			break;
+		}
 		day.setDate(day.getDate() - 1);
 	}
 	return streak;

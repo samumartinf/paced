@@ -17,7 +17,12 @@
  */
 
 import { isTauri } from '$lib/stores/tauri.svelte';
-import type { TasksRecord as Task, HabitsRecord as Habit } from '$lib/types';
+import type {
+	TasksRecord as Task,
+	HabitsRecord as Habit,
+	HabitCompletionsRecord as HabitCompletion
+} from '$lib/types';
+import { isDueOn, quotaProgress, scheduleOf, toLocalDateKey } from '$lib/utils/habit-progress';
 import {
 	sendNotification,
 	isPermissionGranted,
@@ -255,6 +260,7 @@ export async function cancelAllReminders(): Promise<void> {
 	}
 	scheduledTimers.clear();
 	armedFor.clear();
+	habitArmedSignature.clear();
 
 	// Cancel all native notifications if in Tauri
 	if (isTauri()) {
@@ -315,10 +321,28 @@ export function calculateReminderDateTime(
 /** Prefix that separates a habit's notification id from a task's (same hash). */
 const HABIT_ID_PREFIX = 'habit:';
 
-/** The notification identifier the native layer derives for a habit reminder. */
-export function habitNotificationId(habitId: string): number {
-	return notificationIdForTaskId(HABIT_ID_PREFIX + habitId);
+/** How many upcoming occurrences a habit reminder arms at once. */
+export const HABIT_REMINDER_ARM_COUNT = 4;
+
+/** The notification identifier the native layer derives for a habit reminder slot (1-based). */
+export function habitNotificationId(habitId: string, slot = 1): number {
+	return notificationIdForTaskId(`${HABIT_ID_PREFIX}${habitId}#${slot}`);
 }
+
+/** Every notification id a habit's reminders can carry (#1..#4). */
+export function habitNotificationIds(habitId: string): number[] {
+	return Array.from({ length: HABIT_REMINDER_ARM_COUNT }, (_, i) =>
+		habitNotificationId(habitId, i + 1)
+	);
+}
+
+/** Slot key for a habit reminder: `habit:<id>#1` … `habit:<id>#4`. */
+function habitSlotKey(habitId: string, slot: number): string {
+	return `${HABIT_ID_PREFIX}${habitId}#${slot}`;
+}
+
+/** Signature of the occurrence list currently armed per habit key (`habit:<id>`). */
+const habitArmedSignature = new Map<string, string>();
 
 function parseReminderTime(
 	reminderTime: string | undefined | null
@@ -348,61 +372,127 @@ export function nextHabitReminderAt(
 	return at;
 }
 
-/** When a habit should have a reminder armed; null when it shouldn't. */
+/**
+ * When a habit should have a reminder armed; null when it shouldn't.
+ * (Enabled, not archived, reminder time parseable.)
+ */
 function habitFireAt(habit: Habit): number | null {
 	if (habit.reminderEnabled !== true || habit.archived === true) return null;
-	const at = nextHabitReminderAt(habit.reminderTime);
-	return at ? at.getTime() : null;
+	const hm = parseReminderTime(habit.reminderTime);
+	return hm ? 1 : null;
 }
 
 /**
- * Schedule (or re-arm) the daily reminder for a habit.
+ * The next `count` occurrences of a habit reminder (docs/design/habit-schedules.md §3).
  *
- * Habit reminders are daily at a wall-clock time. The OS notification is armed
- * for the *next* occurrence (one-shot) and re-armed whenever the habit list is
- * loaded — so the fire time follows the device's local clock across DST.
+ * - daily → every day at reminderTime
+ * - weekly → the selected weekdays at reminderTime
+ * - monthly → the matching day(s); months without that day are skipped
+ * - weeklyQuota → daily while the week's quota is open; once met, nothing more
+ *   until the next ISO week (Monday)
+ *
+ * Occurrences are strictly after `now`.
  */
-export async function scheduleHabitReminder(habit: Habit): Promise<void> {
-	const key = HABIT_ID_PREFIX + habit.id;
-	const fireAt = habitFireAt(habit);
+export function nextHabitReminderOccurrences(
+	habit: Habit,
+	completions: HabitCompletion[] = [],
+	now: Date = new Date(),
+	count: number = HABIT_REMINDER_ARM_COUNT
+): Date[] {
+	const hm = parseReminderTime(habit.reminderTime);
+	if (!hm) return [];
+	const schedule = scheduleOf(habit);
+	const occurrences: Date[] = [];
+	const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	// 4 yearly occurrences can be more than 4 years out: cap well past that
+	for (let guard = 0; guard < 2000 && occurrences.length < count; guard++) {
+		const at = new Date(day);
+		at.setHours(hm.hours, hm.minutes, 0, 0);
+		if (at.getTime() > now.getTime()) {
+			let due: boolean;
+			if (schedule.freq === 'weeklyQuota') {
+				const progress = quotaProgress(habit, completions, day);
+				due = progress.done < progress.goal;
+			} else {
+				due = isDueOn(habit, toLocalDateKey(day));
+			}
+			if (due) occurrences.push(at);
+		}
+		day.setDate(day.getDate() + 1);
+	}
+	return occurrences;
+}
 
-	if (fireAt === null) {
-		if (habit.reminderEnabled || armedFor.has(key)) await cancelReminder(key);
+/**
+ * Schedule (or re-arm) a habit's reminders.
+ *
+ * The next 4 occurrences are armed as separate one-shot notifications
+ * (`habit:<id>#1..#4`) so a weekly or monthly habit does not go silent just
+ * because the app wasn't opened for a week. The set is re-derived whenever the
+ * habit or its completions change (a weekly quota habit stops reminding for
+ * the rest of the week once its quota is met). Unchanged occurrence lists are
+ * a no-op — `scheduleAllHabitReminders` runs on every fetch.
+ */
+export async function scheduleHabitReminder(
+	habit: Habit,
+	completions: HabitCompletion[] = []
+): Promise<void> {
+	const key = HABIT_ID_PREFIX + habit.id;
+	const enabled = habitFireAt(habit) !== null;
+	const occurrences = enabled ? nextHabitReminderOccurrences(habit, completions) : [];
+	const fireAts = occurrences.map((d) => d.getTime());
+	const signature = fireAts.join(',');
+
+	if (habitArmedSignature.get(key) === signature) return;
+
+	// Clear every slot that might still be armed (also from a previous session)
+	for (let slot = 1; slot <= HABIT_REMINDER_ARM_COUNT; slot++) {
+		await cancelReminder(habitSlotKey(habit.id, slot));
+	}
+
+	if (fireAts.length === 0) {
+		habitArmedSignature.delete(key);
 		return;
 	}
 
-	if (armedFor.get(key) === fireAt) return;
-
-	await cancelReminder(key);
-
-	if (isTauri()) {
-		try {
-			const { invoke } = await import('@tauri-apps/api/core');
-			await invoke('schedule_native_notification', {
-				id: key,
-				title: habit.name,
-				body: NOTIFICATION_BODY,
-				fireAt: new Date(fireAt).toISOString()
-			});
-			armedFor.set(key, fireAt);
-			return;
-		} catch (e) {
-			console.warn('Native habit reminder scheduling failed, falling back to setTimeout', e);
+	for (let i = 0; i < fireAts.length; i++) {
+		const slotKey = habitSlotKey(habit.id, i + 1);
+		const fireAt = fireAts[i];
+		let armedNative = false;
+		if (isTauri()) {
+			try {
+				const { invoke } = await import('@tauri-apps/api/core');
+				await invoke('schedule_native_notification', {
+					id: slotKey,
+					title: habit.name,
+					body: NOTIFICATION_BODY,
+					fireAt: new Date(fireAt).toISOString()
+				});
+				armedFor.set(slotKey, fireAt);
+				armedNative = true;
+			} catch (e) {
+				console.warn('Native habit reminder scheduling failed, falling back to setTimeout', e);
+			}
+		}
+		if (!armedNative) {
+			armWebTimer(slotKey, habit.name, fireAt);
+			armedFor.set(slotKey, fireAt);
 		}
 	}
 
-	armWebTimer(key, habit.name, fireAt);
-	armedFor.set(key, fireAt);
+	habitArmedSignature.set(key, signature);
 }
 
-/** Cancel a habit's reminder. */
+/** Cancel every reminder slot of a habit. */
 export async function cancelHabitReminder(habitId: string): Promise<void> {
-	await cancelReminder(HABIT_ID_PREFIX + habitId);
+	habitArmedSignature.delete(HABIT_ID_PREFIX + habitId);
+	for (let slot = 1; slot <= HABIT_REMINDER_ARM_COUNT; slot++) {
+		await cancelReminder(habitSlotKey(habitId, slot));
+	}
 }
 
-// The last lists seen, so pruning keeps both task and habit reminders.
+// The last task list seen, so pruning keeps task + habit reminders.
 let knownTasks: Task[] | null = null;
-let knownHabits: Habit[] | null = null;
 
 /**
  * Bring the OS in line with the task list. Call on load and after tasks change.
@@ -430,16 +520,23 @@ export async function scheduleAllReminders(tasks: Task[]): Promise<void> {
  * Bring the OS in line with the habit list. Call on load and after a habit
  * changes.
  */
-export async function scheduleAllHabitReminders(habits: Habit[]): Promise<void> {
-	knownHabits = habits;
-	const keep = new Set(habits.map((habit) => HABIT_ID_PREFIX + habit.id));
-
+export async function scheduleAllHabitReminders(
+	habits: Habit[],
+	completions: Record<string, HabitCompletion[]> = {}
+): Promise<void> {
 	for (const habit of habits) {
-		await scheduleHabitReminder(habit);
+		await scheduleHabitReminder(habit, completions[habit.id] ?? []);
 	}
 
+	// Any armed habit slot whose habit is no longer on the list is stale
+	const keepSlot = new Set<string>();
+	for (const habit of habits) {
+		for (let slot = 1; slot <= HABIT_REMINDER_ARM_COUNT; slot++) {
+			keepSlot.add(habitSlotKey(habit.id, slot));
+		}
+	}
 	for (const id of [...armedFor.keys()]) {
-		if (id.startsWith(HABIT_ID_PREFIX) && !keep.has(id)) await cancelReminder(id);
+		if (id.startsWith(HABIT_ID_PREFIX) && !keepSlot.has(id)) await cancelReminder(id);
 	}
 
 	await pruneNativeNotifications();
@@ -460,8 +557,9 @@ async function pruneNativeNotifications(): Promise<void> {
 			keepIds.push(task.id);
 		}
 	}
-	for (const habit of knownHabits ?? []) {
-		if (habitFireAt(habit) !== null) keepIds.push(HABIT_ID_PREFIX + habit.id);
+	// Habit reminders: every armed slot key (`habit:<id>#1..#4`)
+	for (const key of armedFor.keys()) {
+		if (key.startsWith(HABIT_ID_PREFIX)) keepIds.push(key);
 	}
 
 	try {

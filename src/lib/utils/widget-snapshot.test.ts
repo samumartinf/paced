@@ -256,7 +256,7 @@ describe('composeWidgetSnapshot', () => {
 		);
 		expect(empty.nextTask).toBeNull();
 		expect(empty.tasks).toEqual([]);
-		expect(empty.week.every((d) => d.state === 'missed')).toBe(true);
+		expect(empty.week.every((d) => d.state === 'off')).toBe(true);
 		expect(empty.counts).toEqual({
 			habitsDone: 0,
 			habitsTotal: 0,

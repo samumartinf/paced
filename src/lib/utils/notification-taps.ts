@@ -28,7 +28,7 @@ import { getHabits } from '$lib/stores/habits.svelte';
 import { modalsActions } from '$lib/stores/modals.svelte';
 import { isTauri } from '$lib/stores/tauri.svelte';
 import {
-	habitNotificationId,
+	habitNotificationIds,
 	notificationIdForTaskId,
 	TASK_REMINDER_ACTION_TYPE_ID,
 	TASK_REMINDER_DONE_ACTION_ID
@@ -106,7 +106,8 @@ export async function routeNotificationTap(
 	}
 
 	// Not a task — maybe a habit reminder (same hash, `habit:` prefix in the id).
-	const habit = getHabits().find((h) => habitNotificationId(h.id) === notificationId);
+	// A habit arms up to 4 occurrences (`habit:<id>#1..#4`): match any slot.
+	const habit = getHabits().find((h) => habitNotificationIds(h.id).includes(notificationId));
 	if (habit) {
 		await goto('/app/habits');
 		return;

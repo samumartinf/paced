@@ -8,6 +8,8 @@ export interface HabitRecord {
 	color: string;
 	dailyCompletionGoal: number;
 	weeklyCompletionGoal: number;
+	/** JSON field: absent/null = daily (see utils/habit-progress HabitSchedule) */
+	schedule?: Record<string, unknown> | null;
 	description: string;
 	isInverse: boolean;
 	archived: boolean;

@@ -6,7 +6,13 @@
 	import { HabitsColorOptions } from '$lib/types';
 
 	import { getColor, getColorRGB } from '$lib/utils/utils';
-	import { countCompletionsOnDate, unitTintAlpha, withAlpha } from '$lib/utils/habit-progress';
+	import {
+		countCompletionsOnDate,
+		isDueOn,
+		isQuotaHabit,
+		unitTintAlpha,
+		withAlpha
+	} from '$lib/utils/habit-progress';
 	import { onMount } from 'svelte';
 
 	const props: {
@@ -246,12 +252,12 @@
 								{#if week.days[dayIndex]}
 									{@const dayData = week.days[dayIndex]}
 									{@const dayGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
+									{@const scheduled =
+										dayData.count > 0 || isDueOn(habit, dayData.dateString) || isQuotaHabit(habit)}
 									<div
-										class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {getColorClasses(
-											habit.color,
-											dayData.count,
-											dayData.isToday
-										)}"
+										class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {scheduled
+											? getColorClasses(habit.color, dayData.count, dayData.isToday)
+											: 'border border-dashed border-border/70 bg-transparent'}"
 										style={dayData.count > 0 && dayData.count < dayGoal
 											? `background-color: ${withAlpha(getColorRGB(habit.color), unitTintAlpha(dayData.count, dayGoal))}`
 											: ''}

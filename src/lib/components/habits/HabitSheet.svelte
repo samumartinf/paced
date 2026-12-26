@@ -45,6 +45,7 @@
 				color: habitData.color,
 				dailyCompletionGoal: habitData.dailyCompletionGoal || 1,
 				weeklyCompletionGoal: habitData.weeklyCompletionGoal || 5,
+				schedule: habitData.schedule ?? null,
 				reminderEnabled: habitData.reminderEnabled ?? false,
 				reminderTime: habitData.reminderTime,
 				reminderTimezone: habitData.reminderTimezone

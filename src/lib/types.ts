@@ -157,6 +157,8 @@ export type HabitsRecord = {
 	reminderEnabled?: boolean;
 	reminderTime?: string;
 	reminderTimezone?: string;
+	/** PocketBase json field — `HabitSchedule`; null/absent = daily */
+	schedule?: Record<string, unknown> | null;
 	startDate?: IsoDateString;
 	streak?: number;
 	updatedAt: IsoAutoDateString;

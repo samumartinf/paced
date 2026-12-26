@@ -10,11 +10,17 @@
 	import HabitCompletionCalendar from './HabitCompletionCalendar.svelte';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import HabitIcon from './HabitIcon.svelte';
+	import QuotaPill from './QuotaPill.svelte';
 	import { today, getLocalTimeZone, CalendarDate } from '@internationalized/date';
 	import { Button } from '$lib/components/ui/button';
 	import { Plus, Trash2, Calendar as CalendarIcon, Check, X, RotateCcw } from '@lucide/svelte';
 	import { getColorRGB } from '$lib/utils/utils';
-	import { completionDateKey, countCompletionsOnDate } from '$lib/utils/habit-progress';
+	import {
+		completionDateKey,
+		countCompletionsOnDate,
+		isQuotaHabit,
+		quotaProgress
+	} from '$lib/utils/habit-progress';
 	import { toast } from 'svelte-sonner';
 	import { fade, scale } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
@@ -64,6 +70,14 @@
 	function dateValueToDate(dateValue: typeof selectedDate): Date {
 		return dateValue.toDate(getLocalTimeZone());
 	}
+
+	// Weekly-quota habits: n/N pill in the header (progress for the week of today)
+	const quota = $derived(
+		isQuotaHabit(habit) ? quotaProgress(habit, localCompletions, new Date()) : null
+	);
+	const quotaLabel = $derived(
+		quota ? m.habits_quota_aria({ done: quota.done, goal: quota.goal }) : ''
+	);
 
 	// Units logged on the selected date (a record's `count` can be > 1)
 	const dailyCompletions = $derived(() => {
@@ -228,6 +242,15 @@
 						<div class="flex items-center gap-2">
 							<HabitIcon icon={habit.icon} />
 							<span class="text-xl font-semibold text-card-foreground">{habit.name}</span>
+							{#if quota}
+								<QuotaPill
+									done={quota.done}
+									goal={quota.goal}
+									color={getColorRGB(habit.color)}
+									label={quotaLabel}
+									class="h-5 px-2 text-xs"
+								/>
+							{/if}
 						</div>
 					</div>
 				</div>
