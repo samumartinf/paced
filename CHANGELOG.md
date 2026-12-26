@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.34](https://github.com/samumartinf/paced/compare/paced-v0.1.33...paced-v0.1.34) (2026-12-26)
+
+
+### Bug Fixes
+
+* **widgets:** draw the app's real Lucide logos in the widget tiles ([#86](https://github.com/samumartinf/paced/issues/86)) ([3d0cc36](https://github.com/samumartinf/paced/commit/3d0cc360c988729e40b785776535ca1a1d716d5f))
+
 ## [0.1.33](https://github.com/samumartinf/paced/compare/paced-v0.1.32...paced-v0.1.33) (2026-12-26)
 
 
