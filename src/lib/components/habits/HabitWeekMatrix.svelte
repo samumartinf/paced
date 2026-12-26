@@ -177,6 +177,8 @@
 
 					<!-- Habit rows: name, then one square per day -->
 					{#each props.habits as habit (habit.id)}
+						{@const rowGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
+						{@const rowDone = unitsFor(habit, props.selectedKey) >= rowGoal}
 						<div
 							data-habit-week-row={habit.id}
 							class="grid grid-cols-[minmax(0,1fr)_repeat(7,1.625rem)] items-center gap-x-1 border-b border-border/40 px-3 py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_repeat(7,2rem)] sm:gap-x-2 sm:px-4"
@@ -202,7 +204,10 @@
 											month: 'short'
 										})
 									})}
-									class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-muted text-muted-foreground transition-all hover:bg-muted-foreground/20 hover:text-foreground active:scale-90"
+									class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-all active:scale-90 {rowDone
+										? 'text-white shadow-sm hover:brightness-110'
+										: 'bg-muted text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground'}"
+									style={rowDone ? `background-color: ${getColorRGB(habit.color)}` : ''}
 								>
 									<HabitIcon icon={habit.icon || 'activity'} size="sm" />
 								</button>
