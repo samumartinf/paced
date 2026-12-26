@@ -233,6 +233,46 @@ fn prune_native(_app: tauri::AppHandle, _keep_ids: &[String]) -> Result<u32, Str
     Ok(0)
 }
 
+// Swift drop-in in the iOS app target (`Sources/paced/PacedWidgetBridge.swift`)
+// that writes the snapshot into the App Group container and reloads WidgetKit.
+#[cfg(target_os = "ios")]
+extern "C" {
+    fn paced_widget_snapshot_write(payload: *const std::os::raw::c_char) -> i32;
+}
+
+/// Write the home-screen widget snapshot (docs/design/widgets.md §3.3).
+///
+/// The web layer calls this with the v1 JSON document after every relevant
+/// mutation (debounced, hash-skipped). iOS hands the payload to Swift, which
+/// writes `widget-snapshot.json` into `group.app.paced.samuelmf` and reloads
+/// the `Today` WidgetKit timeline (coalesced to one reload per 15 s). Desktop
+/// and Android are no-ops until the Android Glance side lands.
+#[tauri::command]
+async fn widget_snapshot_write(payload: String) -> Result<(), String> {
+    widget_snapshot_write_impl(payload)
+}
+
+#[cfg(target_os = "ios")]
+fn widget_snapshot_write_impl(payload: String) -> Result<(), String> {
+    use std::ffi::CString;
+
+    let c_payload = CString::new(payload)
+        .map_err(|_| "Widget snapshot payload contains an interior NUL byte".to_string())?;
+    // SAFETY: `c_payload` is a valid NUL-terminated string that outlives the
+    // call; the Swift side only reads it for the duration of the function.
+    let code = unsafe { paced_widget_snapshot_write(c_payload.as_ptr()) };
+    match code {
+        0 => Ok(()),
+        other => Err(format!("Widget snapshot write failed (code {})", other)),
+    }
+}
+
+#[cfg(not(target_os = "ios"))]
+fn widget_snapshot_write_impl(_payload: String) -> Result<(), String> {
+    // Desktop: no home-screen widget. Android: Glance receiver lands later.
+    Ok(())
+}
+
 /// Configure iOS WKWebView to fix viewport sizing issue on initial launch.
 ///
 /// This fixes a known WKWebView bug where the webview reports incorrect dimensions
@@ -273,6 +313,7 @@ pub fn run() {
             cancel_all_native_notifications,
             prune_native_notifications,
             consume_pending_notification_tap,
+            widget_snapshot_write,
         ])
         .setup(|app| {
             // Configure iOS WKWebView to fix viewport sizing issue

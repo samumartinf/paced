@@ -7,7 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00A049128839C35ADE88C3D1 /* PacedWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57CC622EFCF13FAA432570F0 /* PacedWidgetBundle.swift */; };
 		100D2A25EFE0C4983E77F69F /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BD10101E25D33247166F520 /* Security.framework */; };
+		310292E3163F57DBFA60A370 /* PacedWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466CBA0DB19555431484DBEE /* PacedWidgetBridge.swift */; };
 		344EB464E16A559FD0C04DD4 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 437A6ED62711844A892CB73D /* MetalKit.framework */; };
 		5533594919F88A8E869A8215 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 130C6472FAD00900EB50E45F /* WebKit.framework */; };
 		56E923239A3195237E539C56 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = E9FCF70A57F6675E07395CD2 /* main.mm */; };
@@ -17,19 +19,54 @@
 		A97676C7C412D8C80882AE50 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7FA250014B40CDBBCA87D763 /* UIKit.framework */; };
 		BF35693B0938053A382501CF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 0A52D9958C274C4DD7E6AB8B /* LaunchScreen.storyboard */; };
 		CA4A8BF2B8013C21AAA0230F /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C9069B7A5EE012A52C1BCF97 /* CoreGraphics.framework */; };
+		CC87C3F63606FAEE29DE8921 /* PacedWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8DBB568044EC63938E944F38 /* PacedWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CD1A27AA402389B32C8D755E /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 163D350D6ED840AF43925B8B /* QuartzCore.framework */; };
+		D2453A79320DEC1E78EE4F1B /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF6DAAE5AE521364FE261F6 /* WidgetViews.swift */; };
+		D8B2C508843BBAEBB1D550B5 /* PacedWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE4A9874BD894873BD8FA01 /* PacedWidget.swift */; };
+		F4243919B0745D52194A4753 /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38427A855C71FD0C33A35F51 /* Snapshot.swift */; };
 		F936C12D22B5E54C7CCEBB42 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 32CB092DD79B2ED603F52135 /* libapp.a */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		3D31504C11915096E748B7EB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B8A0C51BA9E43F8422AECFC3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D3D9FAB109904D577F1B59EB;
+			remoteInfo = PacedWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		2F880E00A0D3E3A1FF1C94FD /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CC87C3F63606FAEE29DE8921 /* PacedWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		001C36F287374FA9F9EA7983 /* main.rs */ = {isa = PBXFileReference; path = main.rs; sourceTree = "<group>"; };
+		04816C7686341D9BA7CA2675 /* PacedWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PacedWidget.entitlements; sourceTree = "<group>"; };
 		0A52D9958C274C4DD7E6AB8B /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		130C6472FAD00900EB50E45F /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		163D350D6ED840AF43925B8B /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		32CB092DD79B2ED603F52135 /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
+		38427A855C71FD0C33A35F51 /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
 		3C0FD6869FBD9D3D33AD211B /* paced_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = paced_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		437A6ED62711844A892CB73D /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
+		448DDDA9251DFEFD879175C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		466CBA0DB19555431484DBEE /* PacedWidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacedWidgetBridge.swift; sourceTree = "<group>"; };
+		57CC622EFCF13FAA432570F0 /* PacedWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacedWidgetBundle.swift; sourceTree = "<group>"; };
+		5EE4A9874BD894873BD8FA01 /* PacedWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacedWidget.swift; sourceTree = "<group>"; };
 		7FA250014B40CDBBCA87D763 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		8DBB568044EC63938E944F38 /* PacedWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PacedWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E1779FD07E5ACC6A741DE4C /* paced_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = paced_iOS.entitlements; sourceTree = "<group>"; };
 		9BD10101E25D33247166F520 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		9D9F301E9E67B886367E193C /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
@@ -39,6 +76,7 @@
 		D065D23EC23A3E9B9A4BC632 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E54EBB5F701673673871A9E6 /* lib.rs */ = {isa = PBXFileReference; path = lib.rs; sourceTree = "<group>"; };
 		E9FCF70A57F6675E07395CD2 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		EEF6DAAE5AE521364FE261F6 /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		FCFD10740CC309BE9868F7EA /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -74,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				E9FCF70A57F6675E07395CD2 /* main.mm */,
+				466CBA0DB19555431484DBEE /* PacedWidgetBridge.swift */,
 				AC6F41DA7B24226210E3F802 /* bindings */,
 			);
 			path = paced;
@@ -98,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				3C0FD6869FBD9D3D33AD211B /* paced_iOS.app */,
+				8DBB568044EC63938E944F38 /* PacedWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -120,6 +160,20 @@
 			path = bindings;
 			sourceTree = "<group>";
 		};
+		C8511670D40ABD77DF6925B1 /* PacedWidget */ = {
+			isa = PBXGroup;
+			children = (
+				448DDDA9251DFEFD879175C0 /* Info.plist */,
+				04816C7686341D9BA7CA2675 /* PacedWidget.entitlements */,
+				5EE4A9874BD894873BD8FA01 /* PacedWidget.swift */,
+				57CC622EFCF13FAA432570F0 /* PacedWidgetBundle.swift */,
+				38427A855C71FD0C33A35F51 /* Snapshot.swift */,
+				EEF6DAAE5AE521364FE261F6 /* WidgetViews.swift */,
+			);
+			name = PacedWidget;
+			path = Sources/PacedWidget;
+			sourceTree = "<group>";
+		};
 		D2A386010ED3B14CC1268964 = {
 			isa = PBXGroup;
 			children = (
@@ -128,6 +182,7 @@
 				0A52D9958C274C4DD7E6AB8B /* LaunchScreen.storyboard */,
 				817D89B355B1491B720647B8 /* Externals */,
 				1B83843F9C9FB268D54DFAD2 /* paced_iOS */,
+				C8511670D40ABD77DF6925B1 /* PacedWidget */,
 				20BCE08ACAD1D78A2AE97095 /* Sources */,
 				A3B9FBAF6C2D48F01A6547CC /* src */,
 				E8D57126C0357530CA517B31 /* Frameworks */,
@@ -150,6 +205,20 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		"TEMP_6C2CFD0F-80A6-421E-B77B-F743D23EF134" /* x86_64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = x86_64;
+			sourceTree = "<group>";
+		};
+		"TEMP_E309C9EF-3D80-472F-BCD6-A82BABD41C71" /* arm64 */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = arm64;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -161,10 +230,12 @@
 				1F27D1AAD9C9256A1A800977 /* Sources */,
 				54BD153E85F41C192896A5D5 /* Resources */,
 				A3A79D7267442BB024FC6C1B /* Frameworks */,
+				2F880E00A0D3E3A1FF1C94FD /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5E969CC4EFB9DB2B85445A78 /* PBXTargetDependency */,
 			);
 			name = paced_iOS;
 			packageProductDependencies = (
@@ -172,6 +243,23 @@
 			productName = paced_iOS;
 			productReference = 3C0FD6869FBD9D3D33AD211B /* paced_iOS.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D3D9FAB109904D577F1B59EB /* PacedWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 162CADE186BD15F49369E719 /* Build configuration list for PBXNativeTarget "PacedWidget" */;
+			buildPhases = (
+				2118CC20568DBC6725F14442 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PacedWidget;
+			packageProductDependencies = (
+			);
+			productName = PacedWidget;
+			productReference = 8DBB568044EC63938E944F38 /* PacedWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -183,6 +271,9 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					437D7DD7474DD824739DC425 = {
+						DevelopmentTeam = 449A99F2B2;
+					};
+					D3D9FAB109904D577F1B59EB = {
 						DevelopmentTeam = 449A99F2B2;
 					};
 				};
@@ -201,6 +292,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				D3D9FAB109904D577F1B59EB /* PacedWidget */,
 				437D7DD7474DD824739DC425 /* paced_iOS */,
 			);
 		};
@@ -248,13 +340,55 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				310292E3163F57DBFA60A370 /* PacedWidgetBridge.swift in Sources */,
 				56E923239A3195237E539C56 /* main.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2118CC20568DBC6725F14442 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D8B2C508843BBAEBB1D550B5 /* PacedWidget.swift in Sources */,
+				00A049128839C35ADE88C3D1 /* PacedWidgetBundle.swift in Sources */,
+				F4243919B0745D52194A4753 /* Snapshot.swift in Sources */,
+				D2453A79320DEC1E78EE4F1B /* WidgetViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		5E969CC4EFB9DB2B85445A78 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D3D9FAB109904D577F1B59EB /* PacedWidget */;
+			targetProxy = 3D31504C11915096E748B7EB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		4A561BA9BDBCCA30B1B67659 /* release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/PacedWidget/PacedWidget.entitlements;
+				DEVELOPMENT_TEAM = 449A99F2B2;
+				INFOPLIST_FILE = Sources/PacedWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.paced.samuelmf.widget;
+				PRODUCT_NAME = PacedWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = release;
+		};
 		4EAD7F7FB7860A8D1C3CCC07 /* debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -265,7 +399,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = paced_iOS/paced_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "449A99F2B2";
+				DEVELOPMENT_TEAM = 449A99F2B2;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -280,7 +414,7 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.paced.samuelmf;
-				PRODUCT_NAME = "paced";
+				PRODUCT_NAME = paced;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
@@ -297,7 +431,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = paced_iOS/paced_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "449A99F2B2";
+				DEVELOPMENT_TEAM = 449A99F2B2;
 				ENABLE_BITCODE = NO;
 				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -312,7 +446,7 @@
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME) $(TOOLCHAIN_DIR)/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = app.paced.samuelmf;
-				PRODUCT_NAME = "paced";
+				PRODUCT_NAME = paced;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = arm64;
@@ -374,6 +508,28 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = release;
+		};
+		88998C47F5286BA904294257 /* debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Sources/PacedWidget/PacedWidget.entitlements;
+				DEVELOPMENT_TEAM = 449A99F2B2;
+				INFOPLIST_FILE = Sources/PacedWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.paced.samuelmf.widget;
+				PRODUCT_NAME = PacedWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = debug;
 		};
 		9066DFBDBF7491DA4FE5B5FE /* debug */ = {
 			isa = XCBuildConfiguration;
@@ -446,6 +602,15 @@
 			buildConfigurations = (
 				9066DFBDBF7491DA4FE5B5FE /* debug */,
 				740CB5A547B4A83DE3AFFAA8 /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+		162CADE186BD15F49369E719 /* Build configuration list for PBXNativeTarget "PacedWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				88998C47F5286BA904294257 /* debug */,
+				4A561BA9BDBCCA30B1B67659 /* release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = debug;
