@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		00A049128839C35ADE88C3D1 /* PacedWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57CC622EFCF13FAA432570F0 /* PacedWidgetBundle.swift */; };
-		04D416E8AA9BAB38C106A816 /* libapp.a in Resources */ = {isa = PBXBuildFile; fileRef = 121160A256D6F6176EB81ED8 /* libapp.a */; };
 		100D2A25EFE0C4983E77F69F /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BD10101E25D33247166F520 /* Security.framework */; };
 		310292E3163F57DBFA60A370 /* PacedWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466CBA0DB19555431484DBEE /* PacedWidgetBridge.swift */; };
 		344EB464E16A559FD0C04DD4 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 437A6ED62711844A892CB73D /* MetalKit.framework */; };
@@ -227,7 +226,7 @@
 			path = release;
 			sourceTree = "<group>";
 		};
-		"TEMP_BC56FDEB-C40E-42EE-BEA6-FC23FDF4A721" /* x86_64 */ = {
+		"TEMP_EE339F2D-F243-4E54-86B4-186E75561941" /* x86_64 */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -322,7 +321,6 @@
 				9EC58D480A0D4B1E146669C5 /* Assets.xcassets in Resources */,
 				BF35693B0938053A382501CF /* LaunchScreen.storyboard in Resources */,
 				A77864D4CDB54F15B695410D /* assets in Resources */,
-				04D416E8AA9BAB38C106A816 /* libapp.a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
