@@ -34,7 +34,12 @@ targets:
           - PacedWidget
           - PacedWidget/**
       - path: Assets.xcassets
+      # Only a library search dir for the Rust staticlib (`- framework: libapp.a`
+      # in dependencies below). Without buildPhase: none, xcodegen sweeps any
+      # locally built Externals/**/libapp.a into the app's Resources phase and
+      # the IPA fails validation ("paced.app/libapp.a is not permitted").
       - path: Externals
+        buildPhase: none
       - path: paced_iOS
       - path: assets
         buildPhase: resources
