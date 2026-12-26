@@ -131,16 +131,18 @@
 			{:else if habit}
 				<!-- Habit Detail Header -->
 				<Sheet.Header class="border-b border-border/50 px-6 pb-4 pt-6">
-					<div class="relative flex items-center">
+					<div class="flex items-center gap-3">
 						<div
-							class="flex items-center justify-center rounded-full p-2.5 shadow-sm"
+							class="flex h-11 w-11 flex-none items-center justify-center rounded-full shadow-sm"
 							style="background-color: {habit.color}20; border: 1px solid {habit.color}30;"
 						>
 							<HabitIcon icon={habit.icon} size="sm" className="h-6 w-6" />
 						</div>
-						<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-							<Sheet.Title class="text-xl font-semibold text-foreground">{habit.name}</Sheet.Title>
-							<Sheet.Description class="text-sm text-muted-foreground">
+						<div class="min-w-0 flex-1">
+							<Sheet.Title class="truncate text-xl font-semibold text-foreground"
+								>{habit.name}</Sheet.Title
+							>
+							<Sheet.Description class="line-clamp-3 break-words text-sm text-muted-foreground">
 								{habit.description || m.habits_no_description()}
 							</Sheet.Description>
 						</div>
