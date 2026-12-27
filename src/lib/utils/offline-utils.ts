@@ -1,6 +1,7 @@
 import { networkStore } from '$lib/stores/network.svelte';
 import { browser } from '$app/environment';
 import { toast } from 'svelte-sonner';
+import { logger } from '$lib/utils/logger';
 
 export interface OfflineAwareRequestOptions {
 	showOfflineMessage?: boolean;
@@ -89,7 +90,7 @@ export function addOfflineLog(
 	}
 
 	setStorageItem(OFFLINE_LOGS_KEY, logs);
-	console.log(`[OFFLINE ${level.toUpperCase()}]`, message, metadata);
+	logger.debug(`[OFFLINE ${level.toUpperCase()}]`, message, metadata);
 }
 
 /**
@@ -405,7 +406,7 @@ export function showOfflineToast(
 	if (!browser) return;
 
 	// Log to console for debugging
-	console.log(`[OFFLINE ${type.toUpperCase()}]`, message);
+	logger.debug(`[OFFLINE ${type.toUpperCase()}]`, message);
 
 	// Show toast notification
 	switch (type) {

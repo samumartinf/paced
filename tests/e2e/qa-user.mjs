@@ -57,8 +57,8 @@ if (cmd === 'create') {
 	if (!patch.ok) {
 		throw new Error(`onboarding PATCH failed (${patch.status}): ${await patch.text()}`);
 	}
-	console.log(
-		`QA user ready: ${EMAIL} (${auth.record.id}), signup ${signup.status}, onboarding ${patch.status}`
+	process.stdout.write(
+		`QA user ready: ${EMAIL} (${auth.record.id}), signup ${signup.status}, onboarding ${patch.status}\n`
 	);
 } else if (cmd === 'cleanup') {
 	const auth = await login();
@@ -76,14 +76,14 @@ if (cmd === 'create') {
 			});
 			if (res.status === 204) deleted++;
 		}
-		console.log(`${collection}: deleted ${deleted}`);
+		process.stdout.write(`${collection}: deleted ${deleted}\n`);
 	}
 	const del = await fetch(`${BASE}/api/collections/users/records/${auth.record.id}`, {
 		method: 'DELETE',
 		headers
 	});
-	console.log(`user: delete ${del.status}`);
+	process.stdout.write(`user: delete ${del.status}\n`);
 } else {
-	console.log('usage: node tests/e2e/qa-user.mjs create|cleanup');
+	process.stdout.write('usage: node tests/e2e/qa-user.mjs create|cleanup\n');
 	process.exit(2);
 }

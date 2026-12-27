@@ -44,7 +44,10 @@ export default ts.config(
 			// The only {@html} usages render static strings from our own
 			// translation files (trusted). Revisit with a sanitization audit if
 			// dynamic HTML ever appears.
-			'svelte/no-at-html-tags': 'warn'
+			'svelte/no-at-html-tags': 'warn',
+			// console.log is banned so tokens, request/response bodies and
+			// personal data cannot reach the console. warn/error stay allowed.
+			'no-console': ['error', { allow: ['warn', 'error'] }]
 		}
 	},
 	{

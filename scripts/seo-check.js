@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable no-console -- CLI tool writes progress to stdout */
 
 /**
  * SEO Check Script for Paced

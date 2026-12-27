@@ -16,7 +16,6 @@
 	let laptopWidthNum = 900;
 	let laptopWidth = laptopWidthNum + 'px';
 	let laptopHeightNum = Math.round((900 * 10) / 16);
-	console.log(laptopHeightNum);
 	let laptopHeight = laptopHeightNum + 'px';
 
 	function checkDarkMode() {

@@ -8,6 +8,7 @@ import { syncEngine } from '$lib/db/sync-engine';
 import { startRTBridge, stopRTBridge } from '$lib/db/rt-bridge';
 import { db } from '$lib/db/schema';
 import { generateUsername } from '$lib/utils/username';
+import { logger } from '$lib/utils/logger';
 
 // Internal state using Svelte 5 runes
 let internalUser = $state<User | null>(null);
@@ -282,7 +283,7 @@ export const authActions = {
 
 				isNewUser = true;
 			} catch (createError: any) {
-				console.log('User creation result:', createError.response);
+				logger.debug('User creation result:', createError.response);
 				// Check if it's a "user already exists" error based on PocketBase format
 				const isUserExistsError =
 					createError?.response?.data?.email?.message === 'Value must be unique.' ||

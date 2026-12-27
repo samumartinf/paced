@@ -1,5 +1,6 @@
 import { pb } from '$lib/pocketbase';
 import * as m from '$lib/paraglide/messages';
+import { logger } from '$lib/utils/logger';
 
 /**
  * Seeds sample tasks, habits, and a project for new users.
@@ -14,7 +15,6 @@ export async function seedOnboardingData(userId: string): Promise<void> {
 		]);
 
 		if (existingTasks.totalItems > 0 || existingHabits.totalItems > 0) {
-			console.log('User already has data, skipping seed');
 			return;
 		}
 
@@ -105,7 +105,7 @@ export async function seedOnboardingData(userId: string): Promise<void> {
 			)
 		);
 
-		console.log('Onboarding seed data created successfully');
+		logger.debug('Onboarding seed data created successfully');
 	} catch (error) {
 		console.error('Failed to seed onboarding data:', error);
 	}

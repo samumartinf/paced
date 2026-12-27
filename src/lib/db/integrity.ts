@@ -1,6 +1,7 @@
 import { db } from '$lib/db/schema';
 import { pb } from '$lib/pocketbase';
 import { pbToHabit, pbToTask, pbToProject, pbToCompletion } from '$lib/db/mappers';
+import { logger } from '$lib/utils/logger';
 
 export interface IntegrityDiff {
 	type: 'local_only' | 'remote_only' | 'mismatch';
@@ -135,7 +136,7 @@ export async function integrityCheck(): Promise<{
 	}
 
 	if (diffs.length > 0) {
-		console.table(diffs);
+		logger.debug('Integrity check diffs:', diffs);
 	}
 
 	try {
@@ -145,7 +146,7 @@ export async function integrityCheck(): Promise<{
 			userId: (pb.authStore.record as Record<string, unknown> | null)?.id
 		});
 	} catch {
-		console.log(
+		logger.debug(
 			'Integrity check: sync_integrity_logs collection not available, results logged to console'
 		);
 	}

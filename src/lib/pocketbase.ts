@@ -18,9 +18,6 @@ pb.beforeSend = function (url: string, options: any) {
 	// Add timeout to prevent hanging requests (reduced for Android)
 	options.signal = AbortSignal.timeout(5000); // 10 second timeout for Android
 
-	// Add debugging for Android issues
-	console.log('PocketBase request:', url, options);
-
 	// Add retry logic for failed requests
 	if (options.retry === undefined) {
 		options.retry = 2;
@@ -29,8 +26,6 @@ pb.beforeSend = function (url: string, options: any) {
 	return { url, options };
 };
 
-// Add response debugging
-pb.afterSend = function (response, data) {
-	console.log('PocketBase response:', response.status, data);
+pb.afterSend = function (_response, data) {
 	return Promise.resolve(data);
 };

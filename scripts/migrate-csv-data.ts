@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable no-console -- CLI tool writes progress to stdout */
 
 /**
  * Migration script to import CSV data to PocketBase
