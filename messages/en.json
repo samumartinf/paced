@@ -440,5 +440,19 @@
 	"habit_schedule_reminder_monthly": "On the scheduled day",
 	"habit_not_scheduled_today": "Not scheduled today ({count})",
 	"habits_state_off": "Not scheduled",
-	"habits_quota_aria": "{done} of {goal} this week"
+	"habits_quota_aria": "{done} of {goal} this week",
+	"server_current": "Server: {url}",
+	"server_use_own": "Use my own server",
+	"server_use_default": "Use the default server",
+	"server_label": "Server address",
+	"server_placeholder": "https://paced.example.com",
+	"server_connect": "Connect",
+	"server_connecting": "Checking…",
+	"server_cancel": "Cancel",
+	"server_invalid_url": "Enter a valid server address.",
+	"server_https_required": "Use an https:// address — plain http is only allowed on localhost or your local network.",
+	"server_unreachable": "No PocketBase server answered at that address. Check the address and try again.",
+	"server_custom_note": "Your own server is active. Your data stays on that server, with its own local database on this device.",
+	"settings_server_title": "Server",
+	"settings_server_desc": "Paced syncs to this PocketBase server. Using your own server keeps your data on it."
 }
