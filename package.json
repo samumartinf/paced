@@ -16,6 +16,7 @@
 		"lint": "prettier --check . && eslint .",
 		"gen:i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide",
 		"test:unit": "vitest run",
+		"test:worker": "vitest run --config mcp-worker/vitest.config.ts",
 		"test:watch": "vitest",
 		"test": "pnpm run test:unit && pnpm run test:e2e",
 		"test:e2e": "playwright test",
