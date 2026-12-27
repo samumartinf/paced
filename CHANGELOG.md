@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.40](https://github.com/samumartinf/paced/compare/paced-v0.1.39...paced-v0.1.40) (2026-12-27)
+
+
+### Bug Fixes
+
+* **design:** Home hides finished habits, habit grid clips at creation, Kanban dashed border only while dragging (DES-4, DES-6, DES-7) ([#126](https://github.com/samumartinf/paced/issues/126)) ([94c2498](https://github.com/samumartinf/paced/commit/94c24985bc817f5efc56edc1c09aae5c2318c7bf))
+* **sync:** client-generated ids and a single writer for every record (SYNC-3) ([#128](https://github.com/samumartinf/paced/issues/128)) ([f7a5494](https://github.com/samumartinf/paced/commit/f7a54946bf4689abe44fde8b60cf54c384e29c18))
+
 ## [0.1.39](https://github.com/samumartinf/paced/compare/paced-v0.1.38...paced-v0.1.39) (2026-12-27)
 
 
