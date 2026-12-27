@@ -88,6 +88,18 @@ export function completionUnits(completion: CompletionLike): number {
 }
 
 /**
+ * True when a habit still needs attention on `dayKey`: active, due that day
+ * (or a weekly-quota habit), and not yet at its daily goal. Finished habits
+ * drop out of "today" lists instead of staying there all day.
+ */
+export function isOpenOn(habit: HabitLike, completions: CompletionLike[], dayKey: string): boolean {
+	if (habit.archived) return false;
+	if (!isDueOn(habit, dayKey) && !isQuotaHabit(habit)) return false;
+	const goal = Math.max(1, habit.dailyCompletionGoal || 1);
+	return countCompletionsOnDate(completions, dayKey) < goal;
+}
+
+/**
  * The week at a glance: the last `days` local days, oldest first, ending on `today`.
  *
  * `done`    every habit due that day reached its daily goal

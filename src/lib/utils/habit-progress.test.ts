@@ -9,6 +9,7 @@ import {
 	daysEndingOn,
 	getWeekDots,
 	isDueOn,
+	isOpenOn,
 	normaliseSchedule,
 	quotaProgress,
 	stateForUnits,
@@ -448,5 +449,34 @@ describe('schedules (docs/design/habit-schedules.md)', () => {
 			completion('q', '2026-12-09')
 		];
 		expect(currentStreak(c2, 1, today, q)).toBe(3);
+	});
+});
+
+describe('isOpenOn', () => {
+	const today = '2026-12-23';
+
+	it('is open while below the daily goal and closed once it is reached', () => {
+		const water = habit({ id: 'w', dailyCompletionGoal: 3 });
+		expect(isOpenOn(water, [], today)).toBe(true);
+		expect(isOpenOn(water, [completion('w', today, 2)], today)).toBe(true);
+		expect(isOpenOn(water, [completion('w', today, 3)], today)).toBe(false);
+	});
+
+	it('is closed when archived or not due today', () => {
+		const weds = habit({ schedule: { freq: 'weekly', days: [3] } });
+		expect(isOpenOn(weds, [], '2026-12-23')).toBe(true); // Wednesday
+		expect(isOpenOn(weds, [], '2026-12-22')).toBe(false); // Tuesday
+		expect(isOpenOn(habit({ archived: true }), [], today)).toBe(false);
+	});
+
+	it('quota habits stay open until their daily goal is met', () => {
+		const quota = habit({
+			id: 'q',
+			schedule: { freq: 'weeklyQuota', count: 3 },
+			dailyCompletionGoal: 2
+		});
+		expect(isOpenOn(quota, [], today)).toBe(true);
+		expect(isOpenOn(quota, [completion('q', today, 1)], today)).toBe(true);
+		expect(isOpenOn(quota, [completion('q', today, 2)], today)).toBe(false);
 	});
 });
