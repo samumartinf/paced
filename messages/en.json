@@ -264,6 +264,7 @@
 	"connect_ai_created": "Created",
 	"connect_ai_last_used": "Last used",
 	"connect_ai_never_used": "Never used",
+	"connect_ai_tokens_reset": "For security, AI access tokens created before this update were revoked. Generate a new token and reconnect your assistant.",
 	"connect_ai_token_name_label": "Token name",
 	"connect_ai_token_name_placeholder": "e.g. My Claude Desktop",
 	"connect_ai_copy_token": "Copy token",
