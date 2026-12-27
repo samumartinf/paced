@@ -57,6 +57,8 @@
 		dateString: string;
 		count: number;
 		isToday: boolean;
+		/** Before the habit existed (or its start date): not part of the grid. */
+		isBeforeStart: boolean;
 	};
 
 	type WeekData = {
@@ -156,6 +158,17 @@
 		return CELL_SIZES[size as keyof typeof CELL_SIZES];
 	}
 
+	// Days before the habit existed (the earlier of its start date and the day
+	// it was created) are not drawn — an empty cell there is not a miss.
+	const startKey = $derived.by(() => {
+		const keys = [habit.startDate, habit.createdAt]
+			.filter(Boolean)
+			.map((raw) => String(raw).slice(0, 10))
+			.filter((key) => /^\d{4}-\d{2}-\d{2}$/.test(key));
+		if (keys.length === 0) return '';
+		return keys.sort()[0];
+	});
+
 	// Calculate dates
 	const today = new Date();
 	const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -198,7 +211,8 @@
 					date: new Date(currentDate),
 					dateString: currentDateString,
 					count: getCompletionCountForDate(currentDateString),
-					isToday
+					isToday,
+					isBeforeStart: startKey !== '' && currentDateString < startKey
 				});
 
 				// Move to next day
@@ -254,25 +268,29 @@
 									{@const dayGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
 									{@const scheduled =
 										dayData.count > 0 || isDueOn(habit, dayData.dateString) || isQuotaHabit(habit)}
-									<div
-										class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {scheduled
-											? getColorClasses(habit.color, dayData.count, dayData.isToday)
-											: 'border border-dashed border-border/70 bg-transparent'}"
-										style={dayData.count > 0 && dayData.count < dayGoal
-											? `background-color: ${withAlpha(getColorRGB(habit.color), unitTintAlpha(dayData.count, dayGoal))}`
-											: ''}
-										title="{formatDate(dayData.date)}: {dayData.count} completions"
-									>
-										<button
-											type="button"
-											class="h-full w-full"
-											aria-label="View details for {formatDate(week.days[dayIndex].date)}"
-											onclick={(event) => {
-												event.stopPropagation();
-												props.onSelectDate?.(week.days[dayIndex].date);
-											}}
-										></button>
-									</div>
+									{#if dayData.isBeforeStart}
+										<div class="{getCellSize()} shrink-0 rounded-xs" aria-hidden="true"></div>
+									{:else}
+										<div
+											class="{getCellSize()} shrink-0 cursor-pointer rounded-xs transition-colors hover:ring-1 hover:ring-foreground/30 {scheduled
+												? getColorClasses(habit.color, dayData.count, dayData.isToday)
+												: 'border border-dashed border-border/70 bg-transparent'}"
+											style={dayData.count > 0 && dayData.count < dayGoal
+												? `background-color: ${withAlpha(getColorRGB(habit.color), unitTintAlpha(dayData.count, dayGoal))}`
+												: ''}
+											title="{formatDate(dayData.date)}: {dayData.count} completions"
+										>
+											<button
+												type="button"
+												class="h-full w-full"
+												aria-label="View details for {formatDate(week.days[dayIndex].date)}"
+												onclick={(event) => {
+													event.stopPropagation();
+													props.onSelectDate?.(week.days[dayIndex].date);
+												}}
+											></button>
+										</div>
+									{/if}
 								{/if}
 							{/each}
 						</div>

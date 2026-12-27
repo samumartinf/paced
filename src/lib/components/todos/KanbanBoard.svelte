@@ -391,11 +391,11 @@
 						<div class="relative min-h-0 flex-1">
 							<div
 								role="presentation"
-								class="scrollbar-hide h-full overflow-y-auto rounded-lg border-2 border-dashed p-3 transition-all duration-200 {column.borderColor} {draggedTask &&
-								dragTargetStatus === column.status &&
-								draggedTask.status !== column.status
-									? 'border-solid border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20'
-									: ''}"
+								class="scrollbar-hide h-full overflow-y-auto rounded-lg border-2 p-3 transition-all duration-200 {draggedTask
+									? dragTargetStatus === column.status && draggedTask.status !== column.status
+										? 'border-dashed border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-900/20'
+										: 'border-dashed border-border/60'
+									: 'border-transparent'}"
 							>
 								<div class="space-y-3">
 									{#if isLoading}
