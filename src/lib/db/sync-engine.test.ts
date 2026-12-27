@@ -7,6 +7,7 @@ const { mockSyncQueue } = vi.hoisted(() => ({
 	mockSyncQueue: {
 		enqueue: vi.fn(),
 		getPending: vi.fn(),
+		get: vi.fn(),
 		markSynced: vi.fn(),
 		markFailed: vi.fn(),
 		scheduleRetry: vi.fn(),
@@ -136,6 +137,73 @@ describe('SyncEngine', () => {
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(2);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(3);
+		});
+
+		it('increments a habit completion through the atomic endpoint', async () => {
+			const item = {
+				id: 7,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: { habitId: 'h1', localDate: '2026-12-27' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const serverRecord = {
+				id: 'c1',
+				habitId: 'h1',
+				userId: 'u1',
+				localDate: '2026-12-27 00:00:00.000Z',
+				completionCount: 2,
+				completedAt: '2026-12-27 09:00:00.000Z'
+			};
+			const sendSpy = vi.mocked(pb.send);
+			sendSpy.mockResolvedValue(serverRecord as any);
+
+			await engine.drainOutbox();
+
+			expect(sendSpy).toHaveBeenCalledWith('/api/paced/habits/h1/complete', {
+				method: 'POST',
+				body: { localDate: '2026-12-27' }
+			});
+			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'c1', count: 2 })
+			);
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(7);
+		});
+
+		it('a completion created offline gets its server id when incremented', async () => {
+			const item = {
+				id: 8,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'local-uuid',
+				payload: { habitId: 'h1', localDate: '2026-12-27' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			vi.mocked(pb.send).mockResolvedValue({
+				id: 'server-id',
+				habitId: 'h1',
+				userId: 'u1',
+				localDate: '2026-12-27 00:00:00.000Z',
+				completionCount: 1,
+				completedAt: '2026-12-27 09:00:00.000Z'
+			} as any);
+			const { replaceLocalId } = await import('$lib/db/data-layer');
+
+			await engine.drainOutbox();
+
+			expect(replaceLocalId).toHaveBeenCalledWith('habit_completions', 'local-uuid', 'server-id');
+			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'server-id', count: 1 })
+			);
 		});
 
 		it('marks items as syncing before processing', async () => {

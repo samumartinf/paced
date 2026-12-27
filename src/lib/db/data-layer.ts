@@ -352,23 +352,32 @@ export const dataLayer = {
 				_synced: false,
 				_updatedAt: Date.now()
 			});
+			// The server owns the count: ask it to increment atomically rather than
+			// sending "my count + 1", which lost an increment when two devices
+			// completed the same habit on the same day (SYNC-5c).
 			const qid = await syncQueue.enqueue({
-				op: 'update',
+				op: 'increment',
 				table: 'habit_completions',
 				recordId: existingCompletion.id,
-				payload: { count: newCount },
+				payload: { habitId, localDate: date },
 				timestamp: Date.now()
 			});
 			try {
-				const pbRecord = await pb
-					.collection('habit_completions')
-					.update(existingCompletion.id, { completionCount: newCount });
-				const mapped = pbToCompletion(pbRecord as unknown as Record<string, unknown>);
+				const pbRecord = (await pb.send(`/api/paced/habits/${habitId}/complete`, {
+					method: 'POST',
+					body: { localDate: date }
+				})) as unknown as Record<string, unknown>;
+				const mapped = pbToCompletion(pbRecord);
+				if (mapped.id !== existingCompletion.id) {
+					// A completion created offline still had its local id; keep the queue
+					// and local row pointing at the server id.
+					await replaceLocalId('habit_completions', existingCompletion.id, mapped.id);
+				}
 				await db.habitCompletions.put(mapped);
 				await syncQueue.markSynced(qid);
 				return mapped;
 			} catch (e) {
-				console.error('[dataLayer.completeHabit] PocketBase update failed:', e);
+				console.error('[dataLayer.completeHabit] PocketBase increment failed:', e);
 				return { ...existingCompletion, count: newCount, _synced: false } as HabitCompletionRecord;
 			}
 		} else {

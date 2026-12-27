@@ -55,9 +55,9 @@ export class SyncEngine {
 				const item = (await db.syncQueue.get(snapshot.id!)) ?? snapshot;
 				try {
 					const collection = pb.collection(item.table);
-					const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload);
 					switch (item.op) {
 						case 'create': {
+							const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload);
 							const pbRecord = await collection.create(cleanPayload);
 							const serverId = pbRecord.id;
 							await replaceLocalId(item.table, item.recordId, serverId);
@@ -65,8 +65,27 @@ export class SyncEngine {
 							await this.markRecordSynced(item.table, serverId);
 							break;
 						}
+						case 'increment': {
+							// Atomic server-side count+1; the server owns the number.
+							const payload = item.payload as { habitId?: string; localDate?: string };
+							const pbRecord = (await pb.send(`/api/paced/habits/${payload.habitId}/complete`, {
+								method: 'POST',
+								body: { localDate: payload.localDate }
+							})) as unknown as Record<string, unknown>;
+							const serverId = String(pbRecord.id || item.recordId);
+							if (serverId !== item.recordId) {
+								await replaceLocalId(item.table, item.recordId, serverId);
+							}
+							await db.habitCompletions.put(pbToCompletion(pbRecord));
+							await syncQueue.markSynced(item.id!);
+							await this.markRecordSynced(item.table, serverId);
+							break;
+						}
 						case 'update':
-							await collection.update(item.recordId, cleanPayload);
+							await collection.update(
+								item.recordId,
+								recordToPBPayload(item.table as RecordTable, item.payload)
+							);
 							await syncQueue.markSynced(item.id!);
 							await this.markRecordSynced(item.table, item.recordId);
 							break;

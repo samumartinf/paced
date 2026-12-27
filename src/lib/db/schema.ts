@@ -85,7 +85,8 @@ export interface HabitCompletionRecord {
 
 export interface SyncQueueItem {
 	id?: number;
-	op: 'create' | 'update' | 'delete';
+	/** `increment` = POST /api/paced/habits/{habitId}/complete (atomic count +1). */
+	op: 'create' | 'update' | 'delete' | 'increment';
 	table: 'habits' | 'tasks' | 'projects' | 'habit_completions';
 	recordId: string;
 	payload: Record<string, unknown>;
