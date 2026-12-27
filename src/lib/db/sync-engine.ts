@@ -227,6 +227,19 @@ export class SyncEngine {
 				if (dexieTable) {
 					await dexieTable.delete(tombstone.recordId as string);
 				}
+				if (tableName === 'projects') {
+					// The server cascades a project delete to its tasks and habits;
+					// their own tombstones may not reach every member (or may not be
+					// written at all when the project is already gone) — drop them here.
+					await db.tasks
+						.where('projectId')
+						.equals(tombstone.recordId as string)
+						.delete();
+					await db.habits
+						.where('projectId')
+						.equals(tombstone.recordId as string)
+						.delete();
+				}
 				const created = tombstone.created as string;
 				if (created) {
 					const createdTs = new Date(created).getTime();

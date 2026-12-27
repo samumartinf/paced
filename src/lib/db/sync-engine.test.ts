@@ -24,7 +24,8 @@ const { mockDb } = vi.hoisted(() => {
 		update: vi.fn(),
 		put: vi.fn(),
 		get: vi.fn(),
-		delete: vi.fn()
+		delete: vi.fn(),
+		where: vi.fn(() => ({ equals: vi.fn(() => ({ delete: vi.fn() })) }))
 	});
 
 	return {
@@ -936,6 +937,64 @@ describe('SyncEngine', () => {
 
 			expect(mockDb.habits.delete).toHaveBeenCalledWith('h9');
 			expect(store['last_sync_token:deletions']).toBe('2024-06-15 14:00:00.000Z');
+		});
+
+		it('a project tombstone also removes its local tasks and habits', async () => {
+			mockDb.syncMeta.get.mockResolvedValue(null);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi
+							.fn()
+							.mockResolvedValue(
+								name === 'deletions'
+									? [{ table: 'projects', recordId: 'p1', created: '2024-06-15T14:00:00.000Z' }]
+									: []
+							),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.pullChanges();
+
+			expect(mockDb.projects.delete).toHaveBeenCalledWith('p1');
+			// The server cascade deletes the project's tasks and habits; do the same
+			// locally so members never keep orphans.
+			expect(mockDb.tasks.where).toHaveBeenCalledWith('projectId');
+			expect(mockDb.tasks.where.mock.results[0].value.equals).toHaveBeenCalledWith('p1');
+			expect(
+				mockDb.tasks.where.mock.results[0].value.equals.mock.results[0].value.delete
+			).toHaveBeenCalled();
+			expect(mockDb.habits.where.mock.results[0].value.equals).toHaveBeenCalledWith('p1');
+		});
+
+		it('a task tombstone leaves other projects alone', async () => {
+			mockDb.syncMeta.get.mockResolvedValue(null);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi
+							.fn()
+							.mockResolvedValue(
+								name === 'deletions'
+									? [{ table: 'tasks', recordId: 't9', created: '2024-06-15T14:00:00.000Z' }]
+									: []
+							),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.pullChanges();
+
+			expect(mockDb.tasks.delete).toHaveBeenCalledWith('t9');
+			expect(mockDb.tasks.where).not.toHaveBeenCalled();
+			expect(mockDb.habits.where).not.toHaveBeenCalled();
 		});
 	});
 });
