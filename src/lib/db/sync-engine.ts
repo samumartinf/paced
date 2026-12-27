@@ -10,6 +10,8 @@ import {
 	recordToPBPayload
 } from '$lib/db/mappers';
 import { shouldApplyRemote } from '$lib/db/lww';
+import { registerDrain } from '$lib/db/sync-trigger';
+import { isValidRecordId } from '$lib/utils/record-id';
 import type { RecordTable } from '$lib/db/mappers';
 
 type TableName = 'habits' | 'tasks' | 'projects' | 'habit_completions';
@@ -31,6 +33,15 @@ export function isTransientError(error: unknown): boolean {
 	return false;
 }
 
+/**
+ * PocketBase answers a create with a taken id with 400 and
+ * `data.id.code = "validation_not_unique"` (verified on PB 0.40).
+ */
+export function isDuplicateIdError(error: unknown): boolean {
+	const e = error as { status?: number; data?: { id?: { code?: string } } } | null | undefined;
+	return e?.status === 400 && e?.data?.id?.code === 'validation_not_unique';
+}
+
 export class SyncEngine {
 	private isSyncing = false;
 	private pullInterval: ReturnType<typeof setInterval> | null = null;
@@ -38,9 +49,30 @@ export class SyncEngine {
 	private handleOnline: (() => void) | null = null;
 	private handleVisibilityChange: (() => void) | null = null;
 
+	/**
+	 * Flush the outbox. A write that lands while a drain is in flight (or a
+	 * create whose response is lost) must not wait for the 30 s poll: a second
+	 * call sets `drainAgain` and the loop runs once more when this pass ends.
+	 */
 	async drainOutbox(): Promise<void> {
-		if (this.isSyncing) return;
+		if (this.isSyncing) {
+			this.drainAgain = true;
+			return;
+		}
 		this.isSyncing = true;
+		try {
+			do {
+				this.drainAgain = false;
+				await this.drainOnce();
+			} while (this.drainAgain);
+		} finally {
+			this.isSyncing = false;
+		}
+	}
+
+	private drainAgain = false;
+
+	private async drainOnce(): Promise<void> {
 		try {
 			// An item stuck in `syncing` means the app closed mid-drain. Nothing
 			// is in flight now, so put it back in the queue before reading it.
@@ -57,10 +89,33 @@ export class SyncEngine {
 					const collection = pb.collection(item.table);
 					switch (item.op) {
 						case 'create': {
-							const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload);
-							const pbRecord = await collection.create(cleanPayload);
-							const serverId = pbRecord.id;
-							await replaceLocalId(item.table, item.recordId, serverId);
+							// New items carry a client-generated PocketBase id (15 chars):
+							// send it, so if the first response was lost the retry hits
+							// "already exists" for our own row instead of duplicating.
+							// Older queued items (uuid ids) still create server-side and get
+							// their id remapped by replaceLocalId.
+							const payloadId = String(item.payload?.id ?? '');
+							const useClientId = isValidRecordId(payloadId) && payloadId === item.recordId;
+							const cleanPayload = recordToPBPayload(item.table as RecordTable, item.payload, {
+								includeId: useClientId
+							});
+							let pbRecord: { id?: string };
+							try {
+								pbRecord = await collection.create(cleanPayload);
+							} catch (e: any) {
+								if (!useClientId || !isDuplicateIdError(e)) throw e;
+								// The record already exists under our id. It is ours (the id is
+								// client-generated and random) — confirm the owner, then done.
+								const existing = await collection.getOne(item.recordId);
+								if (String(existing?.userId ?? '') !== String(pb.authStore.record?.id ?? '')) {
+									throw e;
+								}
+								pbRecord = existing;
+							}
+							const serverId = pbRecord.id ?? item.recordId;
+							if (serverId !== item.recordId) {
+								await replaceLocalId(item.table, item.recordId, serverId);
+							}
 							await syncQueue.markSynced(item.id!);
 							await this.markRecordSynced(item.table, serverId);
 							break;
@@ -113,8 +168,8 @@ export class SyncEngine {
 				}
 			}
 			await syncQueue.clearSynced();
-		} finally {
-			this.isSyncing = false;
+		} catch (e) {
+			console.warn('[sync] drain failed:', e);
 		}
 	}
 
@@ -355,3 +410,14 @@ export class SyncEngine {
 }
 
 export const syncEngine = new SyncEngine();
+
+// The engine is the only writer to PocketBase (SYNC-3); data-layer kicks it
+// after every local write through this registration. Take the cross-tab lock
+// when available, like sync() does, so two tabs never drain at the same time.
+registerDrain(async () => {
+	if (typeof navigator !== 'undefined' && 'locks' in navigator) {
+		await navigator.locks.request('paced-sync', () => syncEngine.drainOutbox());
+		return;
+	}
+	await syncEngine.drainOutbox();
+});

@@ -110,10 +110,13 @@ export type RecordTable = 'habits' | 'tasks' | 'projects' | 'habit_completions';
 
 export function recordToPBPayload(
 	table: RecordTable,
-	record: Record<string, unknown>
+	record: Record<string, unknown>,
+	options: { includeId?: boolean } = {}
 ): Record<string, unknown> {
 	const cleaned = { ...record };
-	delete cleaned.id;
+	// Creates send the client-generated id so a retry is idempotent (the record
+	// already exists) instead of creating a second one (SYNC-3).
+	if (!options.includeId) delete cleaned.id;
 	delete cleaned._synced;
 	delete cleaned._updatedAt;
 

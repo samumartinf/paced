@@ -15,8 +15,10 @@ export const pb = new PocketBase(serverUrl) as TypedPocketBase;
 
 // Configure request timeouts and retry logic
 pb.beforeSend = function (url: string, options: any) {
-	// Add timeout to prevent hanging requests (reduced for Android)
-	options.signal = AbortSignal.timeout(5000); // 10 second timeout for Android
+	// Abort slow requests quickly (Android data connections). A create that
+	// times out may still have landed on the server; that is safe now because
+	// creates carry a client-generated id and a retry is idempotent (SYNC-3).
+	options.signal = AbortSignal.timeout(5000);
 
 	// Add retry logic for failed requests
 	if (options.retry === undefined) {

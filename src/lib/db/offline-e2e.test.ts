@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { pb } from '$lib/pocketbase';
 
-const TEST_UUID_LOCAL1 = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
-const TEST_UUID_LOCAL2 = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
+// Client-generated PocketBase ids: 15 chars of [a-z0-9].
+const TEST_UUID_LOCAL1 = 'aaaaaaaaaaaaaaa';
+const TEST_UUID_LOCAL2 = 'bbbbbbbbbbbbbbb';
 const HABIT_SERVER_ID = 'server_1';
 const COMPLETION_SERVER_ID = 'server_2';
 
@@ -181,10 +182,22 @@ const {
 	};
 });
 
+const { mockGenerateId } = vi.hoisted(() => ({ mockGenerateId: vi.fn() }));
+
+vi.mock('$lib/utils/record-id', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('$lib/utils/record-id')>();
+	return { ...actual, generateRecordId: mockGenerateId };
+});
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 vi.mock('$lib/pocketbase', () => ({ pb: mockPb }));
 vi.mock('$lib/stores/auth-pocketbase.svelte', () => ({ getUser: mockGetUser }));
 vi.mock('$lib/utils/date-utils', () => ({ getLocalDateString: vi.fn(() => '2024-01-15') }));
+// These scenarios drive the engine by hand (new SyncEngine() per test), so the
+// write-time drain trigger is a no-op here.
+vi.mock('$lib/db/sync-trigger', () => ({
+	triggerDrain: vi.fn().mockResolvedValue(undefined),
+	registerDrain: vi.fn()
+}));
 
 const { dataLayer } = await import('./data-layer');
 const { SyncEngine } = await import('./sync-engine');
@@ -217,7 +230,8 @@ function makePbCollection(name: string) {
 	const mockImpl = {
 		create: vi.fn(async (data: any) => {
 			if (!pbState.getOnline()) throw new Error('Network error');
-			const id = `server_${++lastCounter}`;
+			// PocketBase uses the id sent by the client when there is one.
+			const id = data?.id ?? `server_${++lastCounter}`;
 			serverIdCounter = lastCounter;
 			const record = {
 				id,
@@ -263,11 +277,13 @@ describe('Offline E2E simulation', () => {
 
 	beforeEach(() => {
 		resetAllStores();
-		vi.stubGlobal('crypto', {
-			randomUUID: vi
-				.fn()
-				.mockReturnValueOnce(TEST_UUID_LOCAL1)
-				.mockReturnValueOnce(TEST_UUID_LOCAL2)
+		const seq = [TEST_UUID_LOCAL1, TEST_UUID_LOCAL2];
+		let n = 0;
+		mockGenerateId.mockReset().mockImplementation(() => {
+			if (n < seq.length) return seq[n++];
+			// any further id: deterministic 15-char value
+			n++;
+			return `c${String(n).padStart(14, '0')}`;
 		});
 		engine = new SyncEngine();
 	});
@@ -308,13 +324,13 @@ describe('Offline E2E simulation', () => {
 			pbState.setOnline(true);
 
 			const mockCreate = vi.fn(async (data: any) => {
-				const id = `server_${Date.now()}`;
+				const id = data?.id ?? `server_${Date.now()}`;
 				const record = { id, ...data, updatedAt: new Date().toISOString() };
 				pbServerHabits.set(id, record);
 				return record;
 			});
 			const mockCompCreate = vi.fn(async (data: any) => {
-				const id = `server_${Date.now() + 1}`;
+				const id = data?.id ?? `server_${Date.now() + 1}`;
 				const record = { id, ...data, updatedAt: new Date().toISOString() };
 				pbServerCompletions.set(id, record);
 				return record;
@@ -356,14 +372,15 @@ describe('Offline E2E simulation', () => {
 			const syncedHabit = Array.from(habitsStore.values()).find((h: any) => h.name === 'Read');
 			expect(syncedHabit).toBeDefined();
 			expect(syncedHabit._synced).toBe(true);
-			expect(syncedHabit.id).not.toBe(TEST_UUID_LOCAL1);
+			// Client id is the record id: no remap.
+			expect(syncedHabit.id).toBe(TEST_UUID_LOCAL1);
 
 			const syncedCompletion = Array.from(completionsStore.values()).find(
 				(c: any) => c.count === 1
 			);
 			expect(syncedCompletion).toBeDefined();
 			expect(syncedCompletion._synced).toBe(true);
-			expect(syncedCompletion.id).not.toBe(TEST_UUID_LOCAL2);
+			expect(syncedCompletion.id).toBe(TEST_UUID_LOCAL2);
 			expect(syncedCompletion.habitId).toBe(syncedHabit.id);
 
 			const remainingPending = Array.from(syncQueueStore.values()).filter(
@@ -379,7 +396,8 @@ describe('Offline E2E simulation', () => {
 			pbState.setOnline(true);
 
 			const habit = await dataLayer.createHabit(HABIT_INPUT);
-			expect(habit._synced).toBe(true);
+			await engine.sync();
+			expect(habitsStore.get(habit.id)._synced).toBe(true);
 			const serverId = habit.id;
 
 			syncMetaStore.set('last_sync_token', {
@@ -478,7 +496,8 @@ describe('Offline E2E simulation', () => {
 			pbState.setOnline(true);
 
 			const habit = await dataLayer.createHabit(HABIT_INPUT);
-			expect(habit._synced).toBe(true);
+			await engine.sync();
+			expect(habitsStore.get(habit.id)._synced).toBe(true);
 			const serverId = habit.id;
 
 			syncMetaStore.set('last_sync_token', {
