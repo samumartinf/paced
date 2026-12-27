@@ -65,7 +65,7 @@ function shouldShow(): boolean {
 
 function showNudge() {
 	if (isIOSDevice()) return;
-	toast('☕ Enjoying Paced?', {
+	toast('Enjoying Paced?', {
 		description: 'If Paced helps you stay organized, consider supporting indie development.',
 		action: {
 			label: 'Buy me a coffee',
