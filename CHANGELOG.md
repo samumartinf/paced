@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.38](https://github.com/samumartinf/paced/compare/paced-v0.1.37...paced-v0.1.38) (2026-12-27)
+
+
+### Features
+
+* **self-host:** choose your own PocketBase server from the app (HOST-2) ([#116](https://github.com/samumartinf/paced/issues/116)) ([e55a691](https://github.com/samumartinf/paced/commit/e55a691b04ca736a37cbf4c1f9995661b09dc5d5))
+* **self-host:** docker compose stack, published images, migrations-only setup (HOST-1) ([#117](https://github.com/samumartinf/paced/issues/117)) ([2182d1c](https://github.com/samumartinf/paced/commit/2182d1ce4d953530eb680a928f50214dc85ccb93))
+
+
+### Bug Fixes
+
+* **a11y:** allow pinch zoom (DES-8) ([#111](https://github.com/samumartinf/paced/issues/111)) ([74dcc80](https://github.com/samumartinf/paced/commit/74dcc805b372aa4fd04d48e66f9d5f6726ea01b9))
+* **auth:** generate a valid username for OTP sign-ups ([#95](https://github.com/samumartinf/paced/issues/95)) ([ac8072c](https://github.com/samumartinf/paced/commit/ac8072c00b22f407d0d65c7b6109eb7b37bb3618))
+* **ios:** hide external support links in the iOS app ([#104](https://github.com/samumartinf/paced/issues/104)) ([df40ea5](https://github.com/samumartinf/paced/commit/df40ea58a2c0aebeadff518b2bf12e37c8a8a395))
+* **landing:** remove the unverifiable user-count claim from the footer ([#97](https://github.com/samumartinf/paced/issues/97)) ([42dadb5](https://github.com/samumartinf/paced/commit/42dadb5987c3d401eb64aa0f8d8de3143d6c264e))
+* **mcp-worker:** escape user input in PocketBase filters ([#99](https://github.com/samumartinf/paced/issues/99)) ([7741929](https://github.com/samumartinf/paced/commit/77419298f1e6c8a7ba22c0f93c5348779f8139ed))
+* **mcp-worker:** reject malformed MCP tokens before querying PocketBase ([#94](https://github.com/samumartinf/paced/issues/94)) ([2dc8573](https://github.com/samumartinf/paced/commit/2dc8573373b640fc00d2da46b212d2f897115692))
+* **privacy:** use a fixed last-updated date ([#96](https://github.com/samumartinf/paced/issues/96)) ([0b301a4](https://github.com/samumartinf/paced/commit/0b301a4d9034b95bacd171221dee18ec1d2c2938))
+* **security:** clear local data on logout and delete accounts server-side ([#107](https://github.com/samumartinf/paced/issues/107)) ([0112cad](https://github.com/samumartinf/paced/commit/0112cad462643e4cc472e743dc74b2735d761509))
+* **security:** CSP for the Tauri webview + drop withGlobalTauri (SEC-6a) ([#115](https://github.com/samumartinf/paced/issues/115)) ([fadcb35](https://github.com/samumartinf/paced/commit/fadcb35e3b070ce0cca184d9f7f0d89b5e90e6ed))
+* **security:** exact-match project membership with a verified email ([#101](https://github.com/samumartinf/paced/issues/101)) ([d4fe2be](https://github.com/samumartinf/paced/commit/d4fe2be200ae9f0b16fcd7efe7faffd7db6770e1))
+* **security:** hash MCP tokens and mint user tokens per request ([#119](https://github.com/samumartinf/paced/issues/119)) ([89ba8ef](https://github.com/samumartinf/paced/commit/89ba8ef2c9267f584565568323f8284fd7af298b))
+* **security:** stop logging request/response bodies and add a redacting logger ([#98](https://github.com/samumartinf/paced/issues/98)) ([28ac6e5](https://github.com/samumartinf/paced/commit/28ac6e5392a2ab0c7c1ca91fe07b673d8d15f85c))
+* **security:** trust the proxy-appended hop and fail closed in people lookups ([#109](https://github.com/samumartinf/paced/issues/109)) ([45fc234](https://github.com/samumartinf/paced/commit/45fc23481fcad3acadcfb627c09258ac05b79591))
+* **sync:** deliver deletion tombstones to project members (SYNC-5d) ([#122](https://github.com/samumartinf/paced/issues/122)) ([8b2dbac](https://github.com/samumartinf/paced/commit/8b2dbac6861175e7ca245aa65f3bf0a2d2d6670f))
+* **sync:** offline status driven by the sync queue, honest copy, retry/discard UI ([#121](https://github.com/samumartinf/paced/issues/121)) ([328dd43](https://github.com/samumartinf/paced/commit/328dd43e9f84356cda36c23c86ea135d49652de6))
+* **sync:** per-table pull cursors with an overlap window ([#120](https://github.com/samumartinf/paced/issues/120)) ([e403d99](https://github.com/samumartinf/paced/commit/e403d99432647ece931ae45f1f17252f9180b64a))
+* **sync:** retry transient failures forever with capped backoff ([#103](https://github.com/samumartinf/paced/issues/103)) ([9d6d662](https://github.com/samumartinf/paced/commit/9d6d66269701186cc628928ba5912e344a9c6d71))
+* **sync:** use bulkPut when bootstrapping the local cache ([#102](https://github.com/samumartinf/paced/issues/102)) ([3fd8fb0](https://github.com/samumartinf/paced/commit/3fd8fb03223f16fbc44111ef5b3677544492faae))
+* **theme:** share one theme preference between landing, login and app (DES-10) ([#113](https://github.com/samumartinf/paced/issues/113)) ([d6cf999](https://github.com/samumartinf/paced/commit/d6cf9990bb6b8cd022d4fd51fedc81fa99f436e8))
+
 ## [0.1.37](https://github.com/samumartinf/paced/compare/paced-v0.1.36...paced-v0.1.37) (2026-12-26)
 
 
