@@ -75,7 +75,7 @@ const {
 					})
 				}))
 			})),
-			bulkAdd: vi.fn((records: any[]) => {
+			bulkPut: vi.fn((records: any[]) => {
 				for (const r of records) store.set(r.id, { ...r });
 				return Promise.resolve();
 			}),
