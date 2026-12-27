@@ -441,5 +441,19 @@
 	"habit_schedule_reminder_monthly": "El día programado",
 	"habit_not_scheduled_today": "No toca hoy ({count})",
 	"habits_state_off": "No programado",
-	"habits_quota_aria": "{done} de {goal} esta semana"
+	"habits_quota_aria": "{done} de {goal} esta semana",
+	"server_current": "Servidor: {url}",
+	"server_use_own": "Usar mi propio servidor",
+	"server_use_default": "Usar el servidor predeterminado",
+	"server_label": "Dirección del servidor",
+	"server_placeholder": "https://paced.ejemplo.com",
+	"server_connect": "Conectar",
+	"server_connecting": "Comprobando…",
+	"server_cancel": "Cancelar",
+	"server_invalid_url": "Introduce una dirección de servidor válida.",
+	"server_https_required": "Usa una dirección https://; http sin cifrar solo se permite en localhost o en tu red local.",
+	"server_unreachable": "Ningún servidor PocketBase respondió en esa dirección. Revisa la dirección e inténtalo de nuevo.",
+	"server_custom_note": "Tu propio servidor está activo. Tus datos se quedan en ese servidor, con su propia base de datos local en este dispositivo.",
+	"settings_server_title": "Servidor",
+	"settings_server_desc": "Paced sincroniza con este servidor PocketBase. Con tu propio servidor, tus datos se quedan en él."
 }

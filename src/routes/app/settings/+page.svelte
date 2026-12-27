@@ -30,6 +30,7 @@
 	import DeleteAccountModal from '$lib/components/auth/DeleteAccountModal.svelte';
 	import SettingsAiAccess from '$lib/components/settings/SettingsAiAccess.svelte';
 	import SettingsSupport from '$lib/components/settings/SettingsSupport.svelte';
+	import ServerPicker from '$lib/components/auth/ServerPicker.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
 
@@ -545,6 +546,14 @@
 						<section>
 							<h2 class="text-xl font-bold tracking-tight">{m.settings_data_reset_title()}</h2>
 							<p class="mt-1 text-sm text-muted-foreground">{m.settings_data_desc()}</p>
+
+							<div class="mt-4 rounded-xl border border-border bg-card p-4">
+								<h3 class="text-sm font-semibold">{m.settings_server_title()}</h3>
+								<p class="mt-1 text-xs text-muted-foreground">{m.settings_server_desc()}</p>
+								<div class="mt-3">
+									<ServerPicker variant="settings" />
+								</div>
+							</div>
 
 							<div class="mt-4 rounded-xl border border-border bg-card p-4">
 								{#if showResetConfirm}

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { databaseNameForServer, getServerUrl } from '$lib/server-config';
 
 export interface HabitRecord {
 	id: string;
@@ -135,4 +136,6 @@ export class PacedDB extends Dexie {
 	}
 }
 
-export const db = new PacedDB();
+// One local database per backend server: switching servers must never mix or
+// wipe another server's data. The default server keeps the original name.
+export const db = new PacedDB(databaseNameForServer(getServerUrl()));

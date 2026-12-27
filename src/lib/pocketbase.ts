@@ -1,14 +1,17 @@
 import PocketBase from 'pocketbase';
-import { env } from '$env/dynamic/public';
 import type { TypedPocketBase } from './types';
+import { getServerUrl } from './server-config';
 
-// Validate that the required environment variable is set
-if (!env.PUBLIC_POCKETBASE_URL) {
-	throw new Error('PUBLIC_POCKETBASE_URL environment variable is required');
+// The backend URL is resolved at runtime (user's own server → runtime config →
+// PUBLIC_POCKETBASE_URL build default) so the store apps can point at a
+// self-hosted PocketBase without a rebuild.
+const serverUrl = getServerUrl();
+if (!serverUrl) {
+	throw new Error('No PocketBase server URL configured (set PUBLIC_POCKETBASE_URL)');
 }
 
 // Pocketbase client instance
-export const pb = new PocketBase(env.PUBLIC_POCKETBASE_URL) as TypedPocketBase;
+export const pb = new PocketBase(serverUrl) as TypedPocketBase;
 
 // Configure request timeouts and retry logic
 pb.beforeSend = function (url: string, options: any) {

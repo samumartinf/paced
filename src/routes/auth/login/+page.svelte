@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
 	import LoginForm from '$lib/components/auth/LoginForm.svelte';
+	import ServerPicker from '$lib/components/auth/ServerPicker.svelte';
 	import { fade } from 'svelte/transition';
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
@@ -105,6 +106,7 @@
 				<CardHeader></CardHeader>
 				<CardContent class="space-y-4">
 					<LoginForm onLogin={() => goto('/app/todos')} />
+					<ServerPicker />
 				</CardContent>
 			</Card>
 		</div>
