@@ -1,13 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { mockDb, mockPb } = vi.hoisted(() => {
+const { mockDb, mockPb, tableRows } = vi.hoisted(() => {
 	const mockCollection = vi.fn();
+	const tableRows = {
+		habits: new Map<string, Record<string, unknown>>(),
+		tasks: new Map<string, Record<string, unknown>>(),
+		projects: new Map<string, Record<string, unknown>>(),
+		habitCompletions: new Map<string, Record<string, unknown>>()
+	};
+	const bulkPutInto = (rows: Map<string, Record<string, unknown>>) =>
+		vi.fn(async (items: Record<string, unknown>[]) => {
+			for (const item of items) rows.set(item.id as string, item);
+		});
 	return {
+		tableRows,
 		mockDb: {
-			habits: { bulkAdd: vi.fn() },
-			tasks: { bulkAdd: vi.fn() },
-			projects: { bulkAdd: vi.fn() },
-			habitCompletions: { bulkAdd: vi.fn() },
+			habits: { bulkPut: bulkPutInto(tableRows.habits) },
+			tasks: { bulkPut: bulkPutInto(tableRows.tasks) },
+			projects: { bulkPut: bulkPutInto(tableRows.projects) },
+			habitCompletions: { bulkPut: bulkPutInto(tableRows.habitCompletions) },
 			syncMeta: {
 				get: vi.fn(),
 				put: vi.fn()
@@ -32,6 +43,7 @@ const { bootstrap } = await import('./bootstrap');
 describe('bootstrap', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		for (const rows of Object.values(tableRows)) rows.clear();
 	});
 
 	it('skips bootstrap if already bootstrapped for current user', async () => {
@@ -44,7 +56,7 @@ describe('bootstrap', () => {
 		expect(mockDb.syncMeta.get).toHaveBeenCalledWith('lastUserId');
 		expect(mockDb.syncMeta.get).toHaveBeenCalledWith('bootstrapped:u1');
 		expect(mockPb.collection).not.toHaveBeenCalled();
-		expect(mockDb.habits.bulkAdd).not.toHaveBeenCalled();
+		expect(mockDb.habits.bulkPut).not.toHaveBeenCalled();
 	});
 
 	it('wipes Dexie when logged-in user differs from lastUserId', async () => {
@@ -75,7 +87,7 @@ describe('bootstrap', () => {
 
 		expect(mockDb.delete).toHaveBeenCalledOnce();
 		expect(mockDb.open).toHaveBeenCalledOnce();
-		expect(mockDb.habits.bulkAdd).toHaveBeenCalledOnce();
+		expect(mockDb.habits.bulkPut).toHaveBeenCalledOnce();
 	});
 
 	it('does not wipe when lastUserId matches current user', async () => {
@@ -105,7 +117,7 @@ describe('bootstrap', () => {
 		await bootstrap();
 
 		expect(mockDb.delete).not.toHaveBeenCalled();
-		expect(mockDb.habits.bulkAdd).toHaveBeenCalledOnce();
+		expect(mockDb.habits.bulkPut).toHaveBeenCalledOnce();
 	});
 
 	it('does not skip bootstrap when a different user is bootstrapped', async () => {
@@ -134,7 +146,7 @@ describe('bootstrap', () => {
 		await bootstrap();
 
 		expect(mockDb.syncMeta.get).toHaveBeenCalledWith('bootstrapped:u1');
-		expect(mockDb.habits.bulkAdd).toHaveBeenCalledOnce();
+		expect(mockDb.habits.bulkPut).toHaveBeenCalledOnce();
 	});
 
 	it('fetches all data from PocketBase and writes to Dexie', async () => {
@@ -216,10 +228,10 @@ describe('bootstrap', () => {
 		expect(mockPb.collection).toHaveBeenCalledWith('projects');
 		expect(mockPb.collection).toHaveBeenCalledWith('habit_completions');
 
-		expect(mockDb.habits.bulkAdd).toHaveBeenCalledOnce();
-		expect(mockDb.tasks.bulkAdd).toHaveBeenCalledOnce();
-		expect(mockDb.projects.bulkAdd).toHaveBeenCalledOnce();
-		expect(mockDb.habitCompletions.bulkAdd).toHaveBeenCalledOnce();
+		expect(mockDb.habits.bulkPut).toHaveBeenCalledOnce();
+		expect(mockDb.tasks.bulkPut).toHaveBeenCalledOnce();
+		expect(mockDb.projects.bulkPut).toHaveBeenCalledOnce();
+		expect(mockDb.habitCompletions.bulkPut).toHaveBeenCalledOnce();
 
 		expect(mockDb.syncMeta.put).toHaveBeenCalledWith({ key: 'bootstrapped:u1', value: 'true' });
 		expect(mockDb.syncMeta.put).not.toHaveBeenCalledWith(
@@ -252,7 +264,7 @@ describe('bootstrap', () => {
 
 		await bootstrap();
 
-		const writtenHabit = mockDb.habits.bulkAdd.mock.calls[0][0][0];
+		const writtenHabit = mockDb.habits.bulkPut.mock.calls[0][0][0];
 		expect(writtenHabit).toMatchObject({
 			id: 'h1',
 			userId: 'u1',
@@ -267,6 +279,40 @@ describe('bootstrap', () => {
 			_synced: true
 		});
 		expect(writtenHabit._updatedAt).toBe(new Date('2024-06-01T00:00:00.000Z').getTime());
+	});
+
+	it('overwrites existing rows when bootstrap runs again', async () => {
+		mockDb.syncMeta.get.mockResolvedValue(undefined);
+
+		const habit = {
+			id: 'h1',
+			userId: 'u1',
+			name: 'Read',
+			icon: '📚',
+			color: 'blue',
+			dailyCompletionGoal: 1,
+			weeklyCompletionGoal: 5,
+			description: '',
+			isInverse: false,
+			archived: false,
+			updatedAt: '2024-01-15T00:00:00.000Z'
+		};
+		mockPb.collection.mockImplementation(() => ({
+			getFullList: vi.fn().mockResolvedValue([habit])
+		}));
+
+		await expect(bootstrap()).resolves.toBeUndefined();
+		expect(tableRows.habits.get('h1')).toMatchObject({ id: 'h1', name: 'Read' });
+
+		mockPb.collection.mockImplementation(() => ({
+			getFullList: vi
+				.fn()
+				.mockResolvedValue([{ ...habit, name: 'Read more', updatedAt: '2024-06-01T00:00:00.000Z' }])
+		}));
+
+		await expect(bootstrap()).resolves.toBeUndefined();
+		expect(mockDb.habits.bulkPut).toHaveBeenCalledTimes(2);
+		expect(tableRows.habits.get('h1')).toMatchObject({ id: 'h1', name: 'Read more' });
 	});
 
 	it('handles PocketBase being unreachable gracefully', async () => {
@@ -284,7 +330,7 @@ describe('bootstrap', () => {
 			'Bootstrap: PocketBase unreachable, will sync later',
 			expect.any(Error)
 		);
-		expect(mockDb.habits.bulkAdd).not.toHaveBeenCalled();
+		expect(mockDb.habits.bulkPut).not.toHaveBeenCalled();
 
 		consoleSpy.mockRestore();
 	});
