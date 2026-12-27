@@ -7,7 +7,8 @@ const {
 	mockSyncEngine,
 	mockBootstrap,
 	mockStartRTBridge,
-	mockStopRTBridge
+	mockStopRTBridge,
+	mockLocalData
 } = vi.hoisted(() => {
 	const callbacks: { onChange: ((t: any, m: any) => void) | null } = { onChange: null };
 	// Mutable auth-store stand-in: tests set record/isValid directly without
@@ -36,10 +37,18 @@ const {
 			delete: vi.fn().mockResolvedValue(undefined),
 			open: vi.fn().mockResolvedValue(undefined)
 		},
-		mockSyncEngine: { start: vi.fn(), stop: vi.fn() },
+		mockSyncEngine: {
+			start: vi.fn(),
+			stop: vi.fn(),
+			sync: vi.fn().mockResolvedValue(undefined)
+		},
 		mockBootstrap: vi.fn(),
 		mockStartRTBridge: vi.fn(),
-		mockStopRTBridge: vi.fn()
+		mockStopRTBridge: vi.fn(),
+		mockLocalData: {
+			countUnsyncedChanges: vi.fn().mockResolvedValue(0),
+			clearLocalUserData: vi.fn().mockResolvedValue(undefined)
+		}
 	};
 });
 
@@ -49,6 +58,10 @@ vi.mock('$lib/db/bootstrap', () => ({ bootstrap: mockBootstrap }));
 vi.mock('$lib/db/rt-bridge', () => ({
 	startRTBridge: mockStartRTBridge,
 	stopRTBridge: mockStopRTBridge
+}));
+vi.mock('$lib/db/local-data', () => ({
+	countUnsyncedChanges: mockLocalData.countUnsyncedChanges,
+	clearLocalUserData: mockLocalData.clearLocalUserData
 }));
 vi.mock('$lib/pocketbase', () => ({
 	pb: {
@@ -76,25 +89,44 @@ describe('auth-pocketbase', () => {
 	});
 
 	describe('logout', () => {
-		it('stops sync engine and RT bridge, saves lastUserId', async () => {
+		it('stops sync, clears local user data and reports success', async () => {
 			mockAuthStore.record = makeUser('test-user');
 			mockAuthStore.isValid = true;
+			mockLocalData.countUnsyncedChanges.mockResolvedValue(0);
 
 			await authActions.initAuth();
-			await authActions.logout();
+			const result = await authActions.logout();
 
-			expect(mockDb.syncMeta.put).toHaveBeenCalledWith({ key: 'lastUserId', value: 'test-user' });
+			expect(result).toEqual({ success: true });
 			expect(mockSyncEngine.stop).toHaveBeenCalled();
 			expect(mockStopRTBridge).toHaveBeenCalled();
+			expect(mockLocalData.clearLocalUserData).toHaveBeenCalled();
 		});
 
-		it('does not save lastUserId when no user is logged in', async () => {
-			await authActions.initAuth();
-			await authActions.logout();
+		it('asks for confirmation instead of discarding unsynced edits', async () => {
+			mockAuthStore.record = makeUser('test-user');
+			mockAuthStore.isValid = true;
+			mockLocalData.countUnsyncedChanges.mockResolvedValue(3);
 
-			expect(mockDb.syncMeta.put).not.toHaveBeenCalled();
-			expect(mockSyncEngine.stop).toHaveBeenCalled();
-			expect(mockStopRTBridge).toHaveBeenCalled();
+			await authActions.initAuth();
+			const result = await authActions.logout();
+
+			expect(mockSyncEngine.sync).toHaveBeenCalled();
+			expect(result).toEqual({ success: false, needsConfirmation: true, pending: 3 });
+			expect(mockLocalData.clearLocalUserData).not.toHaveBeenCalled();
+			expect(mockAuthStore.clear).not.toHaveBeenCalled();
+		});
+
+		it('force: true discards unsynced edits and wipes local data', async () => {
+			mockAuthStore.record = makeUser('test-user');
+			mockAuthStore.isValid = true;
+			mockLocalData.countUnsyncedChanges.mockResolvedValue(3);
+
+			await authActions.initAuth();
+			const result = await authActions.logout({ force: true });
+
+			expect(result).toEqual({ success: true });
+			expect(mockLocalData.clearLocalUserData).toHaveBeenCalled();
 		});
 	});
 

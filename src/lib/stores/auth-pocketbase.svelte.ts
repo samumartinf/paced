@@ -9,6 +9,7 @@ import { startRTBridge, stopRTBridge } from '$lib/db/rt-bridge';
 import { db } from '$lib/db/schema';
 import { generateUsername } from '$lib/utils/username';
 import { logger } from '$lib/utils/logger';
+import { clearLocalUserData, countUnsyncedChanges } from '$lib/db/local-data';
 
 // Internal state using Svelte 5 runes
 let internalUser = $state<User | null>(null);
@@ -177,12 +178,23 @@ export const authActions = {
 		return internalUser;
 	},
 
-	// Logout function
-	logout: async () => {
-		const currentUserId = internalUser?.id;
-		if (currentUserId) {
-			await db.syncMeta.put({ key: 'lastUserId', value: currentUserId });
+	// Logout function. Wipes local data only once nothing is left unsynced:
+	// if edits remain queued the caller is told to confirm (force: true
+	// discards them), so a logout never silently throws work away.
+	logout: async (options?: {
+		force?: boolean;
+	}): Promise<{ success: boolean; needsConfirmation?: boolean; pending?: number }> => {
+		if (!options?.force) {
+			const before = await countUnsyncedChanges();
+			if (before > 0) {
+				await syncEngine.sync().catch(() => {});
+				const left = await countUnsyncedChanges();
+				if (left > 0) {
+					return { success: false, needsConfirmation: true, pending: left };
+				}
+			}
 		}
+
 		syncEngine.stop();
 		stopRTBridge();
 
@@ -193,7 +205,11 @@ export const authActions = {
 		internalIsAuthenticated = false;
 		internalIsLoading = false;
 
+		// Nothing personal stays on the device after logout (SEC-5).
+		await clearLocalUserData();
+
 		toast.success('Logged out successfully');
+		return { success: true };
 	},
 
 	// Request password reset
@@ -352,56 +368,25 @@ export const authActions = {
 
 			internalIsLoading = true;
 
-			// Get the current user ID before deletion
 			const userId = internalUser.id;
 
-			// Delete all associated data first (PocketBase will handle cascading deletes if configured)
-			// If not configured for cascading, we need to delete manually
-			try {
-				// Delete habit completions
-				const completions = await pb.collection('habit_completions').getFullList({
-					filter: `userId = "${userId}"`
-				});
-				for (const completion of completions) {
-					await pb.collection('habit_completions').delete(completion.id);
-				}
-
-				// Delete habits
-				const habits = await pb.collection('habits').getFullList({
-					filter: `userId = "${userId}"`
-				});
-				for (const habit of habits) {
-					await pb.collection('habits').delete(habit.id);
-				}
-
-				// Delete tasks
-				const tasks = await pb.collection('tasks').getFullList({
-					filter: `userId = "${userId}"`
-				});
-				for (const task of tasks) {
-					await pb.collection('tasks').delete(task.id);
-				}
-
-				// Delete projects
-				const projects = await pb.collection('projects').getFullList({
-					filter: `userId = "${userId}"`
-				});
-				for (const project of projects) {
-					await pb.collection('projects').delete(project.id);
-				}
-			} catch (dataError) {
-				console.error('Error deleting user data:', dataError);
-				// Continue with account deletion even if some data deletion fails
-			}
-
-			// Finally delete the user account
+			// The server deletes the user's rows (habit completions, habits,
+			// tasks, projects, MCP tokens, project memberships and tombstones)
+			// in one transaction in the users after-delete hook
+			// (pb_hooks/users.pb.js). A failure here must surface — never
+			// report success on a partial delete.
 			await pb.collection('users').delete(userId);
 
-			// Clear auth state
+			syncEngine.stop();
+			stopRTBridge();
 			pb.authStore.clear();
+
 			internalUser = null;
 			internalIsAuthenticated = false;
 			internalIsLoading = false;
+
+			// Nothing personal stays on the device after deletion.
+			await clearLocalUserData();
 
 			toast.success('Account deleted successfully');
 			return { success: true };

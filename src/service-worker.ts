@@ -88,6 +88,13 @@ self.addEventListener('fetch', (event) => {
 	// ignore POST requests etc
 	if (fetchEvent.request.method !== 'GET') return;
 
+	// Only same-origin app assets are cached. PocketBase/API responses and
+	// third-party requests must never be stored in Cache Storage — they hold
+	// personal data and would survive logout.
+	const requestUrl = new URL(fetchEvent.request.url);
+	if (requestUrl.origin !== self.location.origin) return;
+	if (requestUrl.pathname.startsWith('/api/') || requestUrl.pathname.startsWith('/_/')) return;
+
 	async function respond() {
 		const url = new URL(fetchEvent.request.url);
 		const cache = await caches.open(CACHE);
