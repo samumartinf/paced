@@ -92,6 +92,10 @@ export interface SyncQueueItem {
 	retries: number;
 	status: 'pending' | 'syncing' | 'synced' | 'failed';
 	error?: string;
+	/** Pending items are skipped until this timestamp (capped exponential backoff). */
+	nextAttemptAt?: number;
+	/** A failed item that will not be retried automatically (validation/permission error). */
+	permanent?: boolean;
 }
 
 export interface SyncMeta {

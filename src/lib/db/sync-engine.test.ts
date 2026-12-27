@@ -9,6 +9,10 @@ const { mockSyncQueue } = vi.hoisted(() => ({
 		getPending: vi.fn(),
 		markSynced: vi.fn(),
 		markFailed: vi.fn(),
+		scheduleRetry: vi.fn(),
+		retryItem: vi.fn(),
+		discardItem: vi.fn(),
+		resetSyncing: vi.fn().mockResolvedValue(0),
 		getStats: vi.fn(),
 		clearSynced: vi.fn(),
 		requeueFailed: vi.fn()
@@ -64,12 +68,14 @@ describe('SyncEngine', () => {
 	});
 
 	describe('drainOutbox', () => {
-		it('requeues failed items within retry limit before draining', async () => {
+		it('resets items stuck in syncing before draining (mid-sync crash)', async () => {
 			mockSyncQueue.getPending.mockResolvedValue([]);
 
 			await engine.drainOutbox();
 
-			expect(mockSyncQueue.requeueFailed).toHaveBeenCalledWith(5);
+			expect(mockSyncQueue.resetSyncing).toHaveBeenCalledOnce();
+			// Transient failures are no longer capped at 5 retries.
+			expect(mockSyncQueue.requeueFailed).not.toHaveBeenCalled();
 		});
 
 		it('processes all pending items in order', async () => {
@@ -161,7 +167,7 @@ describe('SyncEngine', () => {
 			expect(mockDb.syncQueue.update).toHaveBeenCalledWith(1, { status: 'syncing' });
 		});
 
-		it('handles failures and marks item as failed', async () => {
+		it('schedules a retry on a transient failure (network) instead of failing it', async () => {
 			const items = [
 				{
 					id: 1,
@@ -189,8 +195,73 @@ describe('SyncEngine', () => {
 
 			await engine.drainOutbox();
 
-			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(1, 'Network error');
+			expect(mockSyncQueue.scheduleRetry).toHaveBeenCalledWith(1, 'Network error');
+			expect(mockSyncQueue.markFailed).not.toHaveBeenCalled();
 			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
+		});
+
+		it('retries a 5xx outage forever — the item is never marked failed', async () => {
+			const items = [
+				{
+					id: 1,
+					op: 'update',
+					table: 'tasks',
+					recordId: 't1',
+					payload: {},
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				}
+			];
+			mockSyncQueue.getPending.mockResolvedValue(items);
+			const outage = Object.assign(new Error('503 Service Unavailable'), { status: 503 });
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn(),
+						update: vi.fn().mockRejectedValue(outage),
+						delete: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockSyncQueue.scheduleRetry).toHaveBeenCalledWith(1, '503 Service Unavailable');
+			expect(mockSyncQueue.markFailed).not.toHaveBeenCalled();
+		});
+
+		it('marks a rejected edit (400) as a permanent failure', async () => {
+			const items = [
+				{
+					id: 1,
+					op: 'update',
+					table: 'tasks',
+					recordId: 't1',
+					payload: {},
+					timestamp: 1000,
+					retries: 0,
+					status: 'pending'
+				}
+			];
+			mockSyncQueue.getPending.mockResolvedValue(items);
+			const rejected = Object.assign(new Error('Failed to update record.'), { status: 400 });
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn(),
+						update: vi.fn().mockRejectedValue(rejected),
+						delete: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(1, 'Failed to update record.');
+			expect(mockSyncQueue.scheduleRetry).not.toHaveBeenCalled();
 		});
 
 		it('marks Dexie record as _synced on success', async () => {

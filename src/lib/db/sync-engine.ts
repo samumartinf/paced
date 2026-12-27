@@ -16,11 +16,25 @@ type TableName = 'habits' | 'tasks' | 'projects' | 'habit_completions';
 
 const TABLES: TableName[] = ['habits', 'tasks', 'projects', 'habit_completions'];
 
+/**
+ * Network errors, timeouts, 408, 429 and 5xx are transient: the item stays
+ * pending and is retried forever with capped backoff. Anything else is a
+ * validation/permission error (4xx) and stops retrying until the user acts.
+ * PocketBase client errors carry an HTTP `status`; a bare TypeError/fetch
+ * failure has none.
+ */
+export function isTransientError(error: unknown): boolean {
+	const status = (error as { status?: number } | null | undefined)?.status;
+	if (status === undefined || status === null || status === 0) return true;
+	if (status === 408 || status === 429) return true;
+	if (status >= 500) return true;
+	return false;
+}
+
 export class SyncEngine {
 	private isSyncing = false;
 	private pullInterval: ReturnType<typeof setInterval> | null = null;
 	private readonly PULL_INTERVAL_MS = 30_000;
-	private readonly MAX_RETRIES = 5;
 	private handleOnline: (() => void) | null = null;
 	private handleVisibilityChange: (() => void) | null = null;
 
@@ -28,7 +42,9 @@ export class SyncEngine {
 		if (this.isSyncing) return;
 		this.isSyncing = true;
 		try {
-			await syncQueue.requeueFailed(this.MAX_RETRIES);
+			// An item stuck in `syncing` means the app closed mid-drain. Nothing
+			// is in flight now, so put it back in the queue before reading it.
+			await syncQueue.resetSyncing();
 			const pending = await syncQueue.getPending();
 			for (const snapshot of pending) {
 				await db.syncQueue.update(snapshot.id!, { status: 'syncing' });
@@ -61,14 +77,18 @@ export class SyncEngine {
 							break;
 					}
 				} catch (e: any) {
-					// 404 on delete means it's already gone — idempotent, mark synced.
-					// 404 on update means the record was deleted on the server while we
-					// were offline — also terminal: don't retry it forever (the local row
-					// is removed by the tombstone pull / stays flagged until then).
+					const errorMsg = e instanceof Error ? e.message : String(e);
 					if ((item.op === 'delete' || item.op === 'update') && e?.status === 404) {
+						// 404 on delete means it's already gone — idempotent, mark synced.
+						// 404 on update means the record was deleted on the server while we
+						// were offline — also terminal: don't retry it forever (the local row
+						// is removed by the tombstone pull / stays flagged until then).
 						await syncQueue.markSynced(item.id!);
+					} else if (isTransientError(e)) {
+						// Outage, rate limit, server error: retry forever with backoff.
+						await syncQueue.scheduleRetry(item.id!, errorMsg);
 					} else {
-						const errorMsg = e instanceof Error ? e.message : String(e);
+						// Validation/permission error: surface it rather than spin.
 						await syncQueue.markFailed(item.id!, errorMsg);
 					}
 				}
