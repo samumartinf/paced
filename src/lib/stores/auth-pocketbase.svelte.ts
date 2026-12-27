@@ -7,6 +7,7 @@ import { bootstrap } from '$lib/db/bootstrap';
 import { syncEngine } from '$lib/db/sync-engine';
 import { startRTBridge, stopRTBridge } from '$lib/db/rt-bridge';
 import { db } from '$lib/db/schema';
+import { generateUsername } from '$lib/utils/username';
 
 // Internal state using Svelte 5 runes
 let internalUser = $state<User | null>(null);
@@ -276,7 +277,7 @@ export const authActions = {
 					email,
 					password: randomPassword,
 					passwordConfirm: randomPassword,
-					username: email.split('@')[0] // Use email prefix as username
+					username: generateUsername()
 				});
 
 				isNewUser = true;
