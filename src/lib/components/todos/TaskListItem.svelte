@@ -93,7 +93,7 @@
 	const dueInfo: DueInfo | undefined = $derived(formatDueDate(task.dueDate, task));
 
 	function handleStatusChange() {
-		if ('__TAURI__' in window) {
+		if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 			impactFeedback('medium');
 		} else {
 			vibrate(12);

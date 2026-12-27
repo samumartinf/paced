@@ -278,7 +278,9 @@ export function hashWidgetSnapshot(payload: string): string {
 
 /** True only inside the Tauri shell — the web/PWA build has nowhere to write. */
 export function hasWidgetBridge(): boolean {
-	return typeof window !== 'undefined' && '__TAURI__' in window;
+	return (
+		typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
+	);
 }
 
 /**

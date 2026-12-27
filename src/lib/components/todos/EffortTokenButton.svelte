@@ -92,7 +92,7 @@
 				tapTimeout = undefined;
 			}
 
-			if ('__TAURI__' in window) {
+			if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 				impactFeedback('light');
 			}
 			onRemoveEffort();
@@ -104,7 +104,7 @@
 
 			tapTimeout = setTimeout(() => {
 				// Single tap confirmed - add effort token
-				if ('__TAURI__' in window) {
+				if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 					impactFeedback('medium');
 				}
 				onAddEffort();
