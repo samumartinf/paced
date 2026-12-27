@@ -56,6 +56,7 @@ vi.mock('$lib/db/data-layer', () => ({ replaceLocalId: vi.fn() }));
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 
 const { SyncEngine } = await import('./sync-engine');
+const { replaceLocalId } = await import('$lib/db/data-layer');
 
 describe('SyncEngine', () => {
 	let engine: InstanceType<typeof SyncEngine>;
@@ -204,6 +205,156 @@ describe('SyncEngine', () => {
 			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
 				expect.objectContaining({ id: 'server-id', count: 1 })
 			);
+		});
+
+		it('create sends the client-generated id (15 chars) so a retry is idempotent', async () => {
+			const item = {
+				id: 11,
+				op: 'create',
+				table: 'habits',
+				recordId: 'abcdefghij12345',
+				payload: { id: 'abcdefghij12345', name: 'Read', userId: 'test-user' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const mockCreate = vi.fn().mockResolvedValue({ id: 'abcdefghij12345' });
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: mockCreate,
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockCreate).toHaveBeenCalledWith({
+				id: 'abcdefghij12345',
+				name: 'Read',
+				userId: 'test-user'
+			});
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(11);
+			// Same id on both sides: no local id remap needed.
+			expect(replaceLocalId).not.toHaveBeenCalled();
+		});
+
+		it('a create whose first response was lost is done when the id already exists and is ours', async () => {
+			const item = {
+				id: 12,
+				op: 'create',
+				table: 'tasks',
+				recordId: 'abcdefghij12345',
+				payload: { id: 'abcdefghij12345', title: 'Write', userId: 'test-user' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const dupError = Object.assign(new Error('Failed to create record.'), {
+				status: 400,
+				data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
+			});
+			const mockCreate = vi.fn().mockRejectedValue(dupError);
+			const mockGetOne = vi.fn().mockResolvedValue({ id: 'abcdefghij12345', userId: 'test-user' });
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: mockCreate,
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: mockGetOne,
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockCreate).toHaveBeenCalledTimes(1);
+			expect(mockGetOne).toHaveBeenCalledWith('abcdefghij12345');
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(12);
+			expect(mockSyncQueue.markFailed).not.toHaveBeenCalled();
+		});
+
+		it('a duplicate id that belongs to someone else is a permanent failure', async () => {
+			const item = {
+				id: 13,
+				op: 'create',
+				table: 'tasks',
+				recordId: 'abcdefghij12345',
+				payload: { id: 'abcdefghij12345', title: 'Write', userId: 'test-user' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const dupError = Object.assign(new Error('Failed to create record.'), {
+				status: 400,
+				data: { id: { code: 'validation_not_unique' } }
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockRejectedValue(dupError),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn().mockResolvedValue({ id: 'abcdefghij12345', userId: 'someone-else' }),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(13, expect.any(String));
+			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
+		});
+
+		it('a legacy uuid create still lets the server pick the id and remaps the local row', async () => {
+			const item = {
+				id: 14,
+				op: 'create',
+				table: 'habits',
+				recordId: '550e8400-e29b-41d4-a716-446655440000',
+				payload: { id: '550e8400-e29b-41d4-a716-446655440000', name: 'Old', userId: 'test-user' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const mockCreate = vi.fn().mockResolvedValue({ id: 'zzzzzzzzzzzzzzz' });
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: mockCreate,
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			// The uuid is not a valid PocketBase id: not sent, server assigns one.
+			expect(mockCreate).toHaveBeenCalledWith({ name: 'Old', userId: 'test-user' });
+			expect(replaceLocalId).toHaveBeenCalledWith(
+				'habits',
+				'550e8400-e29b-41d4-a716-446655440000',
+				'zzzzzzzzzzzzzzz'
+			);
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(14);
 		});
 
 		it('marks items as syncing before processing', async () => {

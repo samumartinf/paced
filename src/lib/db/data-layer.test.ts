@@ -82,6 +82,11 @@ const { mockDb, mockSyncQueue, mockGetUser, makeWhereChain } = vi.hoisted(() => 
 
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 vi.mock('$lib/db/sync-queue', () => ({ syncQueue: mockSyncQueue }));
+vi.mock('$lib/db/sync-trigger', () => ({ triggerDrain: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('$lib/utils/record-id', () => ({
+	generateRecordId: vi.fn(() => 'testid12345678a'),
+	isValidRecordId: (id: unknown) => typeof id === 'string' && /^[a-z0-9]{15}$/.test(id)
+}));
 vi.mock('$lib/stores/auth-pocketbase.svelte', () => ({ getUser: mockGetUser }));
 
 vi.mock('$lib/utils/date-utils', () => ({
@@ -89,6 +94,9 @@ vi.mock('$lib/utils/date-utils', () => ({
 }));
 
 const { dataLayer, replaceLocalId } = await import('./data-layer');
+const { triggerDrain } = await import('$lib/db/sync-trigger');
+
+const CLIENT_ID = 'testid12345678a';
 
 describe('dataLayer', () => {
 	beforeEach(() => {
@@ -349,158 +357,76 @@ describe('dataLayer', () => {
 		});
 	});
 
-	describe('createHabit', () => {
-		it('adds habit to Dexie with _synced: false, writes to PB, replaces ID, enqueues+marksSynced on success', async () => {
+	describe('writes (queue-only, client ids)', () => {
+		it('createHabit: local row under a client id, create queued with that id, then a drain', async () => {
 			const data = {
 				name: 'Read',
 				userId: 'u1',
-				icon: '📚',
+				icon: 'book',
 				color: 'blue',
-				dailyCompletionGoal: 1,
-				weeklyCompletionGoal: 5,
-				description: 'Read daily',
-				isInverse: false,
-				archived: false
+				dailyCompletionGoal: 1
 			};
-			const pbResult = { id: 'server-uuid', ...data };
-			const pbCollectionMock = {
-				create: vi.fn().mockResolvedValue(pbResult),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habits.add.mockResolvedValue(TEST_UUID);
-			mockDb.habits.get.mockImplementation(async (id: string) => {
-				if (id === TEST_UUID)
-					return { id: TEST_UUID, ...data, _synced: false, _updatedAt: 100 } as any;
-				if (id === 'server-uuid')
-					return { id: 'server-uuid', ...data, _synced: true, _updatedAt: 200 } as any;
-				return undefined;
-			});
+			mockDb.habits.add.mockResolvedValue(CLIENT_ID);
+			mockDb.habits.get.mockResolvedValue({ id: CLIENT_ID, ...data, _synced: false } as any);
 
 			const result = await dataLayer.createHabit(data);
 
 			expect(mockDb.habits.add).toHaveBeenCalledWith(
-				expect.objectContaining({ id: TEST_UUID, _synced: false })
+				expect.objectContaining({ id: CLIENT_ID, name: 'Read', _synced: false })
 			);
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'create', table: 'habits', recordId: TEST_UUID })
+				expect.objectContaining({
+					op: 'create',
+					table: 'habits',
+					recordId: CLIENT_ID,
+					payload: expect.objectContaining({ id: CLIENT_ID, name: 'Read' })
+				})
 			);
-			expect(pb.collection).toHaveBeenCalledWith('habits');
-			expect(pbCollectionMock.create).toHaveBeenCalledWith(data);
-			expect(mockDb.transaction).toHaveBeenCalled();
-			expect(mockDb.habits.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'server-uuid' })
-			);
-			expect(mockDb.habits.put).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: 'server-uuid', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-			expect(result.id).toBe('server-uuid');
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+			expect(pb.collection).not.toHaveBeenCalled();
+			expect(result.id).toBe(CLIENT_ID);
 		});
 
-		it('keeps _synced: false and does not markSynced when PB write fails', async () => {
-			const data = {
-				name: 'Read',
-				userId: 'u1',
-				icon: '📚',
-				color: 'blue',
-				dailyCompletionGoal: 1,
-				weeklyCompletionGoal: 5,
-				description: 'Read daily',
-				isInverse: false,
-				archived: false
-			};
-			const pbCollectionMock = {
-				create: vi.fn().mockRejectedValue(new Error('Network error')),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habits.add.mockResolvedValue(TEST_UUID);
+		it('createHabit: returns the local row when the drain has not synced it yet', async () => {
+			mockDb.habits.add.mockResolvedValue(CLIENT_ID);
+			mockDb.habits.get.mockResolvedValue(undefined);
 
-			const result = await dataLayer.createHabit(data);
+			const result = await dataLayer.createHabit({ name: 'Read', userId: 'u1' });
 
-			expect(mockDb.habits.add).toHaveBeenCalledWith(expect.objectContaining({ _synced: false }));
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
-			expect(result._synced).toBe(false);
+			expect(result).toEqual(
+				expect.objectContaining({ id: CLIENT_ID, name: 'Read', _synced: false })
+			);
 		});
-	});
 
-	describe('updateHabit', () => {
-		it('updates habit in Dexie with _synced: false, then PB, marks _synced: true on success', async () => {
-			const changes = { name: 'Updated Name' };
-			const pbResult = { id: 'h1', ...changes };
-			const pbCollectionMock = {
-				update: vi.fn().mockResolvedValue(pbResult),
-				create: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
+		it('updateHabit: marks the row unsynced and queues only the changed fields', async () => {
 			mockDb.habits.update.mockResolvedValue(1);
+			mockDb.habits.get.mockResolvedValue({ id: 'h1', name: 'Updated', _synced: false } as any);
 
-			const result = await dataLayer.updateHabit('h1', changes);
+			const result = await dataLayer.updateHabit('h1', { name: 'Updated' });
 
 			expect(mockDb.habits.update).toHaveBeenCalledWith(
 				'h1',
-				expect.objectContaining({ ...changes, _synced: false })
+				expect.objectContaining({ name: 'Updated', _synced: false })
 			);
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'update', table: 'habits', recordId: 'h1' })
+				expect.objectContaining({
+					op: 'update',
+					table: 'habits',
+					recordId: 'h1',
+					payload: { name: 'Updated' }
+				})
 			);
-			expect(pb.collection).toHaveBeenCalledWith('habits');
-			expect(pbCollectionMock.update).toHaveBeenCalledWith('h1', changes);
-			expect(mockDb.habits.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'h1', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-		});
-
-		it('keeps _synced: false when PB update fails', async () => {
-			const changes = { name: 'Updated Name' };
-			const pbCollectionMock = {
-				update: vi.fn().mockRejectedValue(new Error('Network error')),
-				create: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habits.update.mockResolvedValue(1);
-
-			const result = await dataLayer.updateHabit('h1', changes);
-
-			expect(mockDb.habits.update).toHaveBeenCalledWith(
-				'h1',
-				expect.objectContaining({ ...changes, _synced: false })
-			);
-			expect(mockDb.habits.update).not.toHaveBeenLastCalledWith('h1', { _synced: true });
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+			expect(pb.collection).not.toHaveBeenCalled();
 			expect(result._synced).toBe(false);
 		});
-	});
 
-	describe('deleteHabit', () => {
-		it('deletes from Dexie and PB, cascades to completions', async () => {
-			const completions = [
-				{ id: 'c1', habitId: 'h1', localDate: '2024-01-15', count: 1 },
-				{ id: 'c2', habitId: 'h1', localDate: '2024-01-16', count: 1 }
-			];
+		it('deleteHabit: deletes completions and the habit locally, queues every delete, one drain', async () => {
 			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(completions) })
-			});
-			const pbCollectionMock = {
-				delete: vi.fn().mockResolvedValue(undefined),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habits.delete.mockResolvedValue(undefined);
+				equals: vi.fn().mockReturnValue({
+					toArray: vi.fn().mockResolvedValue([{ id: 'c1' }, { id: 'c2' }])
+				})
+			} as any);
 
 			await dataLayer.deleteHabit('h1');
 
@@ -511,542 +437,177 @@ describe('dataLayer', () => {
 				expect.objectContaining({ op: 'delete', table: 'habit_completions', recordId: 'c1' })
 			);
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'delete', table: 'habit_completions', recordId: 'c2' })
-			);
-			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({ op: 'delete', table: 'habits', recordId: 'h1' })
 			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledTimes(3);
-			expect(pb.collection).toHaveBeenCalledWith('habit_completions');
-			expect(pb.collection).toHaveBeenCalledWith('habits');
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not restore local record when PB delete fails (offline-tolerant)', async () => {
-			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
-			});
-			const pbCollectionMock = {
-				delete: vi.fn().mockRejectedValue(new Error('Network error')),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habits.delete.mockResolvedValue(undefined);
+		it('completeHabit (new day): local completion under a client id, create queued with it', async () => {
+			mockDb.habitCompletions.add.mockResolvedValue(CLIENT_ID);
+			mockDb.habitCompletions.get.mockResolvedValue({ id: CLIENT_ID, count: 1 } as any);
 
-			await dataLayer.deleteHabit('h1');
-
-			expect(mockDb.habits.delete).toHaveBeenCalledWith('h1');
-			expect(mockDb.habits.put).not.toHaveBeenCalled();
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
-		});
-
-		it('marks synced when PB delete returns 404 (idempotent)', async () => {
-			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
-			});
-			const pbError = Object.assign(new Error('Not found'), { status: 404 });
-			const pbCollectionMock = {
-				delete: vi.fn().mockRejectedValue(pbError),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-
-			await dataLayer.deleteHabit('h1');
-
-			expect(mockSyncQueue.markSynced).toHaveBeenCalled();
-		});
-	});
-
-	describe('completeHabit', () => {
-		it('creates a new completion when none exists, uses server-assigned ID, marksSynced', async () => {
-			const habitId = 'h1';
-			const date = '2024-01-15';
-			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
-			});
-			mockDb.habitCompletions.add.mockResolvedValue(TEST_UUID);
-			mockDb.habitCompletions.get.mockImplementation(async (id: string) => {
-				if (id === TEST_UUID)
-					return {
-						id: TEST_UUID,
-						habitId,
-						localDate: date,
-						count: 1,
-						userId: 'u1',
-						_synced: false,
-						_updatedAt: 100
-					} as any;
-				if (id === 'server-comp-id')
-					return {
-						id: 'server-comp-id',
-						habitId,
-						localDate: date,
-						count: 1,
-						userId: 'u1',
-						_synced: true,
-						_updatedAt: 200
-					} as any;
-				return undefined;
-			});
-			const pbResult = { id: 'server-comp-id', habitId, localDate: date, count: 1 };
-			const pbCollectionMock = {
-				create: vi.fn().mockResolvedValue(pbResult),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-
-			const result = await dataLayer.completeHabit(habitId, date, 'u1');
+			await dataLayer.completeHabit('h1', '2024-01-15', 'u1');
 
 			expect(mockDb.habitCompletions.add).toHaveBeenCalledWith(
-				expect.objectContaining({ habitId, localDate: date, count: 1, _synced: false })
-			);
-			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'create', table: 'habit_completions', recordId: TEST_UUID })
-			);
-			expect(pb.collection).toHaveBeenCalledWith('habit_completions');
-			expect(pbCollectionMock.create).toHaveBeenCalledWith(
 				expect.objectContaining({
-					habitId,
-					localDate: date,
-					completionCount: 1,
-					completedAt: expect.any(String),
-					timezoneOffsetInMinutes: new Date().getTimezoneOffset()
+					id: CLIENT_ID,
+					habitId: 'h1',
+					localDate: '2024-01-15',
+					count: 1
 				})
 			);
-			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'server-comp-id' })
+			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
+				expect.objectContaining({
+					op: 'create',
+					table: 'habit_completions',
+					recordId: CLIENT_ID
+				})
 			);
-			expect(mockDb.habitCompletions.put).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: 'server-comp-id', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-			expect(result.id).toBe('server-comp-id');
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
 
-		it('increments count when a completion already exists for habit+date, marksSynced', async () => {
-			const habitId = 'h1';
-			const date = '2024-01-15';
-			const existing = { id: 'c1', habitId, localDate: date, count: 1, _synced: true };
+		it('completeHabit (existing): bumps the local count and queues an atomic increment', async () => {
 			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([existing]) })
-			});
-			const pbResult = { id: 'c1', habitId, localDate: date, completionCount: 2 };
-			const sendMock = vi.fn().mockResolvedValue(pbResult);
-			vi.mocked(pb.send).mockImplementation(sendMock);
+				equals: vi.fn().mockReturnValue({
+					toArray: vi.fn().mockResolvedValue([{ id: 'c1', localDate: '2024-01-15', count: 1 }])
+				})
+			} as any);
+			mockDb.habitCompletions.get.mockResolvedValue({ id: 'c1', count: 2 } as any);
 
-			const result = await dataLayer.completeHabit(habitId, date, 'u1');
+			const result = await dataLayer.completeHabit('h1', '2024-01-15', 'u1');
 
 			expect(mockDb.habitCompletions.update).toHaveBeenCalledWith(
 				'c1',
 				expect.objectContaining({ count: 2, _synced: false })
 			);
-			// The server owns the count: atomic increment, not an absolute value.
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({
 					op: 'increment',
 					table: 'habit_completions',
 					recordId: 'c1',
-					payload: { habitId, localDate: date }
+					payload: { habitId: 'h1', localDate: '2024-01-15' }
 				})
 			);
-			expect(sendMock).toHaveBeenCalledWith('/api/paced/habits/h1/complete', {
-				method: 'POST',
-				body: { localDate: date }
-			});
-			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'c1', count: 2, _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+			expect(result.count).toBe(2);
 		});
 
-		it('keeps _synced: false when PB create fails', async () => {
-			const habitId = 'h1';
-			const date = '2024-01-15';
-			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
-			});
-			mockDb.habitCompletions.add.mockResolvedValue(TEST_UUID);
-			const pbCollectionMock = {
-				create: vi.fn().mockRejectedValue(new Error('Network error')),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-
-			const result = await dataLayer.completeHabit(habitId, date, 'u1');
-
-			expect(mockDb.habitCompletions.add).toHaveBeenCalledWith(
-				expect.objectContaining({ _synced: false })
-			);
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
-			expect(result._synced).toBe(false);
-		});
-	});
-
-	describe('deleteCompletion', () => {
-		it('deletes from Dexie and PB, marksSynced on success', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockResolvedValue(undefined),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habitCompletions.delete.mockResolvedValue(undefined);
-
+		it('deleteCompletion: local delete + queued delete + drain', async () => {
 			await dataLayer.deleteCompletion('c1');
 
 			expect(mockDb.habitCompletions.delete).toHaveBeenCalledWith('c1');
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({ op: 'delete', table: 'habit_completions', recordId: 'c1' })
 			);
-			expect(pb.collection).toHaveBeenCalledWith('habit_completions');
-			expect(pbCollectionMock.delete).toHaveBeenCalledWith('c1');
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not restore local record when PB delete fails', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockRejectedValue(new Error('Network error')),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.habitCompletions.delete.mockResolvedValue(undefined);
-
-			await dataLayer.deleteCompletion('c1');
-
-			expect(mockDb.habitCompletions.delete).toHaveBeenCalledWith('c1');
-			expect(mockDb.habitCompletions.add).not.toHaveBeenCalled();
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('deleteDailyCompletions', () => {
-		it('deletes completions for habit+date from Dexie and PB, marksSynced', async () => {
-			const habitId = 'h1';
-			const date = '2024-01-15';
-			const completions = [
-				{ id: 'c1', habitId, localDate: date, count: 1 },
-				{ id: 'c2', habitId, localDate: date, count: 2 }
-			];
+		it('deleteDailyCompletions: deletes each completion for that day and queues them', async () => {
 			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(completions) })
-			});
-			const pbCollectionMock = {
-				delete: vi.fn().mockResolvedValue(undefined),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-
-			await dataLayer.deleteDailyCompletions(habitId, date);
-
-			expect(mockDb.habitCompletions.delete).toHaveBeenCalledWith('c1');
-			expect(mockDb.habitCompletions.delete).toHaveBeenCalledWith('c2');
-			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'delete', table: 'habit_completions', recordId: 'c1' })
-			);
-			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'delete', table: 'habit_completions', recordId: 'c2' })
-			);
-			expect(pb.collection).toHaveBeenCalledWith('habit_completions');
-			expect(pbCollectionMock.delete).toHaveBeenCalledWith('c1');
-			expect(pbCollectionMock.delete).toHaveBeenCalledWith('c2');
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledTimes(2);
-		});
-
-		it('does nothing when no completions exist for habit+date', async () => {
-			mockDb.habitCompletions.where.mockReturnValue({
-				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
-			});
+				equals: vi.fn().mockReturnValue({
+					toArray: vi.fn().mockResolvedValue([
+						{ id: 'c1', localDate: '2024-01-15 00:00:00.000Z' },
+						{ id: 'c2', localDate: '2024-01-14 00:00:00.000Z' }
+					])
+				})
+			} as any);
 
 			await dataLayer.deleteDailyCompletions('h1', '2024-01-15');
 
-			expect(mockDb.habitCompletions.delete).not.toHaveBeenCalled();
+			expect(mockDb.habitCompletions.delete).toHaveBeenCalledWith('c1');
+			expect(mockDb.habitCompletions.delete).not.toHaveBeenCalledWith('c2');
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+		});
+
+		it('deleteDailyCompletions: nothing to delete → no queue item, no drain', async () => {
+			mockDb.habitCompletions.where.mockReturnValue({
+				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) })
+			} as any);
+
+			await dataLayer.deleteDailyCompletions('h1', '2024-01-15');
+
 			expect(mockSyncQueue.enqueue).not.toHaveBeenCalled();
+			expect(triggerDrain).not.toHaveBeenCalled();
 		});
-	});
 
-	describe('createTask', () => {
-		it('adds task to Dexie with _synced: false, writes to PB, replaces ID, marksSynced on success', async () => {
-			const data = {
-				title: 'Test Task',
-				userId: 'u1',
-				status: 'todo',
-				priority: 'medium',
-				size: 'M',
-				description: '',
-				projectId: null,
-				dueDate: null,
-				reminderDateTime: null,
-				reminderEnabled: false
-			};
-			const pbResult = { id: 'server-task-id', ...data };
-			const pbCollectionMock = {
-				create: vi.fn().mockResolvedValue(pbResult),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.tasks.add.mockResolvedValue(TEST_UUID);
-			mockDb.tasks.get.mockImplementation(async (id: string) => {
-				if (id === TEST_UUID)
-					return { id: TEST_UUID, ...data, _synced: false, _updatedAt: 100 } as any;
-				if (id === 'server-task-id')
-					return { id: 'server-task-id', ...data, _synced: true, _updatedAt: 200 } as any;
-				return undefined;
-			});
+		it('createTask: client id queued with the create', async () => {
+			mockDb.tasks.add.mockResolvedValue(CLIENT_ID);
+			mockDb.tasks.get.mockResolvedValue(undefined);
 
-			const result = await dataLayer.createTask(data);
+			const result = await dataLayer.createTask({ title: 'Write', userId: 'u1' });
 
-			expect(mockDb.tasks.add).toHaveBeenCalledWith(
-				expect.objectContaining({ id: TEST_UUID, _synced: false })
-			);
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'create', table: 'tasks', recordId: TEST_UUID })
+				expect.objectContaining({
+					op: 'create',
+					table: 'tasks',
+					recordId: CLIENT_ID,
+					payload: expect.objectContaining({ id: CLIENT_ID })
+				})
 			);
-			expect(pb.collection).toHaveBeenCalledWith('tasks');
-			expect(pbCollectionMock.create).toHaveBeenCalledWith(data);
-			expect(mockDb.tasks.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'server-task-id' })
-			);
-			expect(mockDb.tasks.put).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: 'server-task-id', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-			expect(result.id).toBe('server-task-id');
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+			expect(result.id).toBe(CLIENT_ID);
 		});
-	});
 
-	describe('updateTask', () => {
-		it('updates task in Dexie with _synced: false, then PB, marks _synced: true, marksSynced', async () => {
-			const changes = { title: 'Updated' };
-			const pbResult = { id: 't1', ...changes };
-			const pbCollectionMock = {
-				update: vi.fn().mockResolvedValue(pbResult),
-				create: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
+		it('updateTask: queues the partial payload and returns the local row', async () => {
 			mockDb.tasks.update.mockResolvedValue(1);
+			mockDb.tasks.get.mockResolvedValue({ id: 't1', status: 'done' } as any);
 
-			const result = await dataLayer.updateTask('t1', changes);
+			await dataLayer.updateTask('t1', { status: 'done' });
 
-			expect(mockDb.tasks.update).toHaveBeenCalledWith(
-				't1',
-				expect.objectContaining({ ...changes, _synced: false })
-			);
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'update', table: 'tasks', recordId: 't1' })
+				expect.objectContaining({
+					op: 'update',
+					table: 'tasks',
+					recordId: 't1',
+					payload: { status: 'done' }
+				})
 			);
-			expect(pb.collection).toHaveBeenCalledWith('tasks');
-			expect(pbCollectionMock.update).toHaveBeenCalledWith('t1', changes);
-			expect(mockDb.tasks.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 't1', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
-	});
 
-	describe('deleteTask', () => {
-		it('deletes from Dexie and PB, marksSynced on success', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockResolvedValue(undefined),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.tasks.delete.mockResolvedValue(undefined);
-
+		it('deleteTask: local delete + queued delete + drain', async () => {
 			await dataLayer.deleteTask('t1');
 
 			expect(mockDb.tasks.delete).toHaveBeenCalledWith('t1');
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({ op: 'delete', table: 'tasks', recordId: 't1' })
 			);
-			expect(pb.collection).toHaveBeenCalledWith('tasks');
-			expect(pbCollectionMock.delete).toHaveBeenCalledWith('t1');
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not restore local record when PB delete fails (offline-tolerant)', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockRejectedValue(new Error('Network error')),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.tasks.delete.mockResolvedValue(undefined);
-
-			await dataLayer.deleteTask('t1');
-
-			expect(mockDb.tasks.delete).toHaveBeenCalledWith('t1');
-			expect(mockDb.tasks.put).not.toHaveBeenCalled();
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('createProject', () => {
-		it('adds project to Dexie with _synced: false, then PB, replaces ID, marksSynced on success', async () => {
-			const data = { name: 'Work', userId: 'u1', description: '', color: 'blue', status: 'active' };
-			const pbResult = { id: 'server-proj-id', ...data };
-			const pbCollectionMock = {
-				create: vi.fn().mockResolvedValue(pbResult),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.projects.add.mockResolvedValue(TEST_UUID);
-			mockDb.projects.get.mockImplementation(async (id: string) => {
-				if (id === TEST_UUID)
-					return { id: TEST_UUID, ...data, _synced: false, _updatedAt: 100 } as any;
-				if (id === 'server-proj-id')
-					return { id: 'server-proj-id', ...data, _synced: true, _updatedAt: 200 } as any;
-				return undefined;
-			});
-
-			const result = await dataLayer.createProject(data);
-
-			expect(mockDb.projects.add).toHaveBeenCalledWith(
-				expect.objectContaining({ id: TEST_UUID, _synced: false })
-			);
-			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'create', table: 'projects', recordId: TEST_UUID })
-			);
-			expect(pb.collection).toHaveBeenCalledWith('projects');
-			expect(pbCollectionMock.create).toHaveBeenCalledWith(data);
-			expect(mockDb.projects.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'server-proj-id' })
-			);
-			expect(mockDb.projects.put).toHaveBeenLastCalledWith(
-				expect.objectContaining({ id: 'server-proj-id', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-			expect(result.id).toBe('server-proj-id');
-		});
-
-		it('normalises a Proxy payload (Svelte $state) so Dexie can structured-clone it', async () => {
-			// Regression: CreateProjectModal passed its `$state` sharedEmails array
-			// (a Proxy) straight into createProject; IndexedDB.add then threw
-			// DataCloneError and the project was never created.
-			const sharedWith = new Proxy(['mate@example.com'], {});
-			const data = new Proxy({ name: 'Shared', userId: 'u1', sharedWith }, {}) as unknown as Record<
-				string,
-				unknown
-			>;
-			const pbCollectionMock = {
-				create: vi.fn().mockResolvedValue({
-					id: 'server-proj-id',
-					name: 'Shared',
-					userId: 'u1',
-					sharedWith: ['mate@example.com']
-				}),
-				update: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.projects.add.mockResolvedValue(TEST_UUID);
+		it('createProject: client id queued; a Svelte Proxy payload is normalised for Dexie', async () => {
+			mockDb.projects.add.mockResolvedValue(CLIENT_ID);
 			mockDb.projects.get.mockResolvedValue(undefined);
-
-			await dataLayer.createProject(data);
-
-			const stored = mockDb.projects.add.mock.calls[0][0];
-			expect(() => structuredClone(stored)).not.toThrow();
-			expect(stored.sharedWith).toEqual(['mate@example.com']);
-			const queued = mockSyncQueue.enqueue.mock.calls[0][0];
-			expect(() => structuredClone(queued)).not.toThrow();
-		});
-	});
-
-	describe('updateProject', () => {
-		it('updates project in Dexie with _synced: false, then PB, marks _synced: true, marksSynced', async () => {
-			const changes = { name: 'Updated Project' };
-			const pbResult = { id: 'p1', ...changes };
-			const pbCollectionMock = {
-				update: vi.fn().mockResolvedValue(pbResult),
-				create: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.projects.update.mockResolvedValue(1);
-
-			const result = await dataLayer.updateProject('p1', changes);
-
-			expect(mockDb.projects.update).toHaveBeenCalledWith(
-				'p1',
-				expect.objectContaining({ ...changes, _synced: false })
+			const proxied = new Proxy(
+				{ name: 'Work', userId: 'u1' },
+				{
+					get(target, prop) {
+						return target[prop as keyof typeof target];
+					}
+				}
 			);
+
+			await dataLayer.createProject(proxied);
+
+			const added = mockDb.projects.add.mock.calls[0][0];
+			expect(added.id).toBe(CLIENT_ID);
+			expect(() => structuredClone(added)).not.toThrow();
+		});
+
+		it('updateProject / deleteProject: queue the write and drain', async () => {
+			mockDb.projects.update.mockResolvedValue(1);
+			mockDb.projects.get.mockResolvedValue({ id: 'p1' } as any);
+
+			await dataLayer.updateProject('p1', { name: 'Renamed' });
+			await dataLayer.deleteProject('p1');
+
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({ op: 'update', table: 'projects', recordId: 'p1' })
 			);
-			expect(pb.collection).toHaveBeenCalledWith('projects');
-			expect(pbCollectionMock.update).toHaveBeenCalledWith('p1', changes);
-			expect(mockDb.projects.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'p1', _synced: true })
-			);
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-			expect(result._synced).toBe(true);
-		});
-	});
-
-	describe('deleteProject', () => {
-		it('deletes from Dexie and PB, marksSynced on success', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockResolvedValue(undefined),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.projects.delete.mockResolvedValue(undefined);
-
-			await dataLayer.deleteProject('p1');
-
-			expect(mockDb.projects.delete).toHaveBeenCalledWith('p1');
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
 				expect.objectContaining({ op: 'delete', table: 'projects', recordId: 'p1' })
 			);
-			expect(pb.collection).toHaveBeenCalledWith('projects');
-			expect(pbCollectionMock.delete).toHaveBeenCalledWith('p1');
-			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
-		});
-
-		it('does not restore local record when PB delete fails (offline-tolerant)', async () => {
-			const pbCollectionMock = {
-				delete: vi.fn().mockRejectedValue(new Error('Network error')),
-				create: vi.fn(),
-				update: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
-			mockDb.projects.delete.mockResolvedValue(undefined);
-
-			await dataLayer.deleteProject('p1');
-
-			expect(mockDb.projects.delete).toHaveBeenCalledWith('p1');
-			expect(mockDb.projects.put).not.toHaveBeenCalled();
-			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
+			expect(triggerDrain).toHaveBeenCalledTimes(2);
 		});
 	});
 

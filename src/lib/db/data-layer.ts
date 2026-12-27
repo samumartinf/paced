@@ -1,6 +1,8 @@
 import { db } from '$lib/db/schema';
 import { pb } from '$lib/pocketbase';
 import { syncQueue } from '$lib/db/sync-queue';
+import { triggerDrain } from '$lib/db/sync-trigger';
+import { generateRecordId } from '$lib/utils/record-id';
 import { getUser } from '$lib/stores/auth-pocketbase.svelte';
 import { useDexieReads } from '$lib/db/flags';
 import { getLocalDateString } from '$lib/utils/date-utils';
@@ -22,6 +24,20 @@ function plainClone<T>(value: T): T {
 	} catch {
 		return JSON.parse(JSON.stringify(value)) as T;
 	}
+}
+
+/**
+ * Queue one write. The sync queue is the only writer to PocketBase (SYNC-3):
+ * the record already exists locally under a client-generated PocketBase id,
+ * so a retry after a lost response hits the same id instead of duplicating.
+ */
+async function queueWrite(
+	op: 'create' | 'update' | 'delete' | 'increment',
+	table: 'habits' | 'tasks' | 'projects' | 'habit_completions',
+	recordId: string,
+	payload: Record<string, unknown>
+): Promise<void> {
+	await syncQueue.enqueue({ op, table, recordId, payload, timestamp: Date.now() });
 }
 
 // Shared projects are visible to the people listed in `sharedWith`
@@ -62,6 +78,13 @@ function getDexieTable(table: string) {
 	}
 }
 
+/**
+ * Remap a locally-created record to the server-assigned id.
+ *
+ * With client-generated ids (SYNC-3) new creates already carry their final
+ * PocketBase id, so this only runs for queue items written by older app
+ * versions (uuid ids) still pending on a device. Kept for one release.
+ */
 export async function replaceLocalId(
 	table: string,
 	localId: string,
@@ -250,88 +273,37 @@ export const dataLayer = {
 	},
 
 	async createHabit(data: Record<string, unknown>): Promise<HabitRecord> {
-		const localId = crypto.randomUUID();
-		const now = Date.now();
-		const plainData = plainClone(data);
-		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as HabitRecord;
+		const id = generateRecordId();
+		const record = {
+			id,
+			...plainClone(data),
+			_synced: false,
+			_updatedAt: Date.now()
+		} as HabitRecord;
 		await db.habits.add(record);
-		const qid = await syncQueue.enqueue({
-			op: 'create',
-			table: 'habits',
-			recordId: localId,
-			payload: record as unknown as Record<string, unknown>,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('habits').create(plainData as any);
-			const serverId = pbRecord.id;
-			await replaceLocalId('habits', localId, serverId);
-			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
-			await db.habits.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch (e) {
-			console.error('[dataLayer.createHabit] PocketBase create failed:', e);
-			return record;
-		}
+		await queueWrite('create', 'habits', id, record as unknown as Record<string, unknown>);
+		await triggerDrain();
+		return (await db.habits.get(id)) ?? record;
 	},
 
 	async updateHabit(id: string, data: Record<string, unknown>): Promise<HabitRecord> {
-		const now = Date.now();
 		const plainData = plainClone(data);
-		await db.habits.update(id, { ...plainData, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({
-			op: 'update',
-			table: 'habits',
-			recordId: id,
-			payload: plainData,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('habits').update(id, plainData);
-			const mapped = pbToHabit(pbRecord as unknown as Record<string, unknown>);
-			await db.habits.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch {
-			const record = await db.habits.get(id);
-			return { ...record, _synced: false } as HabitRecord;
-		}
+		await db.habits.update(id, { ...plainData, _synced: false, _updatedAt: Date.now() });
+		await queueWrite('update', 'habits', id, plainData);
+		await triggerDrain();
+		const record = await db.habits.get(id);
+		return (record ?? { id, ...plainData }) as HabitRecord;
 	},
 
 	async deleteHabit(id: string): Promise<void> {
 		const completions = await db.habitCompletions.where('habitId').equals(id).toArray();
 		for (const comp of completions) {
 			await db.habitCompletions.delete(comp.id);
-			const cqid = await syncQueue.enqueue({
-				op: 'delete',
-				table: 'habit_completions',
-				recordId: comp.id,
-				payload: { id: comp.id },
-				timestamp: Date.now()
-			});
-			try {
-				await pb.collection('habit_completions').delete(comp.id);
-				await syncQueue.markSynced(cqid);
-			} catch (e: any) {
-				if (e?.status === 404) await syncQueue.markSynced(cqid);
-			}
+			await queueWrite('delete', 'habit_completions', comp.id, { id: comp.id });
 		}
-
 		await db.habits.delete(id);
-		const qid = await syncQueue.enqueue({
-			op: 'delete',
-			table: 'habits',
-			recordId: id,
-			payload: { id },
-			timestamp: Date.now()
-		});
-		try {
-			await pb.collection('habits').delete(id);
-			await syncQueue.markSynced(qid);
-		} catch (e: any) {
-			if (e?.status === 404) await syncQueue.markSynced(qid);
-		}
+		await queueWrite('delete', 'habits', id, { id });
+		await triggerDrain();
 	},
 
 	async completeHabit(
@@ -346,97 +318,47 @@ export const dataLayer = {
 		});
 
 		if (existingCompletion) {
-			const newCount = (existingCompletion.count || 0) + 1;
+			// The server owns the count: the increment route adds 1 atomically
+			// (SYNC-5c); two devices completing the same habit on one day must
+			// not both write "my count + 1".
 			await db.habitCompletions.update(existingCompletion.id, {
-				count: newCount,
+				count: (existingCompletion.count || 0) + 1,
 				_synced: false,
 				_updatedAt: Date.now()
 			});
-			// The server owns the count: ask it to increment atomically rather than
-			// sending "my count + 1", which lost an increment when two devices
-			// completed the same habit on the same day (SYNC-5c).
-			const qid = await syncQueue.enqueue({
-				op: 'increment',
-				table: 'habit_completions',
-				recordId: existingCompletion.id,
-				payload: { habitId, localDate: date },
-				timestamp: Date.now()
-			});
-			try {
-				const pbRecord = (await pb.send(`/api/paced/habits/${habitId}/complete`, {
-					method: 'POST',
-					body: { localDate: date }
-				})) as unknown as Record<string, unknown>;
-				const mapped = pbToCompletion(pbRecord);
-				if (mapped.id !== existingCompletion.id) {
-					// A completion created offline still had its local id; keep the queue
-					// and local row pointing at the server id.
-					await replaceLocalId('habit_completions', existingCompletion.id, mapped.id);
-				}
-				await db.habitCompletions.put(mapped);
-				await syncQueue.markSynced(qid);
-				return mapped;
-			} catch (e) {
-				console.error('[dataLayer.completeHabit] PocketBase increment failed:', e);
-				return { ...existingCompletion, count: newCount, _synced: false } as HabitCompletionRecord;
-			}
-		} else {
-			const localId = crypto.randomUUID();
-			const now = Date.now();
-			const record = {
-				id: localId,
+			await queueWrite('increment', 'habit_completions', existingCompletion.id, {
 				habitId,
-				localDate: date,
-				count: 1,
-				userId,
-				_synced: false,
-				_updatedAt: now
-			} as HabitCompletionRecord;
-			await db.habitCompletions.add(record);
-			const qid = await syncQueue.enqueue({
-				op: 'create',
-				table: 'habit_completions',
-				recordId: localId,
-				payload: record as unknown as Record<string, unknown>,
-				timestamp: Date.now()
+				localDate: date
 			});
-			try {
-				const pbRecord = await pb.collection('habit_completions').create({
-					habitId,
-					userId,
-					localDate: date,
-					completionCount: 1,
-					completedAt: new Date().toISOString(),
-					timezoneOffsetInMinutes: new Date().getTimezoneOffset()
-				} as any);
-				const serverId = pbRecord.id;
-				await replaceLocalId('habit_completions', localId, serverId);
-				const mapped = pbToCompletion(pbRecord as unknown as Record<string, unknown>);
-				await db.habitCompletions.put(mapped);
-				await syncQueue.markSynced(qid);
-				return mapped;
-			} catch (e) {
-				console.error('[dataLayer.completeHabit] PocketBase create failed:', e);
-				return record;
-			}
+			await triggerDrain();
+			return (await db.habitCompletions.get(existingCompletion.id)) ?? existingCompletion;
 		}
+
+		const id = generateRecordId();
+		const record = {
+			id,
+			habitId,
+			localDate: date,
+			count: 1,
+			userId,
+			_synced: false,
+			_updatedAt: Date.now()
+		} as HabitCompletionRecord;
+		await db.habitCompletions.add(record);
+		await queueWrite(
+			'create',
+			'habit_completions',
+			id,
+			record as unknown as Record<string, unknown>
+		);
+		await triggerDrain();
+		return (await db.habitCompletions.get(id)) ?? record;
 	},
 
 	async deleteCompletion(id: string): Promise<void> {
 		await db.habitCompletions.delete(id);
-		const qid = await syncQueue.enqueue({
-			op: 'delete',
-			table: 'habit_completions',
-			recordId: id,
-			payload: { id },
-			timestamp: Date.now()
-		});
-		try {
-			await pb.collection('habit_completions').delete(id);
-			await syncQueue.markSynced(qid);
-		} catch (e: any) {
-			if (e?.status === 404) await syncQueue.markSynced(qid);
-		}
+		await queueWrite('delete', 'habit_completions', id, { id });
+		await triggerDrain();
 	},
 
 	async deleteDailyCompletions(habitId: string, date: string): Promise<void> {
@@ -447,157 +369,66 @@ export const dataLayer = {
 		});
 		for (const completion of toDelete) {
 			await db.habitCompletions.delete(completion.id);
-			const qid = await syncQueue.enqueue({
-				op: 'delete',
-				table: 'habit_completions',
-				recordId: completion.id,
-				payload: { id: completion.id },
-				timestamp: Date.now()
-			});
-			try {
-				await pb.collection('habit_completions').delete(completion.id);
-				await syncQueue.markSynced(qid);
-			} catch (e: any) {
-				if (e?.status === 404) await syncQueue.markSynced(qid);
-				console.warn(
-					'[dataLayer.deleteDailyCompletions] PB delete failed (record may not exist on server):',
-					e
-				);
-			}
+			await queueWrite('delete', 'habit_completions', completion.id, { id: completion.id });
 		}
+		if (toDelete.length > 0) await triggerDrain();
 	},
 
 	async createTask(data: Record<string, unknown>): Promise<TaskRecord> {
-		const localId = crypto.randomUUID();
-		const now = Date.now();
-		const plainData = plainClone(data);
-		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as TaskRecord;
+		const id = generateRecordId();
+		const record = {
+			id,
+			...plainClone(data),
+			_synced: false,
+			_updatedAt: Date.now()
+		} as TaskRecord;
 		await db.tasks.add(record);
-		const qid = await syncQueue.enqueue({
-			op: 'create',
-			table: 'tasks',
-			recordId: localId,
-			payload: record as unknown as Record<string, unknown>,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('tasks').create(plainData as any);
-			const serverId = pbRecord.id;
-			await replaceLocalId('tasks', localId, serverId);
-			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
-			await db.tasks.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch (e) {
-			console.error('[dataLayer.createTask] PocketBase create failed:', e);
-			return record;
-		}
+		await queueWrite('create', 'tasks', id, record as unknown as Record<string, unknown>);
+		await triggerDrain();
+		return (await db.tasks.get(id)) ?? record;
 	},
 
 	async updateTask(id: string, data: Record<string, unknown>): Promise<TaskRecord> {
-		const now = Date.now();
 		const plainData = plainClone(data);
-		await db.tasks.update(id, { ...plainData, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({
-			op: 'update',
-			table: 'tasks',
-			recordId: id,
-			payload: plainData,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('tasks').update(id, plainData);
-			const mapped = pbToTask(pbRecord as unknown as Record<string, unknown>);
-			await db.tasks.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch {
-			const record = await db.tasks.get(id);
-			return { ...record, _synced: false } as TaskRecord;
-		}
+		await db.tasks.update(id, { ...plainData, _synced: false, _updatedAt: Date.now() });
+		await queueWrite('update', 'tasks', id, plainData);
+		await triggerDrain();
+		const record = await db.tasks.get(id);
+		return (record ?? { id, ...plainData }) as TaskRecord;
 	},
 
 	async deleteTask(id: string): Promise<void> {
 		await db.tasks.delete(id);
-		const qid = await syncQueue.enqueue({
-			op: 'delete',
-			table: 'tasks',
-			recordId: id,
-			payload: { id },
-			timestamp: Date.now()
-		});
-		try {
-			await pb.collection('tasks').delete(id);
-			await syncQueue.markSynced(qid);
-		} catch (e: any) {
-			if (e?.status === 404) await syncQueue.markSynced(qid);
-		}
+		await queueWrite('delete', 'tasks', id, { id });
+		await triggerDrain();
 	},
 
 	async createProject(data: Record<string, unknown>): Promise<ProjectRecord> {
-		const localId = crypto.randomUUID();
-		const now = Date.now();
-		const plainData = plainClone(data);
-		const record = { id: localId, ...plainData, _synced: false, _updatedAt: now } as ProjectRecord;
+		const id = generateRecordId();
+		const record = {
+			id,
+			...plainClone(data),
+			_synced: false,
+			_updatedAt: Date.now()
+		} as ProjectRecord;
 		await db.projects.add(record);
-		const qid = await syncQueue.enqueue({
-			op: 'create',
-			table: 'projects',
-			recordId: localId,
-			payload: record as unknown as Record<string, unknown>,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('projects').create(plainData as any);
-			const serverId = pbRecord.id;
-			await replaceLocalId('projects', localId, serverId);
-			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
-			await db.projects.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch (e) {
-			console.error('[dataLayer.createProject] PocketBase create failed:', e);
-			return record;
-		}
+		await queueWrite('create', 'projects', id, record as unknown as Record<string, unknown>);
+		await triggerDrain();
+		return (await db.projects.get(id)) ?? record;
 	},
 
 	async updateProject(id: string, data: Record<string, unknown>): Promise<ProjectRecord> {
-		const now = Date.now();
 		const plainData = plainClone(data);
-		await db.projects.update(id, { ...plainData, _synced: false, _updatedAt: now });
-		const qid = await syncQueue.enqueue({
-			op: 'update',
-			table: 'projects',
-			recordId: id,
-			payload: plainData,
-			timestamp: Date.now()
-		});
-		try {
-			const pbRecord = await pb.collection('projects').update(id, plainData);
-			const mapped = pbToProject(pbRecord as unknown as Record<string, unknown>);
-			await db.projects.put(mapped);
-			await syncQueue.markSynced(qid);
-			return mapped;
-		} catch {
-			const record = await db.projects.get(id);
-			return { ...record, _synced: false } as ProjectRecord;
-		}
+		await db.projects.update(id, { ...plainData, _synced: false, _updatedAt: Date.now() });
+		await queueWrite('update', 'projects', id, plainData);
+		await triggerDrain();
+		const record = await db.projects.get(id);
+		return (record ?? { id, ...plainData }) as ProjectRecord;
 	},
 
 	async deleteProject(id: string): Promise<void> {
 		await db.projects.delete(id);
-		const qid = await syncQueue.enqueue({
-			op: 'delete',
-			table: 'projects',
-			recordId: id,
-			payload: { id },
-			timestamp: Date.now()
-		});
-		try {
-			await pb.collection('projects').delete(id);
-			await syncQueue.markSynced(qid);
-		} catch (e: any) {
-			if (e?.status === 404) await syncQueue.markSynced(qid);
-		}
+		await queueWrite('delete', 'projects', id, { id });
+		await triggerDrain();
 	}
 };
