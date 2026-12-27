@@ -157,6 +157,30 @@ describe('Tasks Store', () => {
 				expect.objectContaining({ title: 'Updated Task' })
 			);
 		});
+
+		it('sends only the fields that changed (no whole-record clobber)', async () => {
+			const updatedTask = { ...mockTask, status: 'done' as const };
+
+			mockDataLayer.getTasks.mockResolvedValue([mockTask]);
+			mockDataLayer.getProjects.mockResolvedValue([]);
+			mockDataLayer.updateTask.mockResolvedValue(updatedTask);
+
+			await tasksActions.fetchAll();
+			await tasksActions.updateTask(updatedTask);
+
+			expect(mockDataLayer.updateTask).toHaveBeenCalledWith(mockTask.id, { status: 'done' });
+		});
+
+		it('sends nothing when no field changed', async () => {
+			mockDataLayer.getTasks.mockResolvedValue([mockTask]);
+			mockDataLayer.getProjects.mockResolvedValue([]);
+
+			await tasksActions.fetchAll();
+			const result = await tasksActions.updateTask({ ...mockTask });
+
+			expect(mockDataLayer.updateTask).not.toHaveBeenCalled();
+			expect(result).toEqual(mockTask);
+		});
 	});
 
 	describe('deleteTask', () => {

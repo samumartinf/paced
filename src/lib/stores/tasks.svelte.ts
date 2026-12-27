@@ -13,6 +13,35 @@ import { dataLayer } from '$lib/db/data-layer';
 import { liveQuery } from 'dexie';
 import { db } from '$lib/db/schema';
 
+// Fields a task update may carry. Only the ones that actually changed are sent
+// (see updateTask): a status change on one device must not overwrite a title
+// edited on another device or an offline edit that synced in between.
+const TASK_UPDATABLE_FIELDS = [
+	'title',
+	'description',
+	'status',
+	'priority',
+	'size',
+	'dueDate',
+	'projectId',
+	'labels',
+	'effortCount',
+	'lastNotificationId',
+	'reminderEnabled',
+	'reminderDateTime',
+	'reminderType'
+] as const;
+
+/** How PocketBase stores the value: undefined/null stay null, description ''. */
+function normaliseTaskField(
+	field: (typeof TASK_UPDATABLE_FIELDS)[number],
+	value: unknown
+): unknown {
+	if (field === 'description') return value || '';
+	if (field === 'reminderEnabled') return value || false;
+	return value ?? null;
+}
+
 let internalTasks = $state<Task[]>([]);
 let internalProjects = $state<Project[]>([]);
 let internalIsLoading = $state(false);
@@ -301,6 +330,26 @@ export const tasksActions = {
 			throw new Error('Task not found');
 		}
 
+		// Send only what changed. Sending the whole task (the old behaviour)
+		// overwrites every other field with this device's copy, losing a
+		// concurrent edit from another device or an offline edit that synced in
+		// between (docs: whole-record LWW clobbering).
+		const updateData: Record<string, unknown> = {};
+		for (const field of TASK_UPDATABLE_FIELDS) {
+			const next = normaliseTaskField(
+				field,
+				(updatedTask as unknown as Record<string, unknown>)[field]
+			);
+			const prev = normaliseTaskField(
+				field,
+				(originalTask as unknown as Record<string, unknown>)[field]
+			);
+			if (next !== prev) updateData[field] = next;
+		}
+		if (Object.keys(updateData).length === 0) {
+			return originalTask;
+		}
+
 		// Optimistically update UI
 		const optimisticTask = { ...updatedTask, updatedAt: toPocketBaseDate() };
 		internalTasks = internalTasks.map((t) => (t.id === updatedTask.id ? optimisticTask : t));
@@ -309,23 +358,7 @@ export const tasksActions = {
 			internalIsLoading = true;
 			internalError = null;
 
-			// Convert undefined values to null/empty strings so PocketBase actually clears them
-			const updateData = {
-				...updatedTask,
-				projectId: updatedTask.projectId || null,
-				dueDate: updatedTask.dueDate || null,
-				size: updatedTask.size || null,
-				description: updatedTask.description || '',
-				reminderEnabled: updatedTask.reminderEnabled || false,
-				reminderDateTime: updatedTask.reminderDateTime || null,
-				reminderType: updatedTask.reminderType || null,
-				lastNotificationId: updatedTask.lastNotificationId || null
-			};
-
-			const task = await dataLayer.updateTask(
-				updatedTask.id,
-				updateData as unknown as Record<string, unknown>
-			);
+			const task = await dataLayer.updateTask(updatedTask.id, updateData);
 			const deserializedTask = task as unknown as Task;
 
 			// Replace optimistic update with server response
