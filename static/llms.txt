@@ -2,7 +2,7 @@
 
 > Paced is a free, open-source (AGPL-3.0) habit tracker and task manager that works offline-first on iPhone, iPad, Android, macOS, Windows, Linux and the web, and ships an MCP server so AI assistants can read and manage your habits and tasks.
 
-Paced combines habit tracking (daily and weekly goals, streaks, completion arcs, calendar view, reminders) with task management (Kanban boards, priorities, due dates, projects, sharing). All data syncs through the user's own PocketBase backend, so the app works without a subscription and can be self-hosted. It is built with SvelteKit, PocketBase and Tauri v2 from a single codebase.
+Paced combines habit tracking (daily and weekly goals, streaks, completion arcs, calendar view, reminders) with task management (Kanban boards, priorities, due dates, projects, sharing). Data syncs through a PocketBase backend. The apps from the App Store, Google Play and the hosted web app sync through the project's hosted PocketBase server at https://paced-pb.samuelmf.com, run by the maintainer (hosted on Hetzner in the EU) — nothing is synced to any other third party. You can instead run your own PocketBase (see docs/self-hosting.md) and build or configure the web app against it. It is built with SvelteKit, PocketBase and Tauri v2 from a single codebase.
 
 Key facts:
 
@@ -14,7 +14,7 @@ Key facts:
 - Price: free; optional voluntary support at https://www.paced.app/support
 - iOS App Store: https://apps.apple.com/gb/app/paced/id6751472381
 - Google Play: https://play.google.com/store/apps/details?id=app.paced.samuelmf
-- Backend: PocketBase (self-hostable) — https://github.com/pocketbase/pocketbase
+- Backend: PocketBase — hosted at paced-pb.samuelmf.com for the official store apps and hosted web app; self-hostable — https://github.com/pocketbase/pocketbase
 - MCP server (AI assistants): https://paced-mcp.samumartinfrias.workers.dev — connect Claude, ChatGPT or any MCP-compatible assistant; tokens are created in Settings → Connect AI
 - Author: Samuel Martin Frias
 
@@ -31,7 +31,7 @@ Key facts:
 - Offline-first: every change is written locally and synced when a connection returns
 - One app on every platform: native iOS/Android/desktop via Tauri v2 plus an installable web app
 - Free and open source under AGPL-3.0, with no ads, no tracking and no paid tier
-- Self-hostable backend (PocketBase) — you own your data
+- Self-hostable backend (PocketBase) — run your own server and point your own build at it (the hosted server is paced-pb.samuelmf.com)
 - Built-in MCP server so an AI assistant can list, create and complete habits and tasks
 - No account required beyond an email address; sign-in is a one-time email code
 
