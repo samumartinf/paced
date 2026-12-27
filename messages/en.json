@@ -440,5 +440,21 @@
 	"habit_schedule_reminder_monthly": "On the scheduled day",
 	"habit_not_scheduled_today": "Not scheduled today ({count})",
 	"habits_state_off": "Not scheduled",
-	"habits_quota_aria": "{done} of {goal} this week"
+	"habits_quota_aria": "{done} of {goal} this week",
+	"offline_toast_title": "You're offline",
+	"offline_toast_description": "Changes are saved on this device and will sync when you're back online.",
+	"offline_badge_offline": "Offline",
+	"offline_badge_offline_with_changes": "Offline — {count} saved to sync later",
+	"offline_badge_syncing": "Syncing {count} changes…",
+	"offline_badge_synced": "All changes synced",
+	"offline_badge_needs_attention": "{count} changes need attention",
+	"offline_back_online_title": "Back online",
+	"offline_back_online_synced": "All changes synced.",
+	"offline_back_online_syncing": "Syncing {count} saved changes…",
+	"offline_back_online_needs_attention": "{count} changes couldn't be saved — review them.",
+	"offline_attention_title": "Changes that need attention",
+	"offline_attention_description": "The server rejected these changes. Retry them, or discard them to remove them from the sync queue.",
+	"offline_attention_retry": "Retry",
+	"offline_attention_discard": "Discard",
+	"offline_attention_close": "Close"
 }
