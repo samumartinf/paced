@@ -622,7 +622,7 @@ describe('SyncEngine', () => {
 			await engine.pullChanges();
 
 			expect(mockDb.syncMeta.put).toHaveBeenCalledWith({
-				key: 'last_sync_token',
+				key: 'last_sync_token:habits',
 				// PB date format (space, not 'T') so filter comparisons work
 				value: '2024-06-15 12:30:00.000Z'
 			});
@@ -788,6 +788,154 @@ describe('SyncEngine', () => {
 			engine.start();
 			engine.stop();
 			expect(() => engine.stop()).not.toThrow();
+		});
+	});
+
+	describe('per-table cursors', () => {
+		it('does not advance a failed table and recovers its rows on the next pull', async () => {
+			const store: Record<string, string> = {
+				'last_sync_token:habits': '2024-06-15 12:30:00.000Z',
+				'last_sync_token:tasks': '2024-06-14 08:00:00.000Z'
+			};
+			mockDb.syncMeta.get.mockImplementation(async (key: string) =>
+				store[key] !== undefined ? { key, value: store[key] } : null
+			);
+			mockDb.syncMeta.put.mockImplementation(async (rec: { key: string; value: string }) => {
+				store[rec.key] = rec.value;
+			});
+
+			let tasksDown = true;
+			const missedTask = {
+				id: 't1',
+				title: 'Missed task',
+				status: 'todo',
+				priority: 'medium',
+				size: 'M',
+				userId: 'u1',
+				updatedAt: '2024-06-14T09:00:00.000Z'
+			};
+			const newHabit = {
+				id: 'h1',
+				name: 'Habit',
+				userId: 'u1',
+				updatedAt: '2024-06-15T13:00:00.000Z'
+			};
+
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi.fn().mockImplementation(async () => {
+							if (name === 'habits') return [newHabit];
+							if (name === 'tasks') {
+								if (tasksDown) throw new Error('500 tasks down');
+								return [missedTask];
+							}
+							return [];
+						}),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			// Pull 1: habits succeed, tasks fail twice (primary + fallback fetch).
+			await engine.pullChanges();
+
+			expect(store['last_sync_token:habits']).toBe('2024-06-15 13:00:00.000Z');
+			expect(store['last_sync_token:tasks']).toBe('2024-06-14 08:00:00.000Z');
+			expect(mockDb.tasks.put).not.toHaveBeenCalled();
+
+			// Pull 2: tasks is back — its own (unchanged) cursor still reaches the missed row.
+			tasksDown = false;
+			mockDb.tasks.get.mockResolvedValue(undefined);
+			const tasksList = vi.fn().mockResolvedValue([missedTask]);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: name === 'tasks' ? tasksList : vi.fn().mockResolvedValue([]),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.pullChanges();
+
+			expect(tasksList).toHaveBeenCalledWith(
+				expect.objectContaining({
+					filter: expect.stringContaining('updatedAt >= "2024-06-14 07:55:00.000Z"')
+				})
+			);
+			expect(mockDb.tasks.put).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
+			expect(store['last_sync_token:tasks']).toBe('2024-06-14 09:00:00.000Z');
+		});
+
+		it('re-reads a 5 minute overlap window and asks for updatedAt,id order', async () => {
+			mockDb.syncMeta.get.mockImplementation(async (key: string) =>
+				key === 'last_sync_token:habits' ? { key, value: '2024-06-15 12:30:00.000Z' } : null
+			);
+			const habitsList = vi.fn().mockResolvedValue([]);
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: name === 'habits' ? habitsList : vi.fn().mockResolvedValue([]),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.pullChanges();
+
+			expect(habitsList).toHaveBeenCalledWith(
+				expect.objectContaining({
+					filter: 'updatedAt >= "2024-06-15 12:25:00.000Z"',
+					sort: 'updatedAt,id'
+				})
+			);
+			// nothing new: cursor stays put (never moves backwards)
+			expect(mockDb.syncMeta.put).not.toHaveBeenCalledWith(
+				expect.objectContaining({ key: 'last_sync_token:habits' })
+			);
+		});
+
+		it('keeps tombstones on their own cursor', async () => {
+			const store: Record<string, string> = {
+				'last_sync_token:habits': '2024-06-15 12:30:00.000Z',
+				'last_sync_token:tasks': '2024-06-15 12:30:00.000Z',
+				'last_sync_token:projects': '2024-06-15 12:30:00.000Z',
+				'last_sync_token:habit_completions': '2024-06-15 12:30:00.000Z'
+			};
+			mockDb.syncMeta.get.mockImplementation(async (key: string) =>
+				store[key] !== undefined ? { key, value: store[key] } : null
+			);
+			mockDb.syncMeta.put.mockImplementation(async (rec: { key: string; value: string }) => {
+				store[rec.key] = rec.value;
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						getFullList: vi
+							.fn()
+							.mockResolvedValue(
+								name === 'deletions'
+									? [{ table: 'habits', recordId: 'h9', created: '2024-06-15T14:00:00.000Z' }]
+									: []
+							),
+						create: vi.fn(),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.pullChanges();
+
+			expect(mockDb.habits.delete).toHaveBeenCalledWith('h9');
+			expect(store['last_sync_token:deletions']).toBe('2024-06-15 14:00:00.000Z');
 		});
 	});
 });

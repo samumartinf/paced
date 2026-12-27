@@ -119,49 +119,79 @@ export class SyncEngine {
 		}
 	}
 
-	async pullChanges(): Promise<void> {
-		const tokenRecord = await db.syncMeta.get('last_sync_token');
-		const tokenRaw = tokenRecord?.value;
+	/** Re-read a small overlap window so rows sharing (or just behind) the cursor are not skipped. */
+	private readonly OVERLAP_MS = 5 * 60 * 1000;
+
+	private cursorKey(name: string): string {
+		return `last_sync_token:${name}`;
+	}
+
+	/** Cursor for one stream: its own key, falling back to the legacy shared token. */
+	private async readCursor(name: string): Promise<string | undefined> {
+		const own = await db.syncMeta.get(this.cursorKey(name));
+		const raw = own?.value ?? (await db.syncMeta.get('last_sync_token'))?.value;
 		// PocketBase stores dates as "YYYY-MM-DD HH:MM:SS.sssZ" and compares
 		// filter values lexicographically: an ISO 'T' separator sorts AFTER
-		// the space, so `updatedAt > "<iso-token>"` matches nothing for rows
-		// written later the same day (measured). Normalise to PB's format.
-		const token = tokenRaw ? tokenRaw.replace('T', ' ') : undefined;
+		// the space, so an ISO token matches nothing for rows written later
+		// the same day (measured). Normalise to PB's format.
+		return raw ? raw.replace('T', ' ') : undefined;
+	}
 
-		let maxTimestamp = 0;
+	/** Query lower bound: cursor minus the overlap window, in PB's date format. */
+	private cursorQueryValue(cursor: string): string {
+		const cursorMs = new Date(cursor.replace(' ', 'T')).getTime();
+		if (!Number.isFinite(cursorMs)) return cursor;
+		return new Date(cursorMs - this.OVERLAP_MS).toISOString().replace('T', ' ');
+	}
 
+	private async writeCursor(name: string, cursorMs: number): Promise<void> {
+		await db.syncMeta.put({
+			key: this.cursorKey(name),
+			value: new Date(cursorMs).toISOString().replace('T', ' ')
+		});
+	}
+
+	async pullChanges(): Promise<void> {
+		// One cursor per table: a table that fails keeps its own cursor, so its
+		// rows are re-read on the next pull instead of being lost forever.
 		for (const tableName of TABLES) {
 			try {
+				const cursor = await this.readCursor(tableName);
+				const cursorMs = cursor ? new Date(cursor.replace(' ', 'T')).getTime() : NaN;
+				const query = cursor ? this.cursorQueryValue(cursor) : undefined;
+
 				let records: Record<string, unknown>[];
-				if (token) {
+				if (query) {
 					try {
 						records = await pb.collection(tableName).getFullList({
-							filter: `updatedAt > "${token}"`,
+							filter: `updatedAt >= "${query}"`,
+							sort: 'updatedAt,id',
 							requestKey: `pull_${tableName}`
 						});
 					} catch {
 						const all = await pb.collection(tableName).getFullList({
+							sort: 'updatedAt,id',
 							requestKey: `pull_all_${tableName}`
 						});
-						const tokenMs = new Date(token.replace(' ', 'T')).getTime();
+						const queryMs = new Date(query.replace(' ', 'T')).getTime();
 						records = all.filter((r: any) => {
 							const ts = r.updatedAt || r.updated;
 							if (!ts) return false;
 							const tsMs = new Date(String(ts).replace(' ', 'T')).getTime();
-							return Number.isFinite(tsMs) && tsMs > tokenMs;
+							return Number.isFinite(tsMs) && tsMs >= queryMs;
 						});
 					}
 				} else {
 					records = await pb.collection(tableName).getFullList({
+						sort: 'updatedAt,id',
 						requestKey: `pull_all_${tableName}`
 					});
 				}
 
-				if (records.length === 0) continue;
-
 				const dexieTable = this.getDexieTable(tableName);
 				if (!dexieTable) continue;
 
+				let maxTimestamp = Number.isFinite(cursorMs) ? cursorMs : 0;
 				for (const record of records) {
 					const mapped = this.mapRecord(tableName, record);
 					const remoteTs = (mapped._updatedAt as number) || 0;
@@ -171,18 +201,26 @@ export class SyncEngine {
 					if (!shouldApplyRemote(localRecord, mapped)) continue;
 					await (dexieTable as any).put(mapped);
 				}
+
+				// Advance only this table's cursor, only after its own success.
+				if (records.length > 0 && maxTimestamp > 0) await this.writeCursor(tableName, maxTimestamp);
 			} catch (e) {
 				console.warn(`Pull changes failed for ${tableName}:`, e);
 			}
 		}
 
-		// Fetch tombstones — remote deletes propagated via the deletions collection
+		// Tombstones have their own cursor and overlap window.
 		try {
+			const cursor = await this.readCursor('deletions');
+			const query = cursor ? this.cursorQueryValue(cursor) : undefined;
 			const deletions = await pb.collection('deletions').getFullList({
-				...(token ? { filter: `created > "${token}"` } : {}),
+				filter: query ? `created >= "${query}"` : undefined,
+				sort: 'created,id',
 				requestKey: 'pull_deletions'
 			});
 
+			const cursorMs = cursor ? new Date(cursor.replace(' ', 'T')).getTime() : NaN;
+			let maxTimestamp = Number.isFinite(cursorMs) ? cursorMs : 0;
 			for (const tombstone of deletions) {
 				const tableName = tombstone.table as TableName;
 				const dexieTable = this.getDexieTable(tableName);
@@ -195,22 +233,14 @@ export class SyncEngine {
 					if (createdTs > maxTimestamp) maxTimestamp = createdTs;
 				}
 			}
+			if (deletions.length > 0 && maxTimestamp > 0)
+				await this.writeCursor('deletions', maxTimestamp);
 		} catch (e: any) {
 			if (e?.status === 404) {
 				console.warn('deletions collection not found — tombstones skipped (non-fatal)');
 			} else {
 				console.warn('Pull deletions failed:', e);
 			}
-		}
-
-		// Server-derived sync token: max timestamp seen across records and tombstones.
-		// Stored in PocketBase's own date serialisation ("YYYY-MM-DD HH:MM:SS.sssZ")
-		// so `updatedAt > token` / `created > token` filters compare equal formats.
-		if (maxTimestamp > 0) {
-			await db.syncMeta.put({
-				key: 'last_sync_token',
-				value: new Date(maxTimestamp).toISOString().replace('T', ' ')
-			});
 		}
 	}
 
