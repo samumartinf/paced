@@ -169,9 +169,11 @@ export type HabitsRecord = {
 export type McpTokensRecord = {
 	created: IsoAutoDateString;
 	id: string;
+	last_used?: IsoDateString;
 	name: string;
 	revoked?: boolean;
-	token?: string;
+	tokenHash?: string;
+	tokenPrefix?: string;
 	updated: IsoAutoDateString;
 	user?: RecordIdString;
 };
