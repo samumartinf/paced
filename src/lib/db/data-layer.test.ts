@@ -636,14 +636,9 @@ describe('dataLayer', () => {
 			mockDb.habitCompletions.where.mockReturnValue({
 				equals: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue([existing]) })
 			});
-			const pbResult = { id: 'c1', habitId, localDate: date, count: 2 };
-			const pbCollectionMock = {
-				update: vi.fn().mockResolvedValue(pbResult),
-				create: vi.fn(),
-				delete: vi.fn(),
-				getList: vi.fn()
-			};
-			vi.mocked(pb.collection).mockReturnValue(pbCollectionMock as any);
+			const pbResult = { id: 'c1', habitId, localDate: date, completionCount: 2 };
+			const sendMock = vi.fn().mockResolvedValue(pbResult);
+			vi.mocked(pb.send).mockImplementation(sendMock);
 
 			const result = await dataLayer.completeHabit(habitId, date, 'u1');
 
@@ -651,16 +646,21 @@ describe('dataLayer', () => {
 				'c1',
 				expect.objectContaining({ count: 2, _synced: false })
 			);
+			// The server owns the count: atomic increment, not an absolute value.
 			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
-				expect.objectContaining({ op: 'update', table: 'habit_completions', recordId: 'c1' })
+				expect.objectContaining({
+					op: 'increment',
+					table: 'habit_completions',
+					recordId: 'c1',
+					payload: { habitId, localDate: date }
+				})
 			);
-			expect(pb.collection).toHaveBeenCalledWith('habit_completions');
-			expect(pbCollectionMock.update).toHaveBeenCalledWith(
-				'c1',
-				expect.objectContaining({ completionCount: 2 })
-			);
+			expect(sendMock).toHaveBeenCalledWith('/api/paced/habits/h1/complete', {
+				method: 'POST',
+				body: { localDate: date }
+			});
 			expect(mockDb.habitCompletions.put).toHaveBeenCalledWith(
-				expect.objectContaining({ id: 'c1', _synced: true })
+				expect.objectContaining({ id: 'c1', count: 2, _synced: true })
 			);
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(1);
 			expect(result._synced).toBe(true);

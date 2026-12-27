@@ -10,6 +10,7 @@ vi.mock('$lib/pocketbase', () => ({
 			update: vi.fn().mockResolvedValue({}),
 			delete: vi.fn().mockResolvedValue(undefined)
 		}),
+		send: vi.fn(),
 		authStore: {
 			record: { id: 'test-user' },
 			isValid: true,
