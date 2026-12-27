@@ -1,5 +1,8 @@
 <script lang="ts">
 	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
+
+	// Bump only when the policy text changes.
+	const PRIVACY_LAST_UPDATED = new Date(2026, 11, 26);
 </script>
 
 <svelte:head>
@@ -24,7 +27,7 @@
 							Your privacy is very important to us.
 						</p>
 						<p class="text-sm text-gray-500 dark:text-gray-500">
-							Last updated: {new Date().toLocaleDateString('en-US', {
+							Last updated: {PRIVACY_LAST_UPDATED.toLocaleDateString('en-US', {
 								year: 'numeric',
 								month: 'long',
 								day: 'numeric'
