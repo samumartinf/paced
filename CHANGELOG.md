@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.41](https://github.com/samumartinf/paced/compare/paced-v0.1.40...paced-v0.1.41) (2026-12-27)
+
+
+### Bug Fixes
+
+* **a11y/i18n:** contrast on habit colours, Spanish for Home and toasts, emoji leftovers (DES-9, DES-11, DES-12) ([#130](https://github.com/samumartinf/paced/issues/130)) ([da1b79c](https://github.com/samumartinf/paced/commit/da1b79c5416ab3d1d23db349e264646aad538a00))
+
 ## [0.1.40](https://github.com/samumartinf/paced/compare/paced-v0.1.39...paced-v0.1.40) (2026-12-27)
 
 
