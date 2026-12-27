@@ -6,6 +6,7 @@
  */
 import { toast } from 'svelte-sonner';
 import { browser } from '$app/environment';
+import { isIOSDevice } from '$lib/utils/platform';
 
 const STORAGE_KEY_COUNT = 'paced_tip_completed_tasks';
 const STORAGE_KEY_DISMISSED = 'paced_tip_dismissed_at';
@@ -63,6 +64,7 @@ function shouldShow(): boolean {
 }
 
 function showNudge() {
+	if (isIOSDevice()) return;
 	toast('☕ Enjoying Paced?', {
 		description: 'If Paced helps you stay organized, consider supporting indie development.',
 		action: {
@@ -80,7 +82,7 @@ function showNudge() {
  * Handles counting, threshold check, and showing the nudge.
  */
 export function onTaskCompleted() {
-	if (!browser) return;
+	if (!browser || isIOSDevice()) return;
 
 	const prev = getCount();
 	const next = prev + 1;

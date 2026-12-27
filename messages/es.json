@@ -311,6 +311,7 @@
 	"support_fine_print": "Los pagos los gestiona Polar como merchant of record, así que el IVA y los recibos quedan resueltos. Recibirás un recibo por email con un enlace para gestionar o cancelar tu apoyo.",
 	"support_thanks_title": "¡Gracias!",
 	"support_thanks_body": "Tu apoyo significa mucho. Tu recibo va de camino a tu bandeja de entrada.",
+	"settings_support_ios_note": "Paced es gratis en iOS. Gracias por usarlo: no hay nada que comprar aquí.",
 	"support_back_home": "← Volver a Paced",
 	"settings_support_title": "Apoyar a Paced",
 	"settings_support_desc": "Paced es gratis. Si te ayuda, puedes ayudar a mantenerlo en marcha.",
