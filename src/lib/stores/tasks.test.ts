@@ -20,6 +20,41 @@ const { mockDataLayer, mockDb, mockLiveQuery } = vi.hoisted(() => ({
 	}))
 }));
 
+vi.mock('$lib/paraglide/messages', () => ({
+	offline_toast_title: (p?: Record<string, unknown>) =>
+		p ? `offline_toast_title:${Object.values(p).join(',')}` : 'offline_toast_title',
+	offline_toast_description: (p?: Record<string, unknown>) =>
+		p ? `offline_toast_description:${Object.values(p).join(',')}` : 'offline_toast_description',
+	error_failed_action: (p?: Record<string, unknown>) =>
+		p ? `error_failed_action:${Object.values(p).join(',')}` : 'error_failed_action',
+	error_unexpected: (p?: Record<string, unknown>) =>
+		p ? `error_unexpected:${Object.values(p).join(',')}` : 'error_unexpected',
+	effort_added: (p?: Record<string, unknown>) =>
+		p ? `effort_added:${Object.values(p).join(',')}` : 'effort_added',
+	error_action_create_task: (p?: Record<string, unknown>) =>
+		p ? `error_action_create_task:${Object.values(p).join(',')}` : 'error_action_create_task',
+	error_action_update_task: (p?: Record<string, unknown>) =>
+		p ? `error_action_update_task:${Object.values(p).join(',')}` : 'error_action_update_task',
+	error_action_delete_task: (p?: Record<string, unknown>) =>
+		p ? `error_action_delete_task:${Object.values(p).join(',')}` : 'error_action_delete_task',
+	error_action_archive_tasks: (p?: Record<string, unknown>) =>
+		p ? `error_action_archive_tasks:${Object.values(p).join(',')}` : 'error_action_archive_tasks',
+	error_action_create_project: (p?: Record<string, unknown>) =>
+		p ? `error_action_create_project:${Object.values(p).join(',')}` : 'error_action_create_project',
+	error_action_update_project: (p?: Record<string, unknown>) =>
+		p ? `error_action_update_project:${Object.values(p).join(',')}` : 'error_action_update_project',
+	error_action_delete_project: (p?: Record<string, unknown>) =>
+		p ? `error_action_delete_project:${Object.values(p).join(',')}` : 'error_action_delete_project',
+	effort_removed_all: (p?: Record<string, unknown>) =>
+		p ? `effort_removed_all:${Object.values(p).join(',')}` : 'effort_removed_all',
+	effort_removed: (p?: Record<string, unknown>) =>
+		p ? `effort_removed:${Object.values(p).join(',')}` : 'effort_removed',
+	effort_add_error: (p?: Record<string, unknown>) =>
+		p ? `effort_add_error:${Object.values(p).join(',')}` : 'effort_add_error',
+	effort_remove_error: (p?: Record<string, unknown>) =>
+		p ? `effort_remove_error:${Object.values(p).join(',')}` : 'effort_remove_error'
+}));
+
 vi.mock('$lib/db/data-layer', () => ({ dataLayer: mockDataLayer }));
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 vi.mock('dexie', () => ({ liveQuery: mockLiveQuery }));

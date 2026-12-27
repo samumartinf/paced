@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onColorTextRgb } from '$lib/utils/habit-colors';
 	import { Check } from '@lucide/svelte';
 	import HabitIcon from './HabitIcon.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
@@ -194,7 +195,9 @@
 
 		{#if done}
 			<span
-				class="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full text-white shadow-sm"
+				class="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full shadow-sm {onColorTextRgb(
+					color
+				)}"
 				style="width: {badge}px; height: {badge}px; background-color: {color}"
 			>
 				<Check size={badge - 5} strokeWidth={3.2} />

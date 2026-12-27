@@ -45,7 +45,7 @@
 			<div class="mb-4 animate-bounce">
 				<ConstructionIcon class="mx-auto h-16 w-16 text-primary" />
 			</div>
-			<CardTitle class="text-3xl font-bold">🚧 Under Construction 🚧</CardTitle>
+			<CardTitle class="text-3xl font-bold">Under Construction</CardTitle>
 			<CardDescription class="mt-2 text-lg">
 				Our stats page is getting a makeover! We're crunching numbers and polishing graphs to bring
 				you the most beautiful analytics you've ever seen.
@@ -54,7 +54,7 @@
 		<CardContent class="space-y-6">
 			<div class="animate-pulse rounded-lg bg-muted/50 p-4">
 				<p class="italic text-muted-foreground">
-					"Please excuse our dust while we make this page absolutely ✨ magical ✨"
+					"Please excuse our dust while we make this page magical."
 				</p>
 			</div>
 			<Button onclick={() => goto('/')} class="gap-2">

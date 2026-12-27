@@ -23,7 +23,7 @@
 	let value = $derived((completions / targetCompletions) * 100);
 	let text = $derived(() => {
 		if (completions == 0) return '+';
-		if (completions == targetCompletions) return '🎉';
+		if (completions == targetCompletions) return '✓';
 		return Math.round(completions ?? 0);
 	});
 

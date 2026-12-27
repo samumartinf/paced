@@ -90,10 +90,10 @@
 					<div
 						class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
 					></div>
-					Verifying magic...
+					Verifying...
 				</div>
 			{:else}
-				Verify & Sign In ✨
+				Verify & Sign In
 			{/if}
 		</Button>
 

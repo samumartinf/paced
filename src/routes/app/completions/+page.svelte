@@ -60,7 +60,7 @@
 	<Card.Root class="border-zinc-800 bg-zinc-900/50 shadow-xl">
 		<Card.Header class="pb-2">
 			<Card.Title class="text-xl">Completed Activities</Card.Title>
-			<Card.Description class="text-zinc-400">
+			<Card.Description class="text-muted-foreground">
 				View and track your habit completion history
 			</Card.Description>
 		</Card.Header>
@@ -77,10 +77,10 @@
 					<div
 						class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800"
 					>
-						<div class="text-2xl text-zinc-400">?</div>
+						<div class="text-2xl text-muted-foreground">?</div>
 					</div>
 					<h3 class="mb-2 text-xl font-medium">No habits found</h3>
-					<p class="mx-auto max-w-md text-zinc-400">
+					<p class="mx-auto max-w-md text-muted-foreground">
 						Create some habits on the home page to start tracking your progress.
 					</p>
 				</div>

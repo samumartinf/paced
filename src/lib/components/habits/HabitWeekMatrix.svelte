@@ -4,6 +4,7 @@
 	import QuotaPill from './QuotaPill.svelte';
 	import { habitsActions } from '$lib/stores/habits.svelte';
 	import { getColorRGB } from '$lib/utils/utils';
+	import { onColorTextRgb } from '$lib/utils/habit-colors';
 	import { prefersReducedMotion, vibrate } from '$lib/utils/motion';
 	import {
 		countCompletionsOnDate,
@@ -184,6 +185,7 @@
 					<!-- Habit rows: name, then one square per day -->
 					{#each props.habits as habit (habit.id)}
 						{@const habitRgb = getColorRGB(habit.color)}
+						{@const onHabitText = onColorTextRgb(habitRgb)}
 						{@const rowGoal = Math.max(1, habit.dailyCompletionGoal || 1)}
 						{@const rowDone = unitsFor(habit, props.selectedKey) >= rowGoal}
 						{@const rowQuota = isQuotaHabit(habit)
@@ -224,7 +226,7 @@
 											<span
 												class="flex h-[21px] w-[21px] items-center justify-center rounded-full {rowQuota.done >=
 												rowQuota.goal
-													? 'text-white'
+													? onHabitText
 													: 'bg-muted text-muted-foreground'}"
 												style={rowQuota.done >= rowQuota.goal
 													? `background-color: ${habitRgb}`
@@ -255,7 +257,7 @@
 											})
 										})}
 										class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-all active:scale-90 {rowDone
-											? 'text-white shadow-sm hover:brightness-110'
+											? `${onHabitText} shadow-sm hover:brightness-110`
 											: 'bg-muted text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground'}"
 										style={rowDone ? `background-color: ${habitRgb}` : ''}
 									>

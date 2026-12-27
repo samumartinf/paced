@@ -16,6 +16,7 @@ import {
 	toLocalDateKey
 } from '$lib/utils/habit-progress';
 import { logger } from '$lib/utils/logger';
+import * as m from '$lib/paraglide/messages';
 
 let internalHabits = $state<Habit[]>([]);
 let internalCompletionsMap = $state<Record<string, HabitCompletion[]>>({});
@@ -103,13 +104,13 @@ function isOfflineError(error: any): boolean {
 // Helper function to show appropriate error message
 function handleError(error: any, action: string) {
 	if (isOfflineError(error)) {
-		toast.error(`Can't ${action} while offline`, {
-			description: 'Please check your internet connection and try again.',
+		toast.error(m.offline_toast_title(), {
+			description: m.offline_toast_description(),
 			duration: 4000
 		});
 	} else {
-		const message = error instanceof Error ? error.message : 'An unexpected error occurred';
-		toast.error(`Failed to ${action}`, {
+		const message = error instanceof Error ? error.message : m.error_unexpected();
+		toast.error(m.error_failed_action({ action }), {
 			description: message,
 			duration: 4000
 		});
@@ -220,7 +221,7 @@ export const habitsActions = {
 			return newHabit;
 		} catch (err) {
 			console.error('Failed to create habit:', err);
-			handleError(err, 'create habit');
+			handleError(err, m.error_action_create_habit());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -248,7 +249,7 @@ export const habitsActions = {
 			return habit;
 		} catch (err) {
 			console.error('Failed to update habit:', err);
-			handleError(err, 'update habit');
+			handleError(err, m.error_action_update_habit());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -273,7 +274,7 @@ export const habitsActions = {
 			);
 		} catch (err) {
 			console.error('Failed to delete habit:', err);
-			handleError(err, 'delete habit');
+			handleError(err, m.error_action_delete_habit());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -305,7 +306,7 @@ export const habitsActions = {
 			return true;
 		} catch (err) {
 			console.error('Failed to delete daily completions:', err);
-			handleError(err, 'delete daily completions');
+			handleError(err, m.error_action_delete_daily_completions());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -374,7 +375,7 @@ export const habitsActions = {
 			return completion;
 		} catch (err) {
 			console.error('Failed to handle completion:', err);
-			handleError(err, 'handle completion');
+			handleError(err, m.error_action_handle_completion());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -406,7 +407,7 @@ export const habitsActions = {
 			return completion;
 		} catch (err) {
 			console.error('Failed to create completion:', err);
-			handleError(err, 'create completion');
+			handleError(err, m.error_action_create_completion());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -433,7 +434,7 @@ export const habitsActions = {
 			}
 		} catch (err) {
 			console.error(`Error deleting completion ${completionId}:`, err);
-			handleError(err, 'delete completion');
+			handleError(err, m.error_action_delete_completion());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -464,7 +465,7 @@ export const habitsActions = {
 			}
 		} catch (err) {
 			console.error('Failed to update habit orders:', err);
-			handleError(err, 'reorder habits');
+			handleError(err, m.error_action_reorder_habits());
 			throw err;
 		} finally {
 			internalIsLoading = false;
