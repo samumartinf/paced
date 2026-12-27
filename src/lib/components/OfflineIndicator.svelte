@@ -18,7 +18,7 @@
 				description: 'Some features may be limited. No data will be saved.',
 				action: {
 					label: 'Dismiss',
-					onClick: () => console.log('Offline toast dismissed')
+					onClick: () => {}
 				},
 				duration: 5000 // Show for 5 seconds
 			});

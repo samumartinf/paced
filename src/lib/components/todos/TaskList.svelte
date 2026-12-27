@@ -8,6 +8,7 @@
 	import { slide, fade } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
 	import { DUR } from '$lib/utils/motion';
+	import { logger } from '$lib/utils/logger';
 	import { quartOut } from 'svelte/easing';
 	import * as m from '$lib/paraglide/messages';
 	import { TasksStatusOptions } from '$lib/types';
@@ -333,7 +334,7 @@
 										try {
 											const result = await onArchiveDoneTasks();
 											if (result.archivedCount > 0) {
-												console.log(`Archived ${result.archivedCount} tasks`);
+												logger.debug(`Archived ${result.archivedCount} tasks`);
 											}
 										} catch (error) {
 											console.error('Failed to archive tasks:', error);

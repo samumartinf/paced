@@ -323,13 +323,6 @@
 			return 'bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600';
 		}
 
-		// Debug logging to see what's happening
-		console.log('Activity Color Debug:', {
-			totalActivity,
-			projectColor,
-			colorType: typeof projectColor
-		});
-
 		// Use explicit Tailwind classes that we know exist
 		const colorIntensityMap: Record<HabitsColorOptions, Record<number, string>> = {
 			[HabitsColorOptions.green]: {
@@ -490,7 +483,6 @@
 		}
 
 		const colorClass = colorMap[activityLevel] || colorMap[1];
-		console.log('Final color class:', colorClass);
 
 		return colorClass + ' hover:opacity-80';
 	}

@@ -15,6 +15,7 @@ import {
 	countCompletionsOnDate,
 	toLocalDateKey
 } from '$lib/utils/habit-progress';
+import { logger } from '$lib/utils/logger';
 
 let internalHabits = $state<Habit[]>([]);
 let internalCompletionsMap = $state<Record<string, HabitCompletion[]>>({});
@@ -130,9 +131,9 @@ export const habitsActions = {
 				throw new Error('User not found');
 			}
 
-			console.log('Fetching habits from Dexie...');
+			logger.debug('Fetching habits from Dexie...');
 			const fetchedHabits = await dataLayer.getHabits();
-			console.log('Fetched habits:', fetchedHabits);
+			logger.debug('Fetched habits:', fetchedHabits);
 
 			if (!fetchedHabits || !Array.isArray(fetchedHabits)) {
 				throw new Error('Invalid habits response format');
@@ -141,15 +142,15 @@ export const habitsActions = {
 			internalHabits = fetchedHabits as unknown as Habit[];
 
 			// Fetch completions for each habit and build map
-			console.log('Fetching completions for each habit...');
+			logger.debug('Fetching completions for each habit...');
 			const completionsMap: Record<string, HabitCompletion[]> = {};
 
 			await Promise.all(
 				fetchedHabits.map(async (habit) => {
-					console.log(`Fetching completions for habit: ${habit.id}`);
+					logger.debug(`Fetching completions for habit: ${habit.id}`);
 					try {
 						const habitCompletions = await dataLayer.getCompletions(habit.id);
-						console.log(`Completions for habit ${habit.id}:`, habitCompletions);
+						logger.debug(`Completions for habit ${habit.id}:`, habitCompletions);
 						completionsMap[habit.id] = (habitCompletions || []) as unknown as HabitCompletion[];
 					} catch (err) {
 						console.error(`Error fetching completions for habit ${habit.id}:`, err);
@@ -158,7 +159,7 @@ export const habitsActions = {
 				})
 			);
 
-			console.log('All completions map:', completionsMap);
+			logger.debug('All completions map:', completionsMap);
 			internalCompletionsMap = completionsMap;
 
 			// Keep the OS reminders in step with the habit list (daily reminders).
@@ -428,7 +429,7 @@ export const habitsActions = {
 					...internalCompletionsMap,
 					[habitId]: internalCompletionsMap[habitId].filter((c) => c.id !== completionId)
 				};
-				console.log(`Updated completions for habit ${habitId}`);
+				logger.debug(`Updated completions for habit ${habitId}`);
 			} else {
 				console.warn(`Habit with ID ${habitId} not found in completions map`);
 			}

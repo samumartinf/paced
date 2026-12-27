@@ -7,6 +7,7 @@
 import { toast } from 'svelte-sonner';
 import { browser } from '$app/environment';
 import { isIOSDevice } from '$lib/utils/platform';
+import { logger } from '$lib/utils/logger';
 
 const STORAGE_KEY_COUNT = 'paced_tip_completed_tasks';
 const STORAGE_KEY_DISMISSED = 'paced_tip_dismissed_at';
@@ -120,7 +121,7 @@ if (browser) {
 		} catch {
 			/* noop */
 		}
-		console.log('Tip nudge reset. The counter is back to 0.');
+		logger.debug('Tip nudge reset. The counter is back to 0.');
 	};
 	(window as any).__paced.getTipState = () => ({
 		count: getCount(),

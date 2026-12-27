@@ -19,16 +19,12 @@ class NetworkStore {
 
 	private handleOnline = () => {
 		this._isOnline = true;
-		if (this._wasOffline) {
-			console.log('Back online!');
-		}
 	};
 
 	private handleOffline = () => {
 		this._isOnline = false;
 		this._wasOffline = true;
 		this._lastOfflineTime = new Date();
-		console.log('Gone offline');
 	};
 
 	// Getters

@@ -5,6 +5,7 @@
  * if dismissed. If user actually rates (picks stars), never shows again.
  */
 import { browser } from '$app/environment';
+import { logger } from '$lib/utils/logger';
 
 const STORAGE_KEY_SHOWN = 'paced_rating_shown_at';
 const STORAGE_KEY_RATED = 'paced_rating_completed';
@@ -127,7 +128,7 @@ if (browser) {
 		} catch {
 			/* noop */
 		}
-		console.log('Rating nudge reset. Refresh the page and check again.');
+		logger.debug('Rating nudge reset. Refresh the page and check again.');
 	};
 	(window as any).__paced.getRatingState = () => ({
 		shownAt: getShownAt(),

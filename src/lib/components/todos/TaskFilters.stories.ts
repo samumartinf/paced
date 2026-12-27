@@ -57,10 +57,10 @@ const mockProjects: Project[] = [
 export const Default: Story = {
 	args: {
 		projects: mockProjects,
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared'),
-		onCreateProject: () => console.log('Create project'),
-		onEditProject: (project) => console.log('Edit project:', project)
+		onFilterChange: () => {},
+		onClearAllFilters: () => {},
+		onCreateProject: () => {},
+		onEditProject: () => {}
 	}
 };
 
@@ -70,27 +70,27 @@ export const WithSelectedFilters: Story = {
 		selectedProjectId: '1',
 		selectedPriority: TasksPriorityOptions.high,
 		selectedSize: TasksSizeOptions.L,
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared'),
-		onCreateProject: () => console.log('Create project'),
-		onEditProject: (project) => console.log('Edit project:', project)
+		onFilterChange: () => {},
+		onClearAllFilters: () => {},
+		onCreateProject: () => {},
+		onEditProject: () => {}
 	}
 };
 
 export const NoProjects: Story = {
 	args: {
 		projects: [],
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared'),
-		onCreateProject: () => console.log('Create project')
+		onFilterChange: () => {},
+		onClearAllFilters: () => {},
+		onCreateProject: () => {}
 	}
 };
 
 export const WithoutCreateProject: Story = {
 	args: {
 		projects: mockProjects,
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared')
+		onFilterChange: () => {},
+		onClearAllFilters: () => {}
 		// No onCreateProject - button should not appear
 	}
 };
@@ -98,9 +98,9 @@ export const WithoutCreateProject: Story = {
 export const WithoutEditProject: Story = {
 	args: {
 		projects: mockProjects,
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared'),
-		onCreateProject: () => console.log('Create project')
+		onFilterChange: () => {},
+		onClearAllFilters: () => {},
+		onCreateProject: () => {}
 		// No onEditProject - edit buttons should not appear
 	}
 };
@@ -137,10 +137,10 @@ export const ManyProjects: Story = {
 				updatedAt: '2024-12-25 10:00:00.000Z'
 			}
 		] as Project[],
-		onFilterChange: () => console.log('Filter changed'),
-		onClearAllFilters: () => console.log('Filters cleared'),
-		onCreateProject: () => console.log('Create project'),
-		onEditProject: (project) => console.log('Edit project:', project)
+		onFilterChange: () => {},
+		onClearAllFilters: () => {},
+		onCreateProject: () => {},
+		onEditProject: () => {}
 	}
 };
 
@@ -155,15 +155,14 @@ export const Interactive: Story = {
 					bind:selectedProjectId
 					bind:selectedPriority
 					bind:selectedSize
-					onFilterChange={() => console.log('Filters:', { selectedProjectId, selectedPriority, selectedSize })}
+					onFilterChange={() => {}}
 					onClearAllFilters={() => {
 						selectedProjectId = undefined;
 						selectedPriority = undefined;
 						selectedSize = undefined;
-						console.log('Filters cleared');
 					}}
-					onCreateProject={() => console.log('Create new project')}
-					onEditProject={(project) => console.log('Edit project:', project)}
+					onCreateProject={() => {}}
+					onEditProject={() => {}}
 				/>
 				
 				<div class="mt-4 text-sm space-y-1">

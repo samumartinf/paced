@@ -29,6 +29,7 @@
 	import { seedOnboardingData } from '$lib/utils/seed-data';
 	import { getPriorityIcon, getPriorityColor } from '$lib/utils/utils';
 	import { showOfflineToast } from '$lib/utils/offline-utils';
+	import { logger } from '$lib/utils/logger';
 	import * as m from '$lib/paraglide/messages';
 
 	const ONBOARDING_COMPLETE_KEY = 'paced_onboarding_complete';
@@ -54,7 +55,7 @@
 		try {
 			await seedOnboardingData(userId);
 			await pb.collection('users').update(userId, { onboardingComplete: true });
-			console.log('Onboarding synced to server successfully');
+			logger.debug('Onboarding synced to server successfully');
 		} catch (error) {
 			console.error('Failed to sync onboarding to server:', error);
 			showOfflineToast('Onboarding saved offline', 'info', {
