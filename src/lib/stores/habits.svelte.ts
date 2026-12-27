@@ -29,9 +29,7 @@ if (typeof indexedDB !== 'undefined') {
 	liveQuery(() => db.habits.toArray()).subscribe({
 		next: (habits) => {
 			const uid = getUser()?.id;
-			internalHabits = uid
-				? (habits as unknown as Habit[]).filter((h) => h.userId === uid)
-				: (habits as unknown as Habit[]);
+			internalHabits = uid ? (habits as unknown as Habit[]).filter((h) => h.userId === uid) : [];
 		},
 		error: (err) => console.error('liveQuery error (habits):', err)
 	});
@@ -40,7 +38,7 @@ if (typeof indexedDB !== 'undefined') {
 			const uid = getUser()?.id;
 			const filtered = uid
 				? (completions as unknown as HabitCompletion[]).filter((c) => c.userId === uid)
-				: (completions as unknown as HabitCompletion[]);
+				: [];
 			const map: Record<string, HabitCompletion[]> = {};
 			for (const c of filtered) {
 				const hc = c as unknown as HabitCompletion;

@@ -33,8 +33,9 @@ if (typeof indexedDB !== 'undefined') {
 			const uid = u?.id;
 			const email = (u?.email || '').toLowerCase();
 			if (!uid) {
-				internalProjects = projects as unknown as Project[];
-				internalTasks = tasks as unknown as Task[];
+				// Nobody is signed in: never publish what is left in the local DB.
+				internalProjects = [];
+				internalTasks = [];
 				return;
 			}
 			const visibleProjects = (projects as unknown as Project[]).filter((p) => {

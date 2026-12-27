@@ -472,5 +472,10 @@
 	"offline_attention_description": "The server rejected these changes. Retry them, or discard them to remove them from the sync queue.",
 	"offline_attention_retry": "Retry",
 	"offline_attention_discard": "Discard",
-	"offline_attention_close": "Close"
+	"offline_attention_close": "Close",
+	"settings_logout_confirm_title": "You have unsynced changes",
+	"settings_logout_confirm_description": "{count} changes on this device haven't been saved to the server yet. Logging out deletes them from this device.",
+	"settings_logout_confirm_sync": "Sync and log out",
+	"settings_logout_confirm_discard": "Log out and discard them",
+	"settings_logout_confirm_still_unsynced": "Still {count} changes waiting to sync — check your connection, or log out and discard them."
 }

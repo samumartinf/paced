@@ -33,6 +33,8 @@
 	import ServerPicker from '$lib/components/auth/ServerPicker.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
+	import { syncEngine } from '$lib/db/sync-engine';
+	import { countUnsyncedChanges } from '$lib/db/local-data';
 
 	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data';
 	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
@@ -168,6 +170,9 @@
 	// ----- data -----
 	let showResetConfirm = $state(false);
 	let resetting = $state(false);
+	let showLogoutConfirm = $state(false);
+	let logoutPending = $state(0);
+	let loggingOut = $state(false);
 
 	async function resetLocalData() {
 		resetting = true;
@@ -188,13 +193,40 @@
 	}
 
 	// ----- account -----
-	async function handleLogout() {
+	async function handleLogout(force = false) {
+		loggingOut = true;
 		try {
-			await authActions.logout();
+			const result = await authActions.logout({ force });
+			if (result?.needsConfirmation) {
+				logoutPending = result.pending ?? 0;
+				showLogoutConfirm = true;
+				return;
+			}
 			goto('/', { replaceState: true });
 		} catch (error) {
 			console.error('Logout error:', error);
+		} finally {
+			loggingOut = false;
 		}
+	}
+
+	async function syncThenLogout() {
+		loggingOut = true;
+		await syncEngine.sync().catch(() => {});
+		const left = await countUnsyncedChanges();
+		loggingOut = false;
+		if (left === 0) {
+			showLogoutConfirm = false;
+			await handleLogout(true);
+		} else {
+			logoutPending = left;
+			toast.warning(m.settings_logout_confirm_still_unsynced({ count: left }));
+		}
+	}
+
+	async function discardAndLogout() {
+		showLogoutConfirm = false;
+		await handleLogout(true);
 	}
 
 	async function handleReplayWalkthrough() {
@@ -261,7 +293,7 @@
 			icon: LogOut,
 			iconClass: 'bg-destructive/10 text-destructive',
 			destructive: true,
-			action: handleLogout
+			action: () => handleLogout()
 		},
 		{
 			id: 'delete',
@@ -611,5 +643,42 @@
 		</div>
 	{/if}
 </div>
+
+{#if showLogoutConfirm}
+	<div
+		class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+		role="dialog"
+		aria-modal="true"
+		aria-label={m.settings_logout_confirm_title()}
+	>
+		<div class="w-full max-w-md rounded-xl bg-background p-5 shadow-xl">
+			<h2 class="text-base font-semibold">{m.settings_logout_confirm_title()}</h2>
+			<p class="mt-1 text-sm text-muted-foreground">
+				{m.settings_logout_confirm_description({ count: logoutPending })}
+			</p>
+			<div class="mt-4 flex flex-col gap-2">
+				<Button class="h-11" disabled={loggingOut} onclick={syncThenLogout}>
+					{m.settings_logout_confirm_sync()}
+				</Button>
+				<Button
+					variant="outline"
+					class="h-11 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+					disabled={loggingOut}
+					onclick={discardAndLogout}
+				>
+					{m.settings_logout_confirm_discard()}
+				</Button>
+				<Button
+					variant="ghost"
+					class="h-11"
+					disabled={loggingOut}
+					onclick={() => (showLogoutConfirm = false)}
+				>
+					{m.settings_data_cancel()}
+				</Button>
+			</div>
+		</div>
+	</div>
+{/if}
 
 <DeleteAccountModal bind:open={showDeleteAccountModal} />

@@ -472,5 +472,10 @@
 	"offline_attention_description": "El servidor rechazó estos cambios. Reinténtalos o descártalos para quitarlos de la cola de sincronización.",
 	"offline_attention_retry": "Reintentar",
 	"offline_attention_discard": "Descartar",
-	"offline_attention_close": "Cerrar"
+	"offline_attention_close": "Cerrar",
+	"settings_logout_confirm_title": "Tienes cambios sin sincronizar",
+	"settings_logout_confirm_description": "{count} cambios en este dispositivo aún no se han guardado en el servidor. Al cerrar sesión se borrarán de este dispositivo.",
+	"settings_logout_confirm_sync": "Sincronizar y cerrar sesión",
+	"settings_logout_confirm_discard": "Cerrar sesión y descartarlos",
+	"settings_logout_confirm_still_unsynced": "Siguen {count} cambios esperando para sincronizar: revisa tu conexión o cierra sesión y descártalos."
 }
