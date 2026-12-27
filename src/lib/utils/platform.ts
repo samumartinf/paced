@@ -15,3 +15,17 @@ export function isAndroidDevice(): boolean {
 		return false;
 	}
 }
+
+/**
+ * True on iOS devices (iPhone, iPad, iPod), both inside the Tauri shell and in a browser / PWA.
+ * Also detects iPadOS, which reports a desktop Mac user agent with touch points.
+ */
+export function isIOSDevice(): boolean {
+	try {
+		if (typeof navigator === 'undefined') return false;
+		if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) return true;
+		return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+	} catch {
+		return false;
+	}
+}
