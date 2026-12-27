@@ -25,6 +25,15 @@ time for a fix before any public disclosure.
 - The PocketBase schema and API rules in `pb_schema.json`
 - The MCP worker in `mcp-worker/`
 
+## Database migrations and hooks
+
+- Schema and API rule changes MUST be new migrations in `pb_migrations/` — never
+  edit a shipped migration.
+- Each migration must be safe to run twice and safe while older app versions are
+  still installed.
+- Server-side JS hooks live in `pb_hooks/`.
+- Access rules in migrations are security-relevant code — review them like code.
+
 ## Self-hosted instances
 
 If you run your own PocketBase instance, you are also responsible for keeping
