@@ -261,6 +261,7 @@
 	"connect_ai_created": "Creado",
 	"connect_ai_last_used": "Último uso",
 	"connect_ai_never_used": "Nunca usado",
+	"connect_ai_tokens_reset": "Por seguridad, los tokens de acceso a IA creados antes de esta actualización se han revocado. Genera un token nuevo y vuelve a conectar tu asistente.",
 	"connect_ai_token_name_label": "Nombre del token",
 	"connect_ai_token_name_placeholder": "ej. Mi Claude Desktop",
 	"connect_ai_copy_token": "Copiar token",

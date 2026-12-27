@@ -7,6 +7,7 @@
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as m from '$lib/paraglide/messages';
 	import { pb } from '$lib/pocketbase';
+	import { generateMcpToken, hashMcpToken, tokenDisplayPrefix } from '$lib/utils/mcp-token';
 	import { getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
 
 	const MCP_URL = import.meta.env.PUBLIC_MCP_URL ?? 'https://paced-mcp.samumartinfrias.workers.dev';
@@ -17,6 +18,7 @@
 		created: Date;
 		lastUsed: Date | null;
 		revoked: boolean;
+		prefix: string;
 	}
 
 	let tokens = $state<Token[]>([]);
@@ -35,7 +37,8 @@
 				name: t.name,
 				created: new Date(t.created),
 				lastUsed: t.last_used ? new Date(t.last_used) : null,
-				revoked: t.revoked ?? false
+				revoked: t.revoked ?? false,
+				prefix: t.tokenPrefix ?? ''
 			}));
 		} catch (e) {
 			console.error('Failed to load tokens', e);
@@ -60,16 +63,8 @@
 	let snippetCopied = $state<'hermes' | 'claude' | null>(null);
 	let urlCopied = $state(false);
 
-	function generateToken(): string {
-		const bytes = new Uint8Array(32);
-		crypto.getRandomValues(bytes);
-		return (
-			'paced_mcp_' +
-			Array.from(bytes)
-				.map((b) => b.toString(16).padStart(2, '0'))
-				.join('')
-		);
-	}
+	// Tokens revoked by the hashing migration carry no display prefix.
+	let hasLegacyTokens = $derived(tokens.some((t) => t.revoked && !t.prefix));
 
 	function openGenerateDialog() {
 		newTokenName = '';
@@ -79,14 +74,17 @@
 	async function handleGenerate() {
 		const name = newTokenName.trim() || 'My AI Assistant';
 		try {
-			const record = await pb.collection('mcp_tokens').create({
+			// Only the SHA-256 hash (and a short display prefix) is stored; the
+			// token itself never leaves the browser.
+			const token = generateMcpToken();
+			await pb.collection('mcp_tokens').create({
 				name,
-				token: generateToken(),
+				tokenHash: await hashMcpToken(token),
+				tokenPrefix: tokenDisplayPrefix(token),
 				user: pb.authStore.record!.id,
-				revoked: false,
-				userAuthToken: pb.authStore.token
+				revoked: false
 			});
-			generatedToken = record.token;
+			generatedToken = token;
 			generatedTokenName = name;
 			showGenerateDialog = false;
 			showTokenDialog = true;
@@ -211,6 +209,12 @@
 	</Button>
 </div>
 
+{#if hasLegacyTokens}
+	<div class="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+		{m.connect_ai_tokens_reset()}
+	</div>
+{/if}
+
 {#if tokens.length === 0}
 	<div class="rounded-xl border border-dashed border-border p-6 text-center">
 		<div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-muted">
@@ -234,6 +238,9 @@
 						</Badge>
 					</div>
 					<div class="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+						{#if token.prefix}
+							<span class="font-mono">{token.prefix}…</span>
+						{/if}
 						<span>{m.connect_ai_created()}: {formatDate(token.created)}</span>
 						<span>{m.connect_ai_last_used()}: {formatDate(token.lastUsed)}</span>
 					</div>

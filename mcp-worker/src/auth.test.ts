@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isValidMcpTokenFormat, MCP_TOKEN_RE, safeEqual, validateMcpToken } from './auth';
+import {
+	isValidMcpTokenFormat,
+	MCP_TOKEN_RE,
+	safeEqual,
+	sha256Hex,
+	validateMcpToken
+} from './auth';
 
 const VALID = 'paced_mcp_' + 'a'.repeat(64);
 const OTHER = 'paced_mcp_' + 'b'.repeat(64);
@@ -33,6 +39,14 @@ describe('MCP token format', () => {
 		expect(isValidMcpTokenFormat(undefined)).toBe(false);
 		expect(isValidMcpTokenFormat(null)).toBe(false);
 		expect(isValidMcpTokenFormat(42)).toBe(false);
+	});
+});
+
+describe('sha256Hex', () => {
+	it('matches a known vector', async () => {
+		expect(await sha256Hex('abc')).toBe(
+			'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+		);
 	});
 });
 
@@ -77,25 +91,31 @@ describe('validateMcpToken — malformed tokens never reach PocketBase', () => {
 	}
 });
 
-describe('validateMcpToken — response verification', () => {
+describe('validateMcpToken — hash lookup and impersonation', () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
+	let validHash: string;
+	let otherHash: string;
 
-	beforeEach(() => {
+	beforeEach(async () => {
 		fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
+		validHash = await sha256Hex(VALID);
+		otherHash = await sha256Hex(OTHER);
 	});
 
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
 
-	it('queries PocketBase with the exact token when the format is valid', async () => {
+	it('looks the token up by its SHA-256 hash, never the plaintext', async () => {
 		fetchMock.mockResolvedValueOnce(json({ items: [], totalItems: 0 }));
 		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const url = String(fetchMock.mock.calls[0][0]);
 		expect(url.startsWith(`${PB_URL}/api/collections/mcp_tokens/records?filter=(`)).toBe(true);
-		expect(decodeURIComponent(url)).toContain(`token='${VALID}'&&revoked=false`);
+		const decoded = decodeURIComponent(url);
+		expect(decoded).toContain(`tokenHash='${validHash}'&&revoked=false`);
+		expect(decoded).not.toContain(VALID);
 	});
 
 	it('returns null when no record matches', async () => {
@@ -108,60 +128,50 @@ describe('validateMcpToken — response verification', () => {
 		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
 	});
 
-	it('returns null when the returned record carries a different token', async () => {
+	it('returns null when the returned row carries a different hash', async () => {
 		fetchMock.mockResolvedValueOnce(
 			json({
-				items: [{ id: 'rec1', user: 'user1', token: OTHER, revoked: false, userAuthToken: 'uat' }],
+				items: [{ id: 'rec1', user: 'user1', tokenHash: otherHash, revoked: false }],
 				totalItems: 1
 			})
 		);
 		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
-		expect(fetchMock).toHaveBeenCalledTimes(1); // no last_used PATCH
+		expect(fetchMock).toHaveBeenCalledTimes(1); // no impersonate, no PATCH
 	});
 
-	it('returns null when the returned record has no token field', async () => {
+	it('returns null when the returned row has no hash field', async () => {
+		fetchMock.mockResolvedValueOnce(
+			json({ items: [{ id: 'rec1', user: 'user1', revoked: false }], totalItems: 1 })
+		);
+		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
+	});
+
+	it('returns null when the returned row is revoked', async () => {
 		fetchMock.mockResolvedValueOnce(
 			json({
-				items: [{ id: 'rec1', user: 'user1', revoked: false, userAuthToken: 'uat' }],
+				items: [{ id: 'rec1', user: 'user1', tokenHash: validHash, revoked: true }],
 				totalItems: 1
 			})
 		);
 		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
 	});
 
-	it('returns null when the returned record is revoked', async () => {
+	it('returns null when the row has no user', async () => {
 		fetchMock.mockResolvedValueOnce(
-			json({
-				items: [{ id: 'rec1', user: 'user1', token: VALID, revoked: true, userAuthToken: 'uat' }],
-				totalItems: 1
-			})
+			json({ items: [{ id: 'rec1', tokenHash: validHash, revoked: false }], totalItems: 1 })
 		);
 		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
 	});
 
-	it('returns null when the record is missing a user or auth token', async () => {
-		fetchMock.mockResolvedValueOnce(
-			json({ items: [{ id: 'rec1', token: VALID, revoked: false }], totalItems: 1 })
-		);
-		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
-	});
-
-	it('accepts a matching, non-revoked record and updates last_used', async () => {
+	it('mints a user token through impersonation and updates last_used', async () => {
 		fetchMock
 			.mockResolvedValueOnce(
 				json({
-					items: [
-						{
-							id: 'rec1',
-							user: 'user1',
-							token: VALID,
-							revoked: false,
-							userAuthToken: 'user-auth-token'
-						}
-					],
+					items: [{ id: 'rec1', user: 'user1', tokenHash: validHash, revoked: false }],
 					totalItems: 1
 				})
 			)
+			.mockResolvedValueOnce(json({ token: 'impersonated-user-token', record: { id: 'user1' } }))
 			.mockResolvedValueOnce(json({ id: 'rec1' }));
 
 		const result = await validateMcpToken(VALID, PB_URL, ADMIN);
@@ -169,25 +179,44 @@ describe('validateMcpToken — response verification', () => {
 		expect(result).toEqual({
 			userId: 'user1',
 			token: VALID,
-			userAuthToken: 'user-auth-token'
+			userAuthToken: 'impersonated-user-token'
 		});
-		expect(fetchMock).toHaveBeenCalledTimes(2);
-		const [patchUrl, patchInit] = fetchMock.mock.calls[1];
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+
+		const [impostorUrl, impostorInit] = fetchMock.mock.calls[1];
+		expect(String(impostorUrl)).toBe(`${PB_URL}/api/collections/users/impersonate/user1`);
+		expect(impostorInit.method).toBe('POST');
+		expect(impostorInit.headers.Authorization).toBe(ADMIN);
+
+		const [patchUrl, patchInit] = fetchMock.mock.calls[2];
 		expect(String(patchUrl)).toBe(`${PB_URL}/api/collections/mcp_tokens/records/rec1`);
 		expect(patchInit.method).toBe('PATCH');
 		expect(JSON.parse(String(patchInit.body))).toHaveProperty('last_used');
+	});
+
+	it('returns null when impersonation is refused', async () => {
+		fetchMock
+			.mockResolvedValueOnce(
+				json({
+					items: [{ id: 'rec1', user: 'user1', tokenHash: validHash, revoked: false }],
+					totalItems: 1
+				})
+			)
+			.mockResolvedValueOnce(json({ message: 'Only superusers can perform this action.' }, 403));
+
+		expect(await validateMcpToken(VALID, PB_URL, ADMIN)).toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('still authenticates when the last_used PATCH fails', async () => {
 		fetchMock
 			.mockResolvedValueOnce(
 				json({
-					items: [
-						{ id: 'rec1', user: 'user1', token: VALID, revoked: false, userAuthToken: 'uat' }
-					],
+					items: [{ id: 'rec1', user: 'user1', tokenHash: validHash, revoked: false }],
 					totalItems: 1
 				})
 			)
+			.mockResolvedValueOnce(json({ token: 'uat' }))
 			.mockRejectedValueOnce(new Error('network down'));
 
 		const result = await validateMcpToken(VALID, PB_URL, ADMIN);

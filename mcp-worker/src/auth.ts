@@ -19,7 +19,7 @@ export function isValidMcpTokenFormat(token: unknown): token is string {
 	return typeof token === 'string' && MCP_TOKEN_RE.test(token);
 }
 
-/** Length-safe, constant-time string comparison for token equality. */
+/** Length-safe, constant-time string comparison for digest equality. */
 export function safeEqual(a: string, b: string): boolean {
 	if (a.length !== b.length) return false;
 	let diff = 0;
@@ -29,18 +29,28 @@ export function safeEqual(a: string, b: string): boolean {
 	return diff === 0;
 }
 
+/** Lowercase hex SHA-256 of the token — matches the app's `tokenHash`. */
+export async function sha256Hex(input: string): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+	return Array.from(new Uint8Array(digest))
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+}
+
 /**
  * Validates an MCP token against the mcp_tokens PocketBase collection.
  *
- * MCP tokens have the format "paced_mcp_" + 64 hex chars. A token that does
- * not match that shape is rejected immediately, with no network call. We then
- * query the mcp_tokens collection for a non-revoked record matching the token,
- * re-check the returned record's token with a constant-time compare, extract
- * the associated user ID and their PocketBase auth token, and update last_used.
+ * The table stores only the SHA-256 hash of each token (`tokenHash`), so the
+ * bearer token is hashed and looked up by hash. A matching, non-revoked row
+ * gives the user id; the worker then mints a fresh, non-refreshable user auth
+ * token through PocketBase's superuser impersonation endpoint and uses that
+ * for the request's data operations (so per-user API rules still apply).
+ *
+ * Nothing user-specific is stored on the token row, so revoking the row takes
+ * effect on the next request.
  *
  * The admin token is used only for this validation (read + PATCH on
- * mcp_tokens). The returned userAuthToken is used for all subsequent
- * data operations, so PocketBase RLS enforces user-level data isolation.
+ * mcp_tokens, POST impersonate).
  */
 export async function validateMcpToken(
 	token: string,
@@ -50,7 +60,8 @@ export async function validateMcpToken(
 	if (!isValidMcpTokenFormat(token)) return null;
 
 	try {
-		const filter = encodeURIComponent(`token='${token}'&&revoked=false`);
+		const tokenHash = await sha256Hex(token);
+		const filter = encodeURIComponent(`tokenHash='${tokenHash}'&&revoked=false`);
 		const queryUrl = `${pbUrl}/api/collections/mcp_tokens/records?filter=(${filter})&perPage=1`;
 
 		const res = await fetch(queryUrl, {
@@ -62,10 +73,9 @@ export async function validateMcpToken(
 			items: Array<{
 				id: string;
 				user: string;
-				token?: string;
+				tokenHash?: string;
 				revoked?: boolean;
 				last_used?: string;
-				userAuthToken: string;
 			}>;
 			totalItems: number;
 		};
@@ -74,14 +84,27 @@ export async function validateMcpToken(
 
 		const record = data.items[0];
 
-		// Defence in depth: never trust the filter alone. The record we got back
-		// must carry exactly the token supplied and must not be revoked.
+		// Defence in depth: never trust the filter alone. The row we got back
+		// must carry exactly the hash we computed and must not be revoked.
 		if (record.revoked === true) return null;
-		if (!safeEqual(String(record.token ?? ''), token)) return null;
+		if (!safeEqual(String(record.tokenHash ?? ''), tokenHash)) return null;
 
 		const userId = record.user;
-		const userAuthToken = record.userAuthToken;
-		if (!userId || !userAuthToken) return null;
+		if (!userId) return null;
+
+		const impostorRes = await fetch(`${pbUrl}/api/collections/users/impersonate/${userId}`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: adminToken
+			},
+			body: '{}'
+		});
+		if (!impostorRes.ok) return null;
+
+		const impostorData = (await impostorRes.json()) as { token?: string };
+		const userAuthToken = impostorData?.token;
+		if (!userAuthToken) return null;
 
 		try {
 			await fetch(`${pbUrl}/api/collections/mcp_tokens/records/${record.id}`, {
