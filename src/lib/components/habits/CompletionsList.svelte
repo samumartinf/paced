@@ -112,7 +112,7 @@
 			<div
 				class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-zinc-500 border-t-zinc-300"
 			></div>
-			<p class="mt-2 text-zinc-400">Loading completions...</p>
+			<p class="mt-2 text-muted-foreground">Loading completions...</p>
 		</div>
 	{:else if error}
 		<div class="rounded-md border border-red-900/50 bg-red-950/30 p-4 text-center text-red-300">
@@ -172,7 +172,7 @@
 									<Button
 										variant="ghost"
 										size="icon"
-										class="h-8 w-8 text-zinc-400 hover:bg-red-950/20 hover:text-red-400"
+										class="h-8 w-8 text-muted-foreground hover:bg-red-950/20 hover:text-red-400"
 										onclick={() =>
 											deleteCompletion(completion, props.habitId || completion.habitId)}
 									>

@@ -75,7 +75,7 @@
 		try {
 			const result = await authActions.login(email, password);
 			if (result.success) {
-				toast.success('Welcome to the demo! ✨');
+				toast.success('Welcome to the demo!');
 				onLogin(result.user);
 			} else {
 				error = result.error || 'Invalid credentials';
@@ -97,10 +97,10 @@
 		try {
 			const result = await authActions.loginWithOTP(otpId, otp);
 			if (result.success) {
-				toast.success('Welcome back! ✨');
+				toast.success('Welcome back!');
 				onLogin(result.user);
 			} else {
-				error = result.error || "That code doesn't look right 🤔";
+				error = result.error || "That code doesn't look right";
 			}
 		} catch (err) {
 			error = "Hmm, that didn't work. Try again?";

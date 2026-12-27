@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onColorText } from '$lib/utils/habit-colors';
 	import {
 		type HabitsRecord as Habit,
 		type HabitCompletionsRecord as HabitCompletion,
@@ -53,6 +54,7 @@
 	});
 	let isLoading = $state(false);
 	let localCompletions = $state<HabitCompletion[]>(habitCompletions);
+	let onText = $derived(onColorText(habit.color));
 
 	// Update local completions when props change
 	$effect(() => {

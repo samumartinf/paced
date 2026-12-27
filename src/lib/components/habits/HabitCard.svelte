@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onColorText } from '$lib/utils/habit-colors';
 	import HabitTracker from './HabitTracker.svelte';
 	import { Progress } from '$lib/components/ui/progress';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
@@ -65,6 +66,7 @@
 	// Derived values
 	let habit = $derived(props.habit);
 	let habitColorClass = $derived(getColorClass(habit.color.toString()));
+	let onText = $derived(onColorText(habit.color));
 	let showWeeklyProgress = $derived(props.showWeeklyProgress ?? false);
 
 	// Computed values from completions
@@ -285,7 +287,7 @@
 							aria-label={m.habits_log_today_aria({ name: habit.name })}
 							title={m.habits_log_today_aria({ name: habit.name })}
 							class="flex h-14 w-14 flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-2xl transition-all active:scale-95 {fullyCompletedToday
-								? habitColorClass + ' text-white'
+								? habitColorClass + ' ' + onText
 								: 'bg-muted hover:ring-2 hover:ring-foreground/15'} {celebrating
 								? 'habit-pop'
 								: ''} duration-500"

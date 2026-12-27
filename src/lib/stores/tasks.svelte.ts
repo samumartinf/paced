@@ -12,6 +12,7 @@ import { tickRatingCheck } from '$lib/utils/rate-app-nudge.svelte';
 import { dataLayer } from '$lib/db/data-layer';
 import { liveQuery } from 'dexie';
 import { db } from '$lib/db/schema';
+import * as m from '$lib/paraglide/messages';
 
 // Fields a task update may carry. Only the ones that actually changed are sent
 // (see updateTask): a status change on one device must not overwrite a title
@@ -158,13 +159,13 @@ function isOfflineError(error: any): boolean {
 // Helper function to show appropriate error message
 function handleError(error: any, action: string) {
 	if (isOfflineError(error)) {
-		toast.error(`Can't ${action} while offline`, {
-			description: 'Please check your internet connection and try again.',
+		toast.error(m.offline_toast_title(), {
+			description: m.offline_toast_description(),
 			duration: 4000
 		});
 	} else {
-		const message = error instanceof Error ? error.message : 'An unexpected error occurred';
-		toast.error(`Failed to ${action}`, {
+		const message = error instanceof Error ? error.message : m.error_unexpected();
+		toast.error(m.error_failed_action({ action }), {
 			description: message,
 			duration: 4000
 		});
@@ -315,7 +316,7 @@ export const tasksActions = {
 
 			// Revert optimistic update
 			internalTasks = internalTasks.filter((task) => task.id !== optimisticTask.id);
-			handleError(err, 'create task');
+			handleError(err, m.error_action_create_task());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -385,7 +386,7 @@ export const tasksActions = {
 
 			// Revert optimistic update
 			internalTasks = internalTasks.map((t) => (t.id === originalTask.id ? originalTask : t));
-			handleError(err, 'update task');
+			handleError(err, m.error_action_update_task());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -415,7 +416,7 @@ export const tasksActions = {
 
 			// Revert optimistic update
 			internalTasks = [...internalTasks, originalTask];
-			handleError(err, 'delete task');
+			handleError(err, m.error_action_delete_task());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -474,7 +475,7 @@ export const tasksActions = {
 
 			// Revert optimistic update
 			internalTasks = [...internalTasks, ...doneTasks];
-			handleError(err, 'archive tasks');
+			handleError(err, m.error_action_archive_tasks());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -534,7 +535,7 @@ export const tasksActions = {
 
 			// Revert optimistic update
 			internalProjects = internalProjects.filter((project) => project.id !== optimisticProject.id);
-			handleError(err, 'create project');
+			handleError(err, m.error_action_create_project());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -599,7 +600,7 @@ export const tasksActions = {
 				const originalTask = originalTasks.find((t) => t.id === task.id);
 				return originalTask || task;
 			});
-			handleError(err, 'update project');
+			handleError(err, m.error_action_update_project());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -639,7 +640,7 @@ export const tasksActions = {
 				const originalTask = originalTasksWithProject.find((t) => t.id === task.id);
 				return originalTask || task;
 			});
-			handleError(err, 'delete project');
+			handleError(err, m.error_action_delete_project());
 			throw err;
 		} finally {
 			internalIsLoading = false;
@@ -665,10 +666,10 @@ export const tasksActions = {
 			await tasksActions.updateTask(optimisticTask);
 
 			// Show positive feedback
-			toast.success(`Added effort token! Total: ${newEffort}`);
+			toast.success(m.effort_added({ count: String(newEffort) }));
 		} catch (err) {
 			// updateTask already handles rollback, so we just need to propagate the error
-			internalError = err instanceof Error ? err.message : 'Failed to add effort token';
+			internalError = err instanceof Error ? err.message : m.effort_add_error();
 			throw err;
 		}
 	},
@@ -701,13 +702,13 @@ export const tasksActions = {
 
 			// Show feedback
 			if (newEffort === 0) {
-				toast.success('Removed all effort tokens');
+				toast.success(m.effort_removed_all());
 			} else {
-				toast.success(`Removed effort token. Total: ${newEffort}`);
+				toast.success(m.effort_removed({ count: String(newEffort) }));
 			}
 		} catch (err) {
 			// updateTask already handles rollback, so we just need to propagate the error
-			internalError = err instanceof Error ? err.message : 'Failed to remove effort token';
+			internalError = err instanceof Error ? err.message : m.effort_remove_error();
 			throw err;
 		}
 	}

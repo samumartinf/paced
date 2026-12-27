@@ -131,14 +131,17 @@
 		{#if topHabits.length > 0}
 			<div class="mb-2 flex items-center justify-between gap-2">
 				<div class="flex min-w-0 items-center gap-2">
-					<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Today's Habits</h2>
+					<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+						{m.home_todays_habits()}
+					</h2>
 					<WeekDotRow days={weekDots} summary={weekSummary} size="sm" />
 				</div>
 				<a
 					href="/app/habits"
 					class="flex shrink-0 items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
 				>
-					View all <ArrowRight size={12} />
+					{m.home_view_all()}
+					<ArrowRight size={12} />
 				</a>
 			</div>
 			<div class="space-y-2">
@@ -152,8 +155,8 @@
 				class="group flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 transition-all hover:border-purple-200 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-purple-800"
 			>
 				<span
-					class="text-sm font-medium text-zinc-500 group-hover:text-purple-600 dark:text-zinc-400"
-					>Get started with habits →</span
+					class="flex items-center gap-1 text-sm font-medium text-zinc-500 group-hover:text-purple-600 dark:text-zinc-400"
+					>{m.home_get_started_habits()} <ArrowRight size={12} /></span
 				>
 			</a>
 		{/if}
@@ -162,12 +165,13 @@
 	<!-- Tasks -->
 	<section>
 		<div class="mb-2 flex items-center justify-between">
-			<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Tasks</h2>
+			<h2 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{m.home_tasks()}</h2>
 			<a
 				href="/app/todos"
 				class="flex items-center gap-1 text-xs text-purple-600 hover:underline dark:text-purple-400"
 			>
-				View all <ArrowRight size={12} />
+				{m.home_view_all()}
+				<ArrowRight size={12} />
 			</a>
 		</div>
 
@@ -194,7 +198,7 @@
 				{/each}
 			</div>
 		{:else}
-			<p class="py-4 text-center text-sm text-zinc-400">All clear! No tasks need attention.</p>
+			<p class="py-4 text-center text-sm text-muted-foreground">{m.home_all_clear()}</p>
 		{/if}
 	</section>
 </div>

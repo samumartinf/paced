@@ -605,7 +605,7 @@
 								<div class="text-xs text-muted-foreground">total</div>
 							</div>
 							<div class="text-center">
-								<div class="font-medium">{currentStreak}🔥</div>
+								<div class="font-medium">{currentStreak}</div>
 								<div class="text-xs text-muted-foreground">streak</div>
 							</div>
 						</div>

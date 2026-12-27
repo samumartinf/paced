@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onColorText } from '$lib/utils/habit-colors';
 	import HabitIcon from './HabitIcon.svelte';
 	import HabitCompletionArc from './HabitCompletionArc.svelte';
 	import QuotaRing from './QuotaRing.svelte';
@@ -28,6 +29,8 @@
 	} = $props();
 
 	let isUpdating = $state(false);
+	// White text was 2.1:1 on the lighter habit colours (DES-9).
+	let onText = $derived(onColorText(habit.color));
 	let celebrating = $state(false);
 	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
 	// Optimistic units for the tap in flight; null = trust the store
@@ -111,7 +114,7 @@
 	{:else}
 		<div
 			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 {fullyCompleted
-				? 'text-white'
+				? onText
 				: 'bg-muted'}"
 			style={fullyCompleted ? `background-color: ${getColorRGB(habit.color)}` : ''}
 		>
@@ -157,7 +160,7 @@
 		>
 			<Check
 				class="h-5 w-5 transition-colors duration-300 {fullyCompleted
-					? 'text-white'
+					? onText
 					: 'text-muted-foreground group-hover:text-foreground'}"
 			/>
 		</div>
