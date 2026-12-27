@@ -1,6 +1,19 @@
 import { db } from '$lib/db/schema';
 import type { SyncQueueItem } from '$lib/db/schema';
 
+/** First retry delay; doubles each attempt, capped at one hour. */
+export const RETRY_BASE_MS = 30_000;
+export const RETRY_MAX_MS = 60 * 60 * 1000;
+
+/**
+ * Capped exponential backoff for a transient sync failure. Retries continue
+ * indefinitely (the cap keeps a long outage cheap — one attempt per hour).
+ */
+export function retryDelayMs(retries: number): number {
+	const attempt = Math.max(0, retries);
+	return Math.min(RETRY_BASE_MS * Math.pow(2, attempt), RETRY_MAX_MS);
+}
+
 export const syncQueue = {
 	async enqueue(op: Omit<SyncQueueItem, 'id' | 'retries' | 'status'>): Promise<number> {
 		return db.syncQueue.add({
@@ -10,23 +23,80 @@ export const syncQueue = {
 		});
 	},
 
-	async getPending(): Promise<SyncQueueItem[]> {
+	/**
+	 * Items ready to send: pending and past their backoff window. `now` is
+	 * injectable for tests.
+	 */
+	async getPending(now: number = Date.now()): Promise<SyncQueueItem[]> {
 		const items = await db.syncQueue.where('status').equals('pending').toArray();
-		return items.sort((a, b) => a.timestamp - b.timestamp);
+		return items
+			.filter((item) => (item.nextAttemptAt ?? 0) <= now)
+			.sort((a, b) => a.timestamp - b.timestamp);
 	},
 
 	async markSynced(id: number): Promise<void> {
 		await db.syncQueue.update(id, { status: 'synced' });
 	},
 
+	/**
+	 * Transient failure (network, 408, 429, 5xx): keep the item pending and
+	 * schedule the next attempt with capped exponential backoff.
+	 */
+	async scheduleRetry(id: number, error: string, now: number = Date.now()): Promise<number> {
+		const item = await db.syncQueue.get(id);
+		if (!item) return now;
+		const retries = (item.retries || 0) + 1;
+		const nextAttemptAt = now + retryDelayMs(retries);
+		await db.syncQueue.update(id, {
+			status: 'pending',
+			error,
+			retries,
+			nextAttemptAt
+		});
+		return nextAttemptAt;
+	},
+
+	/**
+	 * Permanent failure (validation/permission error): the item stops retrying
+	 * and waits for the user to retry or discard it.
+	 */
 	async markFailed(id: number, error: string): Promise<void> {
 		const item = await db.syncQueue.get(id);
 		if (!item) return;
 		await db.syncQueue.update(id, {
 			status: 'failed',
+			permanent: true,
 			error,
 			retries: (item.retries || 0) + 1
 		});
+	},
+
+	/** Put a permanent-failure item back in the queue (user tapped "retry"). */
+	async retryItem(id: number): Promise<void> {
+		await db.syncQueue.update(id, {
+			status: 'pending',
+			permanent: false,
+			error: undefined,
+			retries: 0,
+			nextAttemptAt: 0
+		});
+	},
+
+	/** Drop a permanent-failure item (user tapped "discard"). */
+	async discardItem(id: number): Promise<void> {
+		await db.syncQueue.delete(id);
+	},
+
+	/**
+	 * Items left in `syncing` were interrupted by a crash or app close. Nothing
+	 * is in flight at startup, so they go back to pending.
+	 */
+	async resetSyncing(): Promise<number> {
+		const stuck = await db.syncQueue.where('status').equals('syncing').toArray();
+		for (const item of stuck) {
+			await db.syncQueue.update(item.id!, { status: 'pending', nextAttemptAt: 0 });
+		}
+		return stuck.length;
 	},
 
 	async getStats(): Promise<{ pending: number; synced: number; failed: number }> {

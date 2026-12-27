@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from './schema';
-import { syncQueue } from './sync-queue';
+import { syncQueue, retryDelayMs, RETRY_MAX_MS } from './sync-queue';
 
 describe('syncQueue', () => {
 	beforeEach(async () => {
@@ -381,6 +381,102 @@ describe('syncQueue', () => {
 
 			const all = await db.syncQueue.toArray();
 			expect(all).toHaveLength(1);
+		});
+	});
+
+	describe('backoff and retry policy', () => {
+		it('doubles the delay per attempt and caps at one hour', () => {
+			expect(retryDelayMs(1)).toBe(60_000);
+			expect(retryDelayMs(2)).toBe(120_000);
+			expect(retryDelayMs(5)).toBe(960_000);
+			expect(retryDelayMs(20)).toBe(RETRY_MAX_MS);
+			expect(RETRY_MAX_MS).toBe(60 * 60 * 1000);
+		});
+
+		it('keeps a transient failure pending with a future nextAttemptAt', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 1000
+			});
+			const now = 1_000_000;
+			const next = await syncQueue.scheduleRetry(id, '503', now);
+			expect(next).toBe(now + 60_000);
+
+			const item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('pending');
+			expect(item?.retries).toBe(1);
+			expect(item?.nextAttemptAt).toBe(now + 60_000);
+			// not due yet
+			expect(await syncQueue.getPending(now)).toHaveLength(0);
+			expect(await syncQueue.getPending(now + 60_000)).toHaveLength(1);
+		});
+
+		it('survives a one-hour outage: the item is still queued and never dropped', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			let now = 10_000_000;
+			// One attempt every 30 s for an hour = 120 failed attempts.
+			for (let attempt = 0; attempt < 120; attempt++) {
+				await syncQueue.scheduleRetry(id, 'network error', now);
+				now += 30_000;
+			}
+			const item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('pending');
+			expect(item?.retries).toBe(120);
+			expect(item?.nextAttemptAt).toBeLessThanOrEqual(now + RETRY_MAX_MS);
+			// still deliverable once its (capped, one hour) backoff window passes
+			expect(await syncQueue.getPending(now + RETRY_MAX_MS)).toHaveLength(1);
+		});
+
+		it('marks a permanent failure and can retry or discard it', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 1000
+			});
+			await syncQueue.markFailed(id, '400 validation');
+			let item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('failed');
+			expect(item?.permanent).toBe(true);
+			expect(await syncQueue.getPending(Number.MAX_SAFE_INTEGER)).toHaveLength(0);
+
+			await syncQueue.retryItem(id);
+			item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('pending');
+			expect(item?.permanent).toBe(false);
+			expect(item?.retries).toBe(0);
+
+			await syncQueue.discardItem(id);
+			expect(await db.syncQueue.get(id)).toBeUndefined();
+		});
+
+		it('puts items left in syncing back to pending at startup', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			await db.syncQueue.update(id, { status: 'syncing', nextAttemptAt: 9_999_999_999 });
+
+			const reset = await syncQueue.resetSyncing();
+
+			expect(reset).toBe(1);
+			const item = await db.syncQueue.get(id);
+			expect(item?.status).toBe('pending');
+			expect(item?.nextAttemptAt).toBe(0);
+			expect(await syncQueue.getPending()).toHaveLength(1);
 		});
 	});
 });
