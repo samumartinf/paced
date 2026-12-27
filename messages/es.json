@@ -456,5 +456,21 @@
 	"server_unreachable": "Ningún servidor PocketBase respondió en esa dirección. Revisa la dirección e inténtalo de nuevo.",
 	"server_custom_note": "Tu propio servidor está activo. Tus datos se quedan en ese servidor, con su propia base de datos local en este dispositivo.",
 	"settings_server_title": "Servidor",
-	"settings_server_desc": "Paced sincroniza con este servidor PocketBase. Con tu propio servidor, tus datos se quedan en él."
+	"settings_server_desc": "Paced sincroniza con este servidor PocketBase. Con tu propio servidor, tus datos se quedan en él.",
+	"offline_toast_title": "Estás sin conexión",
+	"offline_toast_description": "Los cambios se guardan en este dispositivo y se sincronizarán cuando vuelvas a estar conectado.",
+	"offline_badge_offline": "Sin conexión",
+	"offline_badge_offline_with_changes": "Sin conexión — {count} guardados para sincronizar después",
+	"offline_badge_syncing": "Sincronizando {count} cambios…",
+	"offline_badge_synced": "Todos los cambios sincronizados",
+	"offline_badge_needs_attention": "{count} cambios requieren atención",
+	"offline_back_online_title": "De nuevo en línea",
+	"offline_back_online_synced": "Todos los cambios sincronizados.",
+	"offline_back_online_syncing": "Sincronizando {count} cambios guardados…",
+	"offline_back_online_needs_attention": "{count} cambios no se pudieron guardar: revísalos.",
+	"offline_attention_title": "Cambios que requieren atención",
+	"offline_attention_description": "El servidor rechazó estos cambios. Reinténtalos o descártalos para quitarlos de la cola de sincronización.",
+	"offline_attention_retry": "Reintentar",
+	"offline_attention_discard": "Descartar",
+	"offline_attention_close": "Cerrar"
 }
