@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.39](https://github.com/samumartinf/paced/compare/paced-v0.1.38...paced-v0.1.39) (2026-12-27)
+
+
+### Bug Fixes
+
+* **sync:** increment habit completions atomically on the server (SYNC-5c) ([#125](https://github.com/samumartinf/paced/issues/125)) ([2c58bb2](https://github.com/samumartinf/paced/commit/2c58bb2ca8f016423798c712d232cce1bae22e2a))
+* **sync:** send only changed task fields on update (SYNC-5b) ([#123](https://github.com/samumartinf/paced/issues/123)) ([a2df582](https://github.com/samumartinf/paced/commit/a2df58236a0649a660fca3899b29b0573e8b7d32))
+
 ## [0.1.38](https://github.com/samumartinf/paced/compare/paced-v0.1.37...paced-v0.1.38) (2026-12-27)
 
 
