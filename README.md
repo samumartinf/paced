@@ -66,15 +66,13 @@ You can also use Paced directly in the browser and install it as a PWA from your
 
 Paced talks to a [PocketBase](https://pocketbase.io) server. You can use the hosted instance that ships with the apps, or run your own:
 
-1. Download [PocketBase](https://pocketbase.io/docs/) and start it.
-2. Import `pb_schema.json` from this repository via the PocketBase admin UI (Settings → Import collections).
-3. Point the app at your instance at build time:
-
 ```bash
-PUBLIC_POCKETBASE_URL=https://your-pocketbase-instance.example.com pnpm build
+docker compose up -d   # PocketBase + web app, data in the pb_data volume
 ```
 
-See **[docs/self-hosting.md](docs/self-hosting.md)** for OAuth setup (Sign in with Google) and more detail.
+The backend schema and rules live in `pb_migrations/` and the server hooks in `pb_hooks/` — PocketBase applies them on start, so there is nothing to import. Then in the app (sign-in screen) choose **Use my own server** and enter your PocketBase address; no rebuild needed. The web image takes its server from `PACED_POCKETBASE_URL` at runtime.
+
+See **[docs/self-hosting.md](docs/self-hosting.md)** for upgrades, backups, OAuth/SMTP, disabling sign-ups and more detail.
 
 ## Development
 

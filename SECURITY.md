@@ -22,7 +22,7 @@ time for a fix before any public disclosure.
 ## Scope
 
 - The web/PWA app and desktop/mobile shells in `src/` and `src-tauri/`
-- The PocketBase schema and API rules in `pb_schema.json`
+- The PocketBase schema, API rules and hooks in `pb_migrations/` and `pb_hooks/`
 - The MCP worker in `mcp-worker/`
 
 ## Self-hosted instances

@@ -1,0 +1,41 @@
+# Self-host Paced: PocketBase (API) + the web app.
+#
+#   docker compose up -d
+#   open http://localhost:8081
+#
+# Images (linux/amd64 + linux/arm64) are published to GHCR from
+# .github/workflows/publish-images.yml. Pin a version with PACED_VERSION.
+#
+# In the apps: sign in → "Use my own server" → the address you serve
+# PocketBase on (https in production; http only on localhost/LAN).
+# The web container is configured at start via PACED_POCKETBASE_URL.
+
+services:
+  pocketbase:
+    image: ghcr.io/samumartinf/paced-pb:${PACED_VERSION:-latest}
+    restart: unless-stopped
+    volumes:
+      - pb_data:/app/pb_data
+    ports:
+      - '${PB_PORT:-8090}:8080'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '-', 'http://127.0.0.1:8080/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    image: ghcr.io/samumartinf/paced-web:${PACED_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      # Where the browser reaches PocketBase (not the container name).
+      PACED_POCKETBASE_URL: ${PACED_POCKETBASE_URL:-http://localhost:8090}
+    ports:
+      - '${WEB_PORT:-8081}:80'
+    depends_on:
+      pocketbase:
+        condition: service_healthy
+
+volumes:
+  pb_data:
