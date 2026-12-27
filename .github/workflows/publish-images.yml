@@ -1,0 +1,54 @@
+name: Publish self-host images
+
+# Builds and publishes the two images docker-compose.yml uses:
+#   ghcr.io/<owner>/paced-pb   — PocketBase with this repo's pb_hooks + pb_migrations
+#   ghcr.io/<owner>/paced-web  — the static web app (PocketBase URL set at runtime via PACED_POCKETBASE_URL)
+# Both are multi-arch (linux/amd64, linux/arm64). Triggered by release tags
+# (release-please creates vX.Y.Z) or manually.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: paced-pb
+            dockerfile: deploy/pocketbase.Dockerfile
+          - image: paced-web
+            dockerfile: deploy/web.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest

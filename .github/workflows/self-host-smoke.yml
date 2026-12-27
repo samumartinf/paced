@@ -1,0 +1,50 @@
+name: Self-host smoke
+
+# Acceptance for HOST-1: from a clean checkout, build both images, start
+# docker-compose.yml, then sign up, create a habit and read it back.
+# Proves the documented self-host path works without importing any schema.
+
+on:
+  pull_request:
+    paths:
+      - 'docker-compose.yml'
+      - 'deploy/**'
+      - 'pb_migrations/**'
+      - 'pb_hooks/**'
+      - 'scripts/self-host-smoke.sh'
+      - '.github/workflows/self-host-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docker-compose.yml'
+      - 'deploy/**'
+      - 'pb_migrations/**'
+      - 'pb_hooks/**'
+      - 'scripts/self-host-smoke.sh'
+      - '.github/workflows/self-host-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build self-host images
+        run: |
+          set -euo pipefail
+          docker build -f deploy/pocketbase.Dockerfile -t ghcr.io/samumartinf/paced-pb:latest .
+          docker build -f deploy/web.Dockerfile -t ghcr.io/samumartinf/paced-web:latest .
+
+      - name: Start the stack
+        run: docker compose up -d --wait
+
+      - name: Smoke test — sign up, create a habit, read it back
+        run: bash scripts/self-host-smoke.sh
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
