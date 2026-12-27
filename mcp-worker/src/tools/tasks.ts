@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { PbClient } from '../pb.js';
+import { escapeFilterValue, type PbClient } from '../pb.js';
 
 const Status = z.enum(['todo', 'in-progress', 'done', 'archived']);
 const Priority = z.enum(['low', 'medium', 'high', 'urgent']);
@@ -16,10 +16,10 @@ export function registerTaskTools(server: McpServer, pb: PbClient, userId: strin
 			priority: Priority.optional().describe('Filter by priority')
 		},
 		async ({ status, project_id, priority }) => {
-			const filters = [`userId = "${userId}"`];
-			if (status) filters.push(`status = "${status}"`);
-			if (project_id) filters.push(`projectId = "${project_id}"`);
-			if (priority) filters.push(`priority = "${priority}"`);
+			const filters = [`userId = "${escapeFilterValue(userId)}"`];
+			if (status) filters.push(`status = "${escapeFilterValue(status)}"`);
+			if (project_id) filters.push(`projectId = "${escapeFilterValue(project_id)}"`);
+			if (priority) filters.push(`priority = "${escapeFilterValue(priority)}"`);
 
 			const result = await pb.list('tasks', filters.join(' && '), '-createdAt');
 			return {
@@ -122,8 +122,11 @@ export function registerTaskTools(server: McpServer, pb: PbClient, userId: strin
 			status: Status.optional().describe('Optionally filter by status')
 		},
 		async ({ query, status }) => {
-			const filters = [`userId = "${userId}"`, `title ~ "${query}"`];
-			if (status) filters.push(`status = "${status}"`);
+			const filters = [
+				`userId = "${escapeFilterValue(userId)}"`,
+				`title ~ "${escapeFilterValue(query)}"`
+			];
+			if (status) filters.push(`status = "${escapeFilterValue(status)}"`);
 			const result = await pb.list('tasks', filters.join(' && '), '-createdAt');
 			return {
 				content: [
@@ -161,11 +164,11 @@ export function registerTaskTools(server: McpServer, pb: PbClient, userId: strin
 			const now = new Date(Date.now() + timezone_offset_minutes * 60 * 1000);
 			const nowISO = now.toISOString().replace('T', ' ').slice(0, 19);
 			const filters = [
-				`userId = "${userId}"`,
+				`userId = "${escapeFilterValue(userId)}"`,
 				`status != "done"`,
 				`status != "archived"`,
 				`dueDate != ""`,
-				`dueDate < "${nowISO}"`
+				`dueDate < "${escapeFilterValue(nowISO)}"`
 			];
 			const result = await pb.list('tasks', filters.join(' && '), 'dueDate');
 			return {

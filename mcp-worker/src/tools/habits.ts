@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { PbClient } from '../pb.js';
+import { escapeFilterValue, type PbClient } from '../pb.js';
 import { HABIT_ICONS } from '../icons.js';
 
 const iconEnum = z.enum(HABIT_ICONS as unknown as [string, ...string[]]);
@@ -13,7 +13,10 @@ export function registerHabitTools(server: McpServer, pb: PbClient, userId: stri
 			archived: z.boolean().optional().describe('Pass true to include archived habits')
 		},
 		async ({ archived }) => {
-			const filter = archived ? `userId = "${userId}"` : `userId = "${userId}" && archived = false`;
+			const escapedUserId = escapeFilterValue(userId);
+			const filter = archived
+				? `userId = "${escapedUserId}"`
+				: `userId = "${escapedUserId}" && archived = false`;
 			const result = await pb.list('habits', filter, 'orderIndex');
 			return {
 				content: [
@@ -114,9 +117,14 @@ export function registerHabitTools(server: McpServer, pb: PbClient, userId: stri
 			const now = new Date(Date.now() + timezone_offset_minutes * 60 * 1000);
 			const localDate = now.toISOString().split('T')[0];
 
+			const escapedUserId = escapeFilterValue(userId);
+			const escapedLocalDate = escapeFilterValue(localDate);
 			const [habitsResult, completionsResult] = await Promise.all([
-				pb.list('habits', `userId = "${userId}" && archived = false`, 'orderIndex'),
-				pb.list('habit_completions', `userId = "${userId}" && localDate ~ "${localDate}"`)
+				pb.list('habits', `userId = "${escapedUserId}" && archived = false`, 'orderIndex'),
+				pb.list(
+					'habit_completions',
+					`userId = "${escapedUserId}" && localDate ~ "${escapedLocalDate}"`
+				)
 			]);
 
 			const completionsByHabit = new Map<string, number>();
@@ -186,7 +194,7 @@ export function registerHabitTools(server: McpServer, pb: PbClient, userId: stri
 
 			const existing = await pb.list(
 				'habit_completions',
-				`habitId = "${habit_id}" && userId = "${userId}" && localDate ~ "${localDate}"`
+				`habitId = "${escapeFilterValue(habit_id)}" && userId = "${escapeFilterValue(userId)}" && localDate ~ "${escapeFilterValue(localDate)}"`
 			);
 
 			let record: Record<string, unknown>;

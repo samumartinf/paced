@@ -5,6 +5,10 @@ export interface PbList<T = Record<string, unknown>> {
 	items: T[];
 }
 
+export function escapeFilterValue(value: string): string {
+	return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
 /**
  * Structured MCP error with JSON-RPC error codes.
  *

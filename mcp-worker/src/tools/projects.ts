@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { PbClient } from '../pb.js';
+import { escapeFilterValue, type PbClient } from '../pb.js';
 
 export function registerProjectTools(server: McpServer, pb: PbClient, userId: string): void {
 	server.tool('list_projects', "List the user's projects.", {}, async () => {
-		const result = await pb.list('projects', `userId = "${userId}"`, 'name');
+		const result = await pb.list('projects', `userId = "${escapeFilterValue(userId)}"`, 'name');
 		return {
 			content: [
 				{
@@ -39,8 +39,11 @@ export function registerProjectTools(server: McpServer, pb: PbClient, userId: st
 				.describe('Optionally filter by task status')
 		},
 		async ({ project_id, status }) => {
-			const filters = [`userId = "${userId}"`, `projectId = "${project_id}"`];
-			if (status) filters.push(`status = "${status}"`);
+			const filters = [
+				`userId = "${escapeFilterValue(userId)}"`,
+				`projectId = "${escapeFilterValue(project_id)}"`
+			];
+			if (status) filters.push(`status = "${escapeFilterValue(status)}"`);
 
 			const result = await pb.list('tasks', filters.join(' && '), 'status,priority');
 			return {
