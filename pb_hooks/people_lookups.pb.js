@@ -44,12 +44,17 @@ routerAdd(
 
 		const userId = String(auth.id);
 
-		// Best-effort client IP: first X-Forwarded-For hop (behind Traefik),
-		// else the socket address, port stripped.
+		// Client IP for the per-IP rate limit. A client can send ANY
+		// X-Forwarded-For value, and a reverse proxy (Traefik) APPENDS the
+		// address it saw to the end of the chain — so the trusted hop is the
+		// LAST entry, never the first. Fall back to the socket address.
 		let ip = "";
 		try {
 			const xff = String(e.request.header.get("X-Forwarded-For") || "");
-			if (xff) ip = xff.split(",")[0].trim();
+			if (xff) {
+				const hops = xff.split(",");
+				ip = hops[hops.length - 1].trim();
+			}
 		} catch (err) {
 			// headers not readable — fall through to the socket address
 		}
@@ -79,7 +84,10 @@ routerAdd(
 				).length;
 			}
 		} catch (err) {
+			// Fail closed: if the rate limit cannot be checked, refuse the lookup
+			// instead of running unlimited lookups against the email index.
 			console.error("people_lookup: rate limit query failed:", err);
+			return e.json(503, { error: "rate_limit_unavailable" });
 		}
 
 		if (userCount >= USER_LIMIT || (ip && ipCount >= IP_LIMIT)) {
