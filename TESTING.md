@@ -8,41 +8,41 @@ This project has a comprehensive testing strategy covering unit tests, component
 
 - **Location**: `*.test.ts` files alongside source code
 - **Purpose**: Test utility functions, pure business logic, and store behavior
-- **Run**: `npm run test:unit`
+- **Run**: `pnpm run test:unit`
 
 ### 2. Component Tests (Vitest + @testing-library/svelte)
 
 - **Location**: `*.test.ts` files in component directories
 - **Purpose**: Test individual components in isolation
-- **Run**: `npm run test:unit` (included with unit tests)
+- **Run**: `pnpm run test:unit` (included with unit tests)
 
 ### 3. E2E Tests (Playwright)
 
 - **Location**: `tests/e2e/*.spec.ts`
 - **Purpose**: Test complete user workflows across the entire application
-- **Run**: `npm run test:e2e`
+- **Run**: `pnpm run test:e2e`
 
 ### 4. Visual Documentation (Storybook)
 
 - **Location**: `*.stories.ts` files
 - **Purpose**: Component documentation and manual testing
-- **Run**: `npm run storybook`
+- **Run**: `pnpm run storybook`
 
 ## Running Tests
 
 ```bash
 # Run all tests
-npm run test
+pnpm run test
 
 # Run specific test types
-npm run test:unit           # Unit & component tests
-npm run test:e2e           # End-to-end tests
-npm run test:unit:watch    # Watch mode for development
-npm run test:coverage      # Generate coverage report
+pnpm run test:unit           # Unit & component tests
+pnpm run test:e2e           # End-to-end tests
+pnpm run test:watch         # Watch mode for development
+pnpm run test:unit -- --coverage  # Generate coverage report
 
 # Visual testing
-npm run storybook          # Start Storybook server
-npm run build-storybook    # Build static Storybook
+pnpm run storybook          # Start Storybook server
+pnpm run build-storybook    # Build static Storybook
 ```
 
 ## Test Structure
@@ -187,13 +187,13 @@ Tests run automatically on:
 
 ```bash
 # Debug specific test
-npm run test:unit -- --reporter=verbose utils.test.ts
+pnpm run test:unit -- --reporter=verbose utils.test.ts
 
 # Debug E2E with browser
-npm run test:e2e -- --headed --debug
+pnpm run test:e2e -- --headed --debug
 
 # Generate and view coverage
-npm run test:coverage
+pnpm run test:unit -- --coverage
 open coverage/index.html
 ```
 
