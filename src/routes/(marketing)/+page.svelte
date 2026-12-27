@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { readStoredTheme, storeTheme } from '$lib/utils/theme-preference';
 	import { Button } from '$lib/components/ui/button';
 	import { Sun, Moon, Languages } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
@@ -41,13 +42,8 @@
 	function toggleTheme() {
 		darkMode = !darkMode;
 		if (browser) {
-			if (darkMode) {
-				document.documentElement.classList.add('dark');
-				localStorage.setItem('theme', 'dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-				localStorage.setItem('theme', 'light');
-			}
+			document.documentElement.classList.toggle('dark', darkMode);
+			storeTheme(darkMode);
 		}
 	}
 
@@ -81,7 +77,7 @@
 	// Initialize theme from localStorage
 	function initialize() {
 		if (browser) {
-			const savedTheme = localStorage.getItem('theme');
+			const savedTheme = readStoredTheme();
 			const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 			darkMode = savedTheme === 'dark' || (!savedTheme && prefersDark);
 
