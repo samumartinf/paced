@@ -19,7 +19,7 @@
 	let isTauri = true;
 	let currentPlatform = $state<string>('');
 
-	if ('__TAURI__' in window) {
+	if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 		currentPlatform = platform();
 	}
 

@@ -13,12 +13,13 @@ export function getPlatform() {
 		return 'unknown';
 	}
 }
+// Tauri v2 always injects __TAURI_INTERNALS__; the __TAURI__ global only
+// exists when app.withGlobalTauri is enabled (it is off). Accept both so
+// older builds and the existing tests keep working.
 export function isTauri() {
-	if ('__TAURI__' in window) {
-		return true;
-	} else {
-		return false;
-	}
+	return (
+		typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
+	);
 }
 
 export function isAndroid() {

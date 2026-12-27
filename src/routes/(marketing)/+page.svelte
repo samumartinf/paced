@@ -97,7 +97,7 @@
 	function checkIfInstalled() {
 		if (browser) {
 			// Check for Tauri environment (dynamic check to avoid TS errors in dev)
-			const isTauri = (window as any).__TAURI__ !== undefined;
+			const isTauri = '__TAURI_INTERNALS__' in window || (window as any).__TAURI__ !== undefined;
 
 			// Check for PWA installation by looking at storage flags
 			// Users who have installed the app will have this flag set

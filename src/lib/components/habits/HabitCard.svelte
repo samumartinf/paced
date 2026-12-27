@@ -178,7 +178,7 @@
 
 	async function handleArcComplete() {
 		if (isUpdating) return;
-		if ('__TAURI__' in window) {
+		if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 			await impactFeedback('medium');
 		} else {
 			vibrate(12);

@@ -76,7 +76,7 @@ export class PointerDragHandler {
 
 		this.dragStartTimeout = window.setTimeout(async () => {
 			this.isDragging = true;
-			if ('__TAURI__' in window) {
+			if ('__TAURI_INTERNALS__' in window || '__TAURI__' in window) {
 				await impactFeedback('medium');
 			}
 			this.options.onDragStart?.(this.startX, this.startY);
