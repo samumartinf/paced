@@ -18,9 +18,9 @@ file in the same PR as the change it describes.
   account: short description below, and the MCP paragraph in the full
   description. Read back after commit to confirm.
 - **App Store** — the live version (0.1.30) cannot be edited while
-  `READY_FOR_SALE`, so the corrected copy lives in the **0.1.43 draft**
-  (`PREPARE_FOR_SUBMISSION`, build 0.1.43 attached, export compliance
-  answered, release type after approval). It goes live when 0.1.43 is
+  `READY_FOR_SALE`, so the corrected copy lives in the **0.1.44 draft**
+  (`PREPARE_FOR_SUBMISSION`, build 0.1.44 attached, export compliance
+  answered, release type after approval). It goes live when 0.1.44 is
   submitted and approved.
 - **App privacy label (App Store Connect → App Privacy)** — no public API.
   Must be set in the web UI using the table below; the stored page still says
@@ -41,7 +41,7 @@ Full description — paragraph that replaced the "first MCP app" line:
 
 Subtitle: `Habits & tasks all in one` (unchanged).
 
-What 0.1.43 changes against the live 0.1.30 text:
+What 0.1.44 changes against the live 0.1.30 text:
 
 - "lock screen widgets" → "Home screen widgets" (it is what the app ships).
 - "Your data lives in your own PocketBase instance" → "Your data lives in
@@ -51,7 +51,7 @@ What 0.1.43 changes against the live 0.1.30 text:
 - New "WORKS WITH YOUR AI ASSISTANT" section with the canonical MCP sentence,
   mentioning read-only tokens.
 
-### 0.1.43 description (en-GB)
+### 0.1.44 description (en-GB)
 
 ```
 One app. Every device. Always in sync.
@@ -77,7 +77,7 @@ MADE FOR HUMANS
 Home screen widgets, dark mode, haptic feedback, and thoughtful micro-interactions. Not another corporate productivity tool — built by an indie developer who actually uses it.
 ```
 
-### 0.1.43 What's New (en-GB)
+### 0.1.44 What's New (en-GB)
 
 ```
 Home screen widgets, habit schedules (every day, specific days, N times a week or monthly) and new Day · Week · Cards views on the Habits tab.
@@ -85,6 +85,7 @@ Spanish is now complete across the app, including sign-in and toasts.
 Offline sync is more reliable: changes made without a connection sync cleanly, with retry and clear status.
 Connect Claude and other AI assistants through MCP — now with read-only tokens and shared projects.
 Pinch and double-tap zoom are disabled in the native apps, so tapping a button twice no longer zooms the page.
+The "Use my own server" control on sign-in now matches the rest of the login screen.
 ```
 
 ### App privacy label (App Store Connect → App Privacy)
