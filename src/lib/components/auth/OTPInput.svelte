@@ -3,6 +3,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import * as Alert from '$lib/components/ui/alert';
 	import * as InputOTP from '$lib/components/ui/input-otp';
+	import * as m from '$lib/paraglide/messages';
 
 	let {
 		email,
@@ -45,7 +46,7 @@
 <div class="space-y-6">
 	<div class="space-y-4">
 		<Label class="block text-center text-sm font-medium text-gray-700 dark:text-gray-300">
-			Enter the 6-digit code
+			{m.auth_enter_code()}
 		</Label>
 
 		<div class="flex justify-center">
@@ -90,23 +91,23 @@
 					<div
 						class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
 					></div>
-					Verifying...
+					{m.auth_verifying()}
 				</div>
 			{:else}
-				Verify & Sign In
+				{m.auth_verify_sign_in()}
 			{/if}
 		</Button>
 
 		<div class="text-center">
 			<p class="text-sm text-gray-500 dark:text-gray-400">
-				Didn't receive the code?
+				{m.auth_no_code()}
 				<button
 					type="button"
 					class="ml-1 font-medium text-purple-600 underline hover:text-purple-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-purple-400 dark:hover:text-purple-300"
 					onclick={handleResend}
 					disabled={isLoading || resendTimer > 0}
 				>
-					{resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend'}
+					{resendTimer > 0 ? m.auth_resend_in({ seconds: String(resendTimer) }) : m.auth_resend()}
 				</button>
 			</p>
 		</div>

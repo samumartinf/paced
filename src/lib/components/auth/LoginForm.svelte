@@ -30,7 +30,7 @@
 
 	async function handleEmailSubmit() {
 		if (!email || !email.includes('@')) {
-			error = 'Please enter a valid email address';
+			error = m.auth_email_invalid();
 			return;
 		}
 
@@ -53,10 +53,10 @@
 				startResendTimer();
 				// Don't show toast here since it's handled in the auth action
 			} else {
-				error = result.error || 'Failed to send magic link';
+				error = result.error || m.auth_magic_link_failed();
 			}
 		} catch (err) {
-			error = 'Oops! Something went wrong';
+			error = m.error_unexpected();
 			console.error('OTP request error:', err);
 		} finally {
 			isLoading = false;
@@ -65,7 +65,7 @@
 
 	async function handlePasswordSubmit() {
 		if (!email || !password) {
-			error = 'Please enter both email and password';
+			error = m.auth_enter_email_password();
 			return;
 		}
 
@@ -75,13 +75,13 @@
 		try {
 			const result = await authActions.login(email, password);
 			if (result.success) {
-				toast.success('Welcome to the demo!');
+				toast.success(m.auth_welcome_demo());
 				onLogin(result.user);
 			} else {
-				error = result.error || 'Invalid credentials';
+				error = result.error || m.auth_invalid_credentials();
 			}
 		} catch (err) {
-			error = 'Login failed. Please check your credentials.';
+			error = m.auth_login_failed();
 			console.error('Password login error:', err);
 		} finally {
 			isLoading = false;
@@ -97,13 +97,13 @@
 		try {
 			const result = await authActions.loginWithOTP(otpId, otp);
 			if (result.success) {
-				toast.success('Welcome back!');
+				toast.success(m.auth_welcome_back());
 				onLogin(result.user);
 			} else {
-				error = result.error || "That code doesn't look right";
+				error = result.error || m.auth_code_incorrect();
 			}
 		} catch (err) {
-			error = "Hmm, that didn't work. Try again?";
+			error = m.auth_otp_failed();
 			console.error('OTP verification error:', err);
 		} finally {
 			isLoading = false;
@@ -153,9 +153,11 @@
 				</div>
 
 				<div>
-					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">Check your email</h1>
+					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+						{m.auth_check_email_title()}
+					</h1>
 					<p class="mt-2 text-gray-600 dark:text-gray-400">
-						We sent a magic code to<br />
+						{m.auth_code_sent_to()}<br />
 						<span class="font-medium text-gray-900 dark:text-white">{otpEmail}</span>
 					</p>
 				</div>
@@ -180,7 +182,7 @@
 				onclick={backToEmail}
 				disabled={isLoading}
 			>
-				← Try a different email
+				← {m.auth_try_different_email()}
 			</Button>
 		</div>
 	{:else if isAppleReviewMode}
@@ -193,10 +195,12 @@
 				</div>
 
 				<div>
-					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">Demo Access</h1>
+					<h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+						{m.auth_demo_access_title()}
+					</h1>
 					<p class="mt-2 text-gray-600 dark:text-gray-400">
-						Welcome Apple Review Team!<br />
-						Please enter your demo credentials
+						{m.auth_demo_access_welcome()}<br />
+						{m.auth_demo_access_enter()}
 					</p>
 				</div>
 			</div>
@@ -207,7 +211,7 @@
 					<!-- Email (readonly) -->
 					<div class="space-y-2">
 						<Label for="demo-email" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-							Email
+							{m.login_email_label()}
 						</Label>
 						<div class="group relative">
 							<MailIcon class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
@@ -225,7 +229,7 @@
 					<!-- Password -->
 					<div class="space-y-2">
 						<Label for="demo-password" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-							Password
+							{m.login_password_label()}
 						</Label>
 						<div class="group relative">
 							<LockIcon
@@ -235,7 +239,7 @@
 								id="demo-password"
 								bind:value={password}
 								type="password"
-								placeholder="Enter demo password"
+								placeholder={m.auth_demo_password_placeholder()}
 								required
 								disabled={isLoading}
 								class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
@@ -265,12 +269,12 @@
 							<div
 								class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
 							></div>
-							Signing in...
+							{m.auth_signing_in()}
 						</div>
 					{:else}
 						<div class="flex items-center gap-2">
 							<LockIcon class="h-4 w-4" />
-							Sign In to Demo
+							{m.auth_sign_in_demo()}
 						</div>
 					{/if}
 				</Button>
@@ -283,7 +287,7 @@
 				onclick={backToEmail}
 				disabled={isLoading}
 			>
-				← Try a different email
+				← {m.auth_try_different_email()}
 			</Button>
 		</div>
 	{:else}
@@ -311,7 +315,7 @@
 			>
 				<div class="space-y-2">
 					<Label for="email" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-						Your email address
+						{m.auth_your_email_label()}
 					</Label>
 					<div class="group relative">
 						<MailIcon
@@ -321,7 +325,7 @@
 							id="email"
 							bind:value={email}
 							type="email"
-							placeholder="you@example.com"
+							placeholder={m.login_email_placeholder()}
 							required
 							disabled={isLoading}
 							class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
@@ -350,7 +354,7 @@
 							<div
 								class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
 							></div>
-							Sending magic link...
+							{m.auth_sending_magic_link()}
 						</div>
 					{:else}
 						<div class="flex items-center gap-2">

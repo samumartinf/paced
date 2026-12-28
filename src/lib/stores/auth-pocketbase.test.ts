@@ -52,6 +52,45 @@ const {
 	};
 });
 
+// The paraglide messages index (500+ re-exports) does not settle in jsdom; the
+// store only calls message functions, so stub the keys it uses.
+vi.mock('$lib/paraglide/messages', () => ({
+	auth_account_created_code_sent: (p?: Record<string, unknown>) =>
+		p
+			? `auth_account_created_code_sent:${Object.values(p).join(',')}`
+			: 'auth_account_created_code_sent',
+	auth_account_deleted: (p?: Record<string, unknown>) =>
+		p ? `auth_account_deleted:${Object.values(p).join(',')}` : 'auth_account_deleted',
+	auth_code_sent: (p?: Record<string, unknown>) =>
+		p ? `auth_code_sent:${Object.values(p).join(',')}` : 'auth_code_sent',
+	auth_code_sign_in_success: (p?: Record<string, unknown>) =>
+		p ? `auth_code_sign_in_success:${Object.values(p).join(',')}` : 'auth_code_sign_in_success',
+	auth_delete_failed: (p?: Record<string, unknown>) =>
+		p ? `auth_delete_failed:${Object.values(p).join(',')}` : 'auth_delete_failed',
+	auth_demo_login_failed: (p?: Record<string, unknown>) =>
+		p ? `auth_demo_login_failed:${Object.values(p).join(',')}` : 'auth_demo_login_failed',
+	auth_demo_not_configured: (p?: Record<string, unknown>) =>
+		p ? `auth_demo_not_configured:${Object.values(p).join(',')}` : 'auth_demo_not_configured',
+	auth_google_sign_in_failed: (p?: Record<string, unknown>) =>
+		p ? `auth_google_sign_in_failed:${Object.values(p).join(',')}` : 'auth_google_sign_in_failed',
+	auth_google_sign_in_success: (p?: Record<string, unknown>) =>
+		p ? `auth_google_sign_in_success:${Object.values(p).join(',')}` : 'auth_google_sign_in_success',
+	auth_invalid_code: (p?: Record<string, unknown>) =>
+		p ? `auth_invalid_code:${Object.values(p).join(',')}` : 'auth_invalid_code',
+	auth_logged_out: (p?: Record<string, unknown>) =>
+		p ? `auth_logged_out:${Object.values(p).join(',')}` : 'auth_logged_out',
+	auth_registration_successful: (p?: Record<string, unknown>) =>
+		p
+			? `auth_registration_successful:${Object.values(p).join(',')}`
+			: 'auth_registration_successful',
+	auth_send_code_failed: (p?: Record<string, unknown>) =>
+		p ? `auth_send_code_failed:${Object.values(p).join(',')}` : 'auth_send_code_failed',
+	auth_unknown_error: (p?: Record<string, unknown>) =>
+		p ? `auth_unknown_error:${Object.values(p).join(',')}` : 'auth_unknown_error',
+	auth_welcome_demo: (p?: Record<string, unknown>) =>
+		p ? `auth_welcome_demo:${Object.values(p).join(',')}` : 'auth_welcome_demo'
+}));
+
 vi.mock('$lib/db/schema', () => ({ db: mockDb }));
 vi.mock('$lib/db/sync-engine', () => ({ syncEngine: mockSyncEngine }));
 vi.mock('$lib/db/bootstrap', () => ({ bootstrap: mockBootstrap }));
