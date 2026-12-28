@@ -255,6 +255,14 @@ Defined in `src/lib/utils/utils.ts` (`getPriorityIcon`, `getPriorityColor`).
 - **Use the personal voice.** "I built this" not "we built this."
 - **Check existing components before building.** `HabitCard`, `HabitRow`,
   `HabitIcon`, `TaskListItem`, `CreateTaskModal` cover most needs.
+- **Match the screen you are adding to.** A new control inherits the palette,
+  radii and control sizes of the screen it lands on. The login card uses
+  `gray-*` surfaces, `rounded-lg`, `h-12` inputs with a left icon and the
+  purple-to-blue gradient primary button; the settings and app screens use
+  the `bg-background` / `border-border` / `text-muted-foreground` tokens.
+  Never drop a `bg-background` panel onto a `bg-slate-900` card (or a
+  `gray-*` panel into a token screen) — check it in both light and dark before
+  shipping.
 
 ### Don't
 
