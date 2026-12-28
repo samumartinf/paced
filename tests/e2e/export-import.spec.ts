@@ -60,7 +60,7 @@ test('export downloads a Paced JSON file and importing it adds records', async (
 	// Import the same file: preview dialog, confirm, result.
 	await page.locator('input[type="file"]').setInputFiles(path);
 	await expect(page.getByText('Import this file?')).toBeVisible({ timeout: 10_000 });
-	await expect(page.getByText(/Importing the same file twice/)).toBeVisible();
+	await expect(page.getByText(/Everything is added as new records/)).toBeVisible();
 	await page.getByRole('button', { name: /^Add \d+ records$/ }).click();
 	await expect(page.getByText('Import complete')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText(/Added \d+ records/)).toBeVisible();
