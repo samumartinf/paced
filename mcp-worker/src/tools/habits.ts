@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { escapeFilterValue, type PbClient } from '../pb.js';
+import { DEFAULT_PER_PAGE, escapeFilterValue, pagingMeta, type PbClient } from '../pb.js';
 import { HABIT_ICONS } from '../icons.js';
 
 const iconEnum = z.enum(HABIT_ICONS as unknown as [string, ...string[]]);
@@ -10,32 +10,54 @@ export function registerHabitTools(server: McpServer, pb: PbClient, userId: stri
 		'list_habits',
 		"List the user's habits. Excludes archived habits by default.",
 		{
-			archived: z.boolean().optional().describe('Pass true to include archived habits')
+			archived: z.boolean().optional().describe('Pass true to include archived habits'),
+			limit: z
+				.number()
+				.int()
+				.min(1)
+				.max(200)
+				.optional()
+				.describe('Items per page (1-200, default 200).'),
+			page: z
+				.number()
+				.int()
+				.min(1)
+				.optional()
+				.describe('1-based page number (default 1). Check paging.hasMore in the response.')
 		},
-		async ({ archived }) => {
+		async ({ archived, limit, page }) => {
 			const escapedUserId = escapeFilterValue(userId);
 			const filter = archived
 				? `userId = "${escapedUserId}"`
 				: `userId = "${escapedUserId}" && archived = false`;
-			const result = await pb.list('habits', filter, 'orderIndex');
+			const result = await pb.list(
+				'habits',
+				filter,
+				'orderIndex',
+				limit ?? DEFAULT_PER_PAGE,
+				page ?? 1
+			);
 			return {
 				content: [
 					{
 						type: 'text',
 						text: JSON.stringify(
-							result.items.map((h) => ({
-								id: h.id,
-								name: h.name,
-								description: h.description,
-								icon: h.icon,
-								color: h.color,
-								streak: h.streak,
-								dailyCompletionGoal: h.dailyCompletionGoal,
-								weeklyCompletionGoal: h.weeklyCompletionGoal,
-								isInverse: h.isInverse,
-								lastCompletedAt: h.lastCompletedAt,
-								archived: h.archived
-							})),
+							{
+								paging: pagingMeta(result),
+								habits: result.items.map((h) => ({
+									id: h.id,
+									name: h.name,
+									description: h.description,
+									icon: h.icon,
+									color: h.color,
+									streak: h.streak,
+									dailyCompletionGoal: h.dailyCompletionGoal,
+									weeklyCompletionGoal: h.weeklyCompletionGoal,
+									isInverse: h.isInverse,
+									lastCompletedAt: h.lastCompletedAt,
+									archived: h.archived
+								}))
+							},
 							null,
 							2
 						)

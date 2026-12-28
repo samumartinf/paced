@@ -37,3 +37,15 @@ token to its user (see `src/auth.ts` and `src/pb.ts`).
 
 Add the worker URL and your MCP token to any MCP-compatible client. In Paced, open
 **Settings → Connect AI** to generate a token.
+
+## What the tools can see
+
+- **Tasks and projects include what is shared with you.** The worker queries PocketBase with
+  your own auth token, so the collection rules decide visibility — your own records plus
+  projects other people shared with you and the tasks inside them. `list_projects` flags each
+  row with `mine` / `owner`.
+- **Every list tool pages.** `list_tasks`, `search_tasks`, `get_overdue_tasks`,
+  `list_projects`, `get_project_tasks` and `list_habits` accept `limit` (1–200, default 200)
+  and `page` (1-based) and return a `paging` block
+  (`page`, `perPage`, `totalItems`, `totalPages`, `hasMore`) next to the items, so nothing is
+  silently cut off at 200.
