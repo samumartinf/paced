@@ -1,6 +1,7 @@
 # Today view (FEAT-2, DES-4)
 
-**Status:** spec for sign-off, 28 Dec 2026.
+**Status:** signed off 28 Dec 2026 (first round: direction A and the nine
+points below; second round: the seven answers in §10).
 **Goal.** The Home tab becomes one honest answer to "what's left today?":
 tasks first (overdue, due today, coming up), then habits still due today, then
 **Done today**. One tap completes anything; a completed item visibly flies
@@ -37,7 +38,7 @@ each supports for this spec:
 | **Habituation** — a behavioural response decreases with repeated, unchanged stimulation; it is not sensory fatigue.                                                                                                                                                                                                                                                                                                                           | Rankin et al. 2009, _Neurobiology of Learning and Memory_ — [PMC2754195](https://pmc.ncbi.nlm.nih.gov/articles/PMC2754195/)               | The same item, in the same place, with the same look, stops eliciting a reaction. Change something about its presentation now and then.                        |
 | **Repeated, low-information alerts lose acceptance**: in 112 primary-care clinicians over 3.5 years (EHR data), the likelihood of accepting a reminder dropped **30% for each extra reminder in the same encounter and 10% for every 5-point rise in the share of repeated reminders**; one-third of clinical reminders were repeats for the same patient within a year. Notably, _newly deployed_ alerts did **not** simply decay over time. | Ancker et al. 2017, _BMC Medical Informatics and Decision Making_ 17:36 — [PMC5387195](https://pmc.ncbi.nlm.nih.gov/articles/PMC5387195/) | The problem is repetition-without-change, not age. A task that stays identical on screen every day is that repeated reminder.                                  |
 | **Banner blindness / selective attention** — people learn to ignore whatever sits where uninformative things usually sit, by position and look.                                                                                                                                                                                                                                                                                               | Pernice, Nielsen Norman Group 2018 — [nngroup.com](https://www.nngroup.com/articles/banner-blindness-old-and-new-findings/)               | Fixed positions earn blindness; familiar rows in a familiar order get skimmed. Position must carry meaning (urgency) but not be the only thing that changes.   |
-| **Choice overload** — a larger assortment (e.g. 24 vs 6 jams) attracts attention but reduces the share of people who actually act.                                                                                                                                                                                                                                                                                                            | Iyengar & Lepper 2000 — [PDF](https://faculty.washington.edu/jdb/345/345%20Articles/Iyengar%20%26%20Lepper%20%282000%29.pdf)              | A bounded list is not a limitation to apologise for. Cap what is shown; leave the rest one link away.                                                          |
+| **Choice overload** — a larger assortment (e.g. 24 vs 6 jams) attracts attention but reduces the share of people who actually act.                                                                                                                                                                                                                                                                                                            | Iyengar & Lepper 2000 — [PDF](https://faculty.washington.edu/jdb/345/345%20Articles/Iyengar%20%26%20Lepper%20%282000%29.pdf)              | Long lists suppress action; keep rows compact, the top short, and let the page scroll rather than pretend the list is short.                                   |
 | **Little's law** — in any stable system, the average number of items present equals the arrival rate times the average time each item spends there (L = λW).                                                                                                                                                                                                                                                                                  | Little 1961; [Wikipedia](https://en.wikipedia.org/wiki/Little%27s_law)                                                                    | If the list keeps growing, every item waits longer and the list as a whole gets slower to clear. Adding more to the visible list does not make anyone do more. |
 | **Unfinished tasks stay on the mind** (Zeigarnik 1927; resumed-task effect, Ovsiankina) — recalled/resumed better than finished ones.                                                                                                                                                                                                                                                                                                         | Zeigarnik 1927; [2025 meta-analysis](https://www.nature.com/articles/s41599-025-05000-w)                                                  | Open items will nag either way. The job of Today is to make the open set small and truthful, not to hide it.                                                   |
 | **The progress principle** — among all workday events, visible progress in meaningful work is the strongest driver of engagement and mood.                                                                                                                                                                                                                                                                                                    | Amabile & Kramer, _The Power of Small Wins_, HBR May 2011 — [hbr.org](https://hbr.org/2011/05/the-power-of-small-wins)                    | Logging "I worked on this" has real force — this is the research home of the captured _worked on this_ idea (§9).                                              |
@@ -55,8 +56,8 @@ reminders.
 
 1. **Urgency tiers** — overdue before today before later; deadline always wins
    over any variation. (Built.)
-2. **Bound the visible list** — fit one screen, put the rest behind "N more".
-   (Built, §3.)
+2. **Keep it ordered and compact** — urgency tiers first, dense rows; the page
+   scrolls for the rest instead of hiding anything. (Built, §3.)
 3. **Rotate within equal tiers, daily, opt-in** — the antidote to habituation
    and fixed positions that does not fight urgency. (Built, §4.)
 4. **Make work visible without completion** — _worked on this_ log.
@@ -74,7 +75,7 @@ One list, five sections in this order. Empty sections are omitted.
 | 2   | **Due today**  | `status` in `todo`/`in-progress`, `dueDate == today`                                                      | ≥ 1                |
 | 3   | **Coming up**  | `status` in `todo`/`in-progress`, `today < dueDate ≤ today + 7`                                           | ≥ 1                |
 | 4   | **Habits**     | `isOpenOn(habit, completions, todayKey)` — due (schedule or weekly quota), goal not yet met, not archived | ≥ 1                |
-| 5   | **Done today** | tasks: `status == done` touched today; habits: today's count ≥ goal                                       | ≥ 1                |
+| 5   | **Done today** | tasks: `status == done` and `completedAt` today; habits: today's count ≥ goal                             | ≥ 1                |
 
 Rules and exclusions:
 
@@ -86,9 +87,9 @@ Rules and exclusions:
   monthly) need no new logic. Weekly-quota habits are open every day until
   the week's quota is met (existing `isOpenOn` behaviour). **DES-4**: the
   "finished habit keeps its slot" half is already fixed in the current code
-  (`HomeScreen.svelte` filters with `isOpenOn` before the cap); what remains
-  is the silent cap — a fourth habit never appears and nothing says so — and
-  the "N more" link in §3 closes that.
+  (`HomeScreen.svelte` filters with `isOpenOn` before its cap); the remaining
+  half — a fourth habit silently never appearing — goes away with the caps
+  (§3): every open habit is listed.
 - **Dates are compared as local date keys**, not as timestamps. The current
   Home computes `overdue` with `new Date(dueDate) < new Date()` and then
   removes those from `dueToday`; a date-only `dueDate` parses as midnight, so
@@ -97,82 +98,75 @@ Rules and exclusions:
   be wrong the moment the list has an Overdue heading). Today uses
   `toLocalDateKey` against `toLocalDateKey(new Date())` throughout.
 - **Done today**: a task counts as done today when `status == done` and its
-  last write (`_updatedAt`, the epoch-ms column every local write sets; falls
-  back to `updatedAt`/`createdAt` strings) falls on today's local date. A
-  habit counts when today's unit count ≥ its daily goal. `localDate` for the
-  habit side is the existing `toLocalDateKey(new Date())`.
-- **A done task edited later today** (e.g. you change its title) stays in Done
-  today — its write time is still today. An _old_ done task edited today will
-  appear in Done today too; the only way to avoid that would be a dedicated
-  `completedAt` field (new column + migration + export/import change). Out of
-  scope; noted as an open question (§10).
-- **Header**: none. No greeting, no date string (DESIGN.md) — the tab bar and
-  the page title are the chrome. The one progress element is the small
-  **"N of M done"** line in the top-right of the list header (tasks + habits
-  completed today over tasks + habits open or completed today), replacing the
-  current week strip as Home's only summary.
+  new **`completedAt`** falls on today's local date (the field is added in
+  this build, §8). A habit counts when today's unit count ≥ its daily goal.
+  `localDate` for the habit side is the existing `toLocalDateKey(new Date())`.
+- **`completedAt`** (new on tasks): set to `new Date().toISOString()` when
+  `status` moves to `done`, cleared (`null`) when it leaves `done`. Editing a
+  done task later does not move it — its completion time is the moment it was
+  ticked. Tasks completed before this release have no `completedAt` and
+  simply do not appear in Done today. Field definition, migration and export/
+  import handling: §8.
+- **Header**: the title **"Today"** on the left (the page heading; Home stays
+  the tab label and the route). On the right, once anything has been done, a
+  small **"3 done today"** count — tasks + habits completed today. Done-only
+  by decision: **positive feedback, no shame** — never "3 of 9", never a
+  remaining count, and hidden at zero. No greeting, no date string
+  (DESIGN.md).
 - **Empty day** (no open tasks, no open habits): the existing
   `home_all_clear` message and nothing else, no empty section headers. When
   everything left is done but Done today has items, the list is just Done
   today with the all-clear line above it.
 - **Order inside each section**:
 
-| Section    | Primary                                                                               | Tie-break                                                    |
-| ---------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Overdue    | priority (`urgent` > `high` > `medium` > `low`)                                       | oldest due date first, then rotation (§4) or `createdAt` asc |
-| Due today  | priority desc                                                                         | rotation (§4) or `createdAt` asc                             |
-| Coming up  | due date asc                                                                          | priority desc, then rotation (§4) or `createdAt` asc         |
-| Habits     | `orderIndex` asc (the user's own habit order)                                         | `name` asc                                                   |
-| Done today | completion time desc (task `_updatedAt`, habit latest today completion `completedAt`) | —                                                            |
+| Section    | Primary                                                                                | Tie-break                                                    |
+| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Overdue    | priority (`urgent` > `high` > `medium` > `low`)                                        | oldest due date first, then rotation (§4) or `createdAt` asc |
+| Due today  | priority desc                                                                          | rotation (§4) or `createdAt` asc                             |
+| Coming up  | due date asc                                                                           | priority desc, then rotation (§4) or `createdAt` asc         |
+| Habits     | `orderIndex` asc (the user's own habit order)                                          | `name` asc                                                   |
+| Done today | completion time desc (task `completedAt`, habit latest today completion `completedAt`) | —                                                            |
 
-- **"N more" links** sit under a capped section and navigate to the full tab
-  (`/app/todos` or `/app/habits`). No filter query in v1 — the tabs open as
-  they are.
+- **No caps, no "N more" links**: every item in a section is listed. The five
+  sections are ordered by urgency, so the top of the page is the important
+  part; a long day is a longer scroll (§3), never a hidden item.
 
 **What changes against today's Home** (so nothing changes quietly):
 
 - Undated tasks leave Home. Today's Home appends tasks that are `urgent` /
   `high` or `in-progress` even with no due date; Today is dated-only by
-  decision (open question 10).
+  decision.
 - The single unlabelled Tasks block becomes the three labelled task sections.
-- The seven-dot week line leaves Home (it is the Habits tab's job; open
-  question 9) and is replaced by the one-line "N of M done" count.
-- The old `slice(0, 3)` / `slice(0, 6)` caps become §3's budget with "N more".
+- The seven-dot week line leaves Home (it is the Habits tab's job) and is
+  replaced by the "N done today" count.
+- The old `slice(0, 3)` / `slice(0, 6)` caps are removed: the list is complete
+  and scrolls (there is no "N more").
 
-## 3. Fitting the screen
+## 3. Layout and scrolling
 
-The list is sized to the viewport instead of a fixed cap, because "3 habits
-and 6 tasks" is arbitrary: on a tall phone it under-fills and on a small one
-it scrolls. Row height is measured once per render (a hidden probe row, not a
-hard-coded constant), section headers and the "N more" lines have fixed
-heights, and a pure function distributes the rows:
+The list is complete and the page scrolls — nothing is capped and there is no
+"N more" (decided 28 Dec 2026: _Done today sits at the bottom and you scroll
+to see the whole list_). What "fit best we can" means in practice:
 
-```
-budget = floor((viewportHeight - chrome) / rowHeight)   // chrome = top bar, tab bar, section headers
-allocation order:
-  1. Overdue        up to 3 rows (never capped below 1 when it could fit)
-  2. Due today      up to 4 rows
-  3. Habits         at least 3 rows if any are open (DES-4's "a fourth never appears"), up to 5
-  4. Coming up      up to 2 rows
-  5. Done today     up to 3 rows
-  total open rows (1–4) hard cap: 10
-```
-
-- Rows a section does not get are still counted and reachable through its
-  "N more" link, which is always drawn when a section is capped (and shows the
-  hidden count, e.g. **"2 more"**, **"4 more tasks"**).
-- `computeTodayBudget({ height, rowHeight, counts })` lives in
-  `src/lib/utils/today.ts` and is unit-tested: empty day, tiny viewport
-  (degrades to 1 + 1 + 3 without overflow), huge viewport (still capped at 10
-  open), every intermediate case.
-- Before the height is known (first paint, SSR-less static shell, jsdom) the
-  defaults are 3 / 3 / 3 / 2 / 3 — the numbers in the sketch.
-- Sticky behaviour is deliberately absent: the page does not scroll in the
-  common case; when it does (a 20-task day), it scrolls normally.
-- List rows: reuse `TaskListItem` (compact) and `HabitRow` / a light
+- **Dense rows inside one rhythm**: compact `TaskListItem` rows and
+  `HabitRow` rows (the same heights as today — 56 px for a task row, the habit
+  row's own height), a slim 28 px section label above each group with no card
+  wrapper, short gaps between groups. On a normal day (2–3 tasks, 3–4 habits)
+  the open part fits one screen before any scrolling.
+- **Priority is in the order, not in a cap**: Overdue first, then Due today,
+  then Coming up, then Habits, then Done today — so if the page does scroll,
+  what you see first is what matters most. Section headings stay in the
+  document flow (no sticky headers in v1).
+- **Scrolling**: one vertical scroll on the list itself (`overflow-y: auto` on
+  the content area, the bottom tab bar fixed as today). No horizontal
+  scrolling, no snapping, no sticky elements.
+- **Rows**: reuse `TaskListItem` (compact) and `HabitRow` / a light
   `TodayHabitRow` wrapper so the habit ring + one-tap stay exactly as they are
   on the Habits tab. Habits are colour-coded; tasks are not (their project
   colour dot stays).
+- **Done today is last** — below a divider, after everything still open, so
+  it is the reward at the end of the scroll rather than something competing
+  for the first screen.
 
 ## 4. Rotation — the task order that does not freeze
 
@@ -185,9 +179,10 @@ preference, so it never syncs, never touches the schema, and each device can
 decide. **Default off.**
 
 **Where it applies.** The task sections of Home (Overdue / Due today / Coming
-up) and the default ordering of the Tasks tab where the same tie-break
-currently falls back to `createdAt`. It never crosses a section, never
-crosses a priority tier, and never touches habits or Done today.
+up) and the Tasks tab's default ordering where the same tie-break currently
+falls back to `createdAt` (confirmed 28 Dec: rotation in the Tasks screen
+too). It never crosses a section, never crosses a priority tier, and never
+touches habits or Done today.
 
 **How.** Pure, deterministic, no storage beyond the flag:
 
@@ -219,8 +214,8 @@ visibleOrder(group)          = rotate(orderedTieGroup(group), dayOffset % group.
 
 **What it does and does not solve.** Rotation keeps an item from occupying
 the same pixel forever, which is the habituation/position problem. It does not
-by itself make a large list small — that is the budget in §3 — and it does not
-show what was _done_ on a task that is still open: that is §9.
+make a large list small — that is the scroll in §3 — and it does not show what
+was _done_ on a task that is still open: that is §9.
 
 ## 5. One-tap completion, and teaching it
 
@@ -302,16 +297,16 @@ something appeared elsewhere. Design and implementation notes:
 ## 8. What changes in the code
 
 - **New** `src/lib/utils/today.ts` — pure: `buildToday({tasks, habits, completions, today, rotate, userId})`
-  → the five sections, per-section totals, capped counts via
-  `computeTodayBudget`, `rotationBase`/`dayOffset`/`visibleOrder`,
-  `isDoneToday`. Unit tests cover: buckets, priority ties, rotation on/off,
-  rotation never crossing sections, budget math for 5 heights, done-today
-  edge cases (task touched today, habit goal met, mid-date habit).
+  → the five full sections (no caps), `doneTodayCount`,
+  `rotationBase`/`dayOffset`/`visibleOrder`, `isDoneToday`. Unit tests cover:
+  buckets (local date keys), priority ties, rotation on/off, rotation never
+  crossing sections, done-today edge cases (completedAt today, completedAt
+  yesterday, habit goal met, un-done clears completedAt).
 - **New** `src/lib/utils/rotate-preference.ts` — read/write the client flag
   (same shape as `theme-preference.ts`).
-- **Rewritten** `src/lib/screens/HomeScreen.svelte` — the five sections,
-  header count, "N more", uses `buildToday`. The week strip leaves Home (it
-  lives on Habits).
+- **Rewritten** `src/lib/screens/HomeScreen.svelte` — the "Today" header with
+  the "done today" count, the five full sections, uses `buildToday`. The week
+  strip leaves Home (it lives on Habits).
 - **Edited** `src/lib/components/todos/TaskListItem.svelte` — checkbox hit
   area, 1-tap complete path, optional `onFly` hook for the motion; **new**
   `TodayHabitRow.svelte` (thin wrapper over `HabitRow` data, same visuals).
@@ -322,13 +317,17 @@ something appeared elsewhere. Design and implementation notes:
 - **Edited** `src/routes/app/onboarding/+page.svelte` — 5 steps, new step 2
   drawing + copy, `TOTAL_STEPS` 5, step labels.
 - **Edited** `messages/en.json`, `messages/es.json` — new keys:
-  `today_title` (aria for the list), `today_progress`, `today_section_overdue`,
+  `today_title`, `today_done_count`, `today_section_overdue`,
   `today_section_due_today`, `today_section_coming_up`, `today_section_habits`,
-  `today_section_done`, `today_more`, `today_more_tasks`, `today_done_hint`,
-  `today_one_tap_hint`, `settings_rotate_tasks_title`,
+  `today_section_done`, `today_one_tap_hint`, `settings_rotate_tasks_title`,
   `settings_rotate_tasks_desc`, `onboarding_one_tap_title`,
   `onboarding_one_tap_description`. Run `pnpm run gen:i18n`.
-- **No schema change, no migration, no hook change, no MCP change.**
+- **New field** `tasks.completedAt` (date, optional): PB migration
+  `pb_migrations/<timestamp>_tasks_completed_at.js` (idempotent: adds the field
+  only if absent; older clients ignore it), `TasksRecord` type,
+  `export-import.ts` (exported when present; import carries it for done tasks,
+  drops it for open ones), nothing in the MCP tools changes unless the task
+  serializer enumerates fields (check). No other collection changes.
 - **Docs**: DESIGN.md motion note (the move + reduced-motion rule), this
   file.
 
@@ -365,29 +364,28 @@ invisible because it can be _tended_ without being _closed_.
   tokens, export/import coverage and its own tests; Today ships on the
   existing schema.
 
-## 10. Open questions for sign-off
+## 10. Sign-off (owner, 28 Dec 2026)
 
-1. **Rotation default** — off, opt-in (§4) as decided. Confirm the switch
-   lives in **Settings → Preferences** and the label above reads right.
-2. **Rotation scope** — in this spec it covers Home's task sections _and_ the
-   Tasks tab's default tie-break; is the Tasks tab in or out for v1?
-3. **"Coming up" horizon** — next **7 days** (chosen here); alt: none, or
-   end of the week (Sunday). A horizon keeps the list bounded.
-4. **Done today default** — visible with its cap of 3 + "N more", or collapsed
-   to one line ("Done today · 4") that expands? Recommendation: visible,
-   because seeing the stack grow is the reward.
-5. **`completedAt` on tasks** — accept the `_updatedAt` derivation (older done
-   tasks edited today resurface in Done today) or add a `completedAt` field
-   now? Recommendation: accept it now, revisit if it bothers real users.
-6. **The one-time hint** — keep it for people who already onboarded, or rely
-   on the tour alone? Recommendation: keep it; it is one line and one flag.
-7. **Un-done from Done today** — task returns to `todo` (not its old
-   `in-progress`), habit decrements by one. Confirm.
-8. **"N more" destinations** — plain tabs for v1 (no filter query). Confirm.
-9. **Week-dot line on Home** — drop it from Home (recommended: it duplicates
-   the Habits tab) or keep it above the list while the budget allows?
-10. **Undated urgent/high tasks** — with Today dated-only they no longer show
-    on Home (they stay on Tasks). Confirm that is the intended trade.
-11. **Header count** — the count is done today over tasks and habits that
-    were due/dated today or completed today; the simpler alternative is just
-    the number done today. Confirm which reads better.
+First round — direction A chosen; tasks before habits; rotation day-to-day,
+client-side and a Settings toggle; due date only; habits due-but-uncompleted
+show; Done today below; one-tap taught (tour + hint); strike → move to Done
+today, also on the task screens; Home stays Home; trust the rule; no manual
+reorder.
+
+Second round — the seven questions:
+
+1. **Rotation scope** — Tasks screen too. (§4)
+2. **"Coming up"** — next **7 days**. (§2)
+3. **Done today** — visible at the bottom of the screen; the user scrolls to
+   see the whole list. **No caps and no "N more" anywhere.** (§3)
+4. **`completedAt`** — add the field (new migration; §8) rather than deriving
+   from `_updatedAt`. (§2)
+5. **Week-dot line** — dropped from Home for now; the Habits tab keeps it.
+6. **Undated urgent/high tasks** — do not appear on Home (Today is dated-only).
+7. **Header count** — **done today only** ("3 done today"), positive feedback,
+   no shame: never "3 of 9", never a remaining count, hidden at zero. (§2)
+
+Built as written without further asking: rotation default **off** and its
+switch in Settings → Preferences; the one-time hint for existing users; un-do
+from Done today (task → `todo`, `completedAt` cleared; habit decrements one);
+non-done tasks keep their place if `completedAt` is set to an empty string.
