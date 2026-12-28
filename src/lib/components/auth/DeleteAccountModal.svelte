@@ -6,6 +6,7 @@
 	import { authActions, getUser, getIsLoading } from '$lib/stores/auth-pocketbase.svelte';
 	import { goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
+	import * as m from '$lib/paraglide/messages';
 
 	let { open = $bindable(false) } = $props();
 
@@ -15,7 +16,7 @@
 
 	const user = $derived(getUser());
 	const isLoading = $derived(getIsLoading());
-	const CONFIRMATION_TEXT = 'DELETE MY ACCOUNT';
+	const CONFIRMATION_TEXT = $derived(m.auth_delete_confirm_word());
 	const isConfirmed = $derived(confirmationText === CONFIRMATION_TEXT);
 
 	function resetForm() {
@@ -68,11 +69,11 @@
 				closeModal();
 				await goto('/', { replaceState: true });
 			} else {
-				toast.error(result.error || 'Failed to delete account');
+				toast.error(result.error || m.auth_delete_failed());
 			}
 		} catch (error) {
 			console.error('Delete account error:', error);
-			toast.error('An unexpected error occurred');
+			toast.error(m.error_unexpected());
 		} finally {
 			isDeleting = false;
 		}
@@ -89,7 +90,7 @@
 		<div
 			class="fixed inset-0 bg-black/50 dark:bg-black/50"
 			role="button"
-			aria-label="Close modal"
+			aria-label={m.auth_close_modal()}
 			tabindex="0"
 			onclick={closeModal}
 			onkeydown={(e) => {
@@ -115,11 +116,11 @@
 				<div class="flex items-start justify-between p-6 pb-4">
 					<div class="flex items-center text-destructive">
 						<AlertTriangle class="mr-2 h-5 w-5" />
-						<h2 class="text-lg font-medium">Delete Account</h2>
+						<h2 class="text-lg font-medium">{m.auth_delete_title()}</h2>
 					</div>
 					<button
 						type="button"
-						aria-label="Close modal"
+						aria-label={m.auth_close_modal()}
 						onclick={closeModal}
 						class="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
 					>
@@ -130,35 +131,36 @@
 				<!-- Content -->
 				<div class="space-y-4 px-6">
 					<p class="text-card-foreground">
-						This action cannot be undone. This will permanently delete your account and all of your
-						data including:
+						{m.auth_delete_cannot_undo()}
 					</p>
 
 					<div class="rounded-lg border border-destructive/20 bg-destructive/10 p-4">
 						<ul class="space-y-1 text-sm text-foreground">
-							<li>• All your habits and completion history</li>
-							<li>• All your tasks and projects</li>
-							<li>• Your account settings and preferences</li>
-							<li>• Any other personal data associated with your account</li>
+							<li>• {m.auth_delete_bullet_habits()}</li>
+							<li>• {m.auth_delete_bullet_tasks()}</li>
+							<li>• {m.auth_delete_bullet_settings()}</li>
+							<li>• {m.auth_delete_bullet_other()}</li>
 						</ul>
 					</div>
 
 					{#if user?.email}
 						<div class="text-sm text-muted-foreground">
-							<strong>Account:</strong>
+							<strong>{m.auth_account_label()}</strong>
 							{user.email}
 						</div>
 					{/if}
 
 					<div class="space-y-2">
 						<label for="confirmation" class="text-sm font-medium text-muted-foreground">
-							Type <strong class="text-destructive">{CONFIRMATION_TEXT}</strong> to confirm:
+							{m.auth_delete_type_prefix()}
+							<strong class="text-destructive">{CONFIRMATION_TEXT}</strong>
+							{m.auth_delete_type_suffix()}
 						</label>
 						<input
 							bind:this={confirmationInputRef}
 							id="confirmation"
 							bind:value={confirmationText}
-							placeholder="Type to confirm deletion"
+							placeholder={m.auth_delete_placeholder()}
 							class="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring"
 							disabled={isDeleting || isLoading}
 						/>
@@ -174,7 +176,7 @@
 						onclick={closeModal}
 						class="order-2 flex-1 sm:order-1 sm:flex-none"
 					>
-						Cancel
+						{m.auth_cancel()}
 					</Button>
 					<button
 						type="submit"
@@ -185,10 +187,10 @@
 							<div
 								class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
 							></div>
-							Deleting...
+							{m.auth_deleting()}
 						{:else}
 							<Trash2 class="mr-2 h-4 w-4" />
-							Delete Account Permanently
+							{m.auth_delete_permanently()}
 						{/if}
 					</button>
 				</div>
