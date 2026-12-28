@@ -104,9 +104,13 @@ sizing below); gzip is a later wrapper if a file ever justifies it.
   completions; the UI already computes streaks with
   `habit-progress.ts:currentStreak`). They may be present in the file and are
   ignored.
-- **Timestamps**: `createdAt` from the file is preserved on the new record
-  when present (keeps history order and "habit created on" dates honest);
-  `updatedAt` becomes import time via `recordToPBPayload`.
+- **Timestamps**: PocketBase's `createdAt` is an `autodate` field, and the
+  server stamps it on create whatever the client sends (verified against PB
+  0.40.3: a supplied `created` on create is ignored, and a PATCH does not
+  change it). So imported records carry the import time as `createdAt`; the
+  export lists each table oldest-first and the importer creates in that
+  order, so the original creation order survives. `createdAt` stays in the
+  file for reference and is not sent on create.
 - **Reminders**: `reminderEnabled` / `reminderTime` / `reminderTimezone`
   (habits) and `reminderDateTime` / `reminderEnabled` / `reminderType`
   (tasks) travel; the importer re-registers local notifications through the
@@ -140,8 +144,9 @@ sizing below); gzip is a later wrapper if a file ever justifies it.
 
 ## Import flow (Settings → the Data group)
 
-Two new rows in the **Data** group of the Data & privacy section
-(`settings_group_data`), above **Reset local data**:
+One new row, **Export & import**, in the **Data** group of the Data &
+privacy section (`settings_group_data`), above **Reset local data**. It opens
+its own section with two cards:
 
 - **Export data** — runs the export above, no dialog.
 - **Import data** — file picker (`<input type="file" accept="application/json,.json">`,
@@ -161,10 +166,11 @@ Two new rows in the **Data** group of the Data & privacy section
 
 ### Import semantics
 
-- **New records only.** For each table build `oldId → newId` with
-  `generateRecordId()` (`src/lib/utils/record-id.ts`, 15 chars, same as
-  creates). References are rewritten through the maps:
-  `task.projectId`, `habit.projectId`, `completion.habitId`.
+- **New records only.** `dataLayer.createProject/createHabit/createTask`
+  generate the new id (`generateRecordId()`, 15 chars, same as creates) and
+  the apply step maps the file's id to the created record's id as it goes;
+  references are rewritten through those maps: `task.projectId`,
+  `habit.projectId`, `completion.habitId`.
 - **Same write path as the UI**: a new
   `dataLayer.createCompletion(data)` alongside `createHabit` / `createTask` /
   `createProject` — insert into Dexie with `_synced: false` and enqueue a
@@ -190,11 +196,12 @@ Two new rows in the **Data** group of the Data & privacy section
 
 ## New users: import prompt
 
-- Shown on the **onboarding** screen (`src/routes/app/onboarding`) after the
-  welcome step, as an optional card: title "Coming from another app?", body
-  "Bring your habits and tasks with you", actions **Import a file** (same
-  picker + preview dialog) and **Skip** (not a permanent dismissal; the
-  Settings row is always there).
+- Shown on the **onboarding** welcome step (`src/routes/app/onboarding`,
+  step 1 of 4), below the welcome card: "Bring your data with you" / "Have a
+  Paced export? Import it and your projects, habits, history and tasks come
+  with you." with an **Import a file** button (same picker + preview dialog);
+  the existing **Skip** / **Next** move on. Importing sets a flag so
+  `seedOnboardingData` is skipped when the tour completes.
 - v1 accepts a **Paced export** (`.json`) only; the copy must say exactly
   that ("Paced export") and not promise TickTick/Todoist yet. Third-party
   importers (FEAT-5) plug into the same preview dialog later.
@@ -238,11 +245,10 @@ Two new rows in the **Data** group of the Data & privacy section
 - CSV — an extra flavour of the same `PacedExport`; add later if asked.
 - Scheduled / automatic backups.
 
-## Open questions for sign-off
+## Decisions (owner sign-off, 28 Dec 2026)
 
-1. **Onboarding prompt in v1** with the Paced-export-only copy, or hold it
-   until FEAT-5 gives it third-party formats to offer? (Recommendation: ship
-   it now with the Paced-export copy — it is the same component either way.)
-2. **Keep done/archived items** on import? (Recommendation: yes, as
-   exported — history is the point.)
-3. **Preserve original `createdAt`**? (Recommendation: yes.)
+1. Onboarding prompt ships in v1 with the Paced-export-only copy.
+2. Done/archived items are imported as exported.
+3. Preserve the original `createdAt`: accepted in spirit — the server's
+   autodate field makes it impossible to carry the timestamp itself (see
+   _Timestamps_), so the import keeps the original order instead.

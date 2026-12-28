@@ -466,6 +466,42 @@ describe('dataLayer', () => {
 			expect(triggerDrain).toHaveBeenCalledTimes(1);
 		});
 
+		it('createCompletion: adds the imported count as-is under a client id and queues a create', async () => {
+			mockDb.habitCompletions.add.mockResolvedValue(CLIENT_ID);
+			mockDb.habitCompletions.get.mockResolvedValue({ id: CLIENT_ID, count: 3 } as any);
+
+			const result = await dataLayer.createCompletion({
+				habitId: 'h1',
+				localDate: '2024-01-15',
+				count: 3,
+				completedAt: '2024-01-15T07:40:00.000Z',
+				timezoneOffsetInMinutes: 0,
+				userId: 'u1'
+			});
+
+			expect(mockDb.habitCompletions.add).toHaveBeenCalledWith(
+				expect.objectContaining({
+					id: CLIENT_ID,
+					habitId: 'h1',
+					localDate: '2024-01-15',
+					count: 3,
+					completedAt: '2024-01-15T07:40:00.000Z',
+					_synced: false
+				})
+			);
+			expect(mockSyncQueue.enqueue).toHaveBeenCalledWith(
+				expect.objectContaining({
+					op: 'create',
+					table: 'habit_completions',
+					recordId: CLIENT_ID,
+					payload: expect.objectContaining({ id: CLIENT_ID, count: 3 })
+				})
+			);
+			expect(triggerDrain).toHaveBeenCalledTimes(1);
+			expect(pb.collection).not.toHaveBeenCalled();
+			expect(result.id).toBe(CLIENT_ID);
+		});
+
 		it('completeHabit (existing): bumps the local count and queues an atomic increment', async () => {
 			mockDb.habitCompletions.where.mockReturnValue({
 				equals: vi.fn().mockReturnValue({
