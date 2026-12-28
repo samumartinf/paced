@@ -105,6 +105,10 @@
 		overflow: hidden;
 		position: fixed;
 		width: 100%;
+		/* No pinch or double-tap zoom: the app is a native-feeling shell, and iOS
+		   WebView ignores user-scalable=no, so keep double taps on buttons from
+		   zooming the page. */
+		touch-action: manipulation;
 	}
 
 	/* Ensure the app root takes full height (dvh tracks the visible viewport on mobile) */
