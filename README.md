@@ -24,6 +24,34 @@ Paced combines two things that are usually separate apps:
 
 Everything syncs through a self-hostable [PocketBase](https://pocketbase.io) backend, works offline, and ships as a PWA plus native apps built with Tauri v2.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="200" alt="Home — today's habits and tasks">
+  <img src="docs/screenshots/habits.png" width="200" alt="Habits — daily progress and streaks">
+  <img src="docs/screenshots/tasks.png" width="200" alt="Tasks — timeline by due date">
+  <img src="docs/screenshots/project.png" width="200" alt="Project progress — activity heatmap">
+</p>
+
+<p align="center">
+  <em>Home · Habits · Tasks · Project progress</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/kanban.png" width="640" alt="Kanban board on desktop">
+  <img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark mode">
+</p>
+
+<p align="center">
+  <em>Kanban board on desktop · dark mode</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/landing.jpg" width="720" alt="Paced landing page">
+</p>
+
+<sub>Screenshots are of the web app running against a local PocketBase with sample data (see <a href="docs/self-hosting.md">self-hosting</a>).</sub>
+
 ### Features
 
 - ✅ Habit tracking with streaks, arcs, and completion goals
