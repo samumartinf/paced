@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.45](https://github.com/samumartinf/paced/compare/paced-v0.1.44...paced-v0.1.45) (2026-12-28)
+
+
+### Features
+
+* **data:** export everything as JSON and import it back (FEAT-1, TRUTH-6) ([#147](https://github.com/samumartinf/paced/issues/147)) ([e45361f](https://github.com/samumartinf/paced/commit/e45361fa5f8ce62c4063e22b10fa2143e815386c))
+* **settings:** allow deleting revoked MCP tokens ([#146](https://github.com/samumartinf/paced/issues/146)) ([7708c48](https://github.com/samumartinf/paced/commit/7708c480b3cdcb18ccc0ed323dd41cc960951669))
+
 ## [0.1.44](https://github.com/samumartinf/paced/compare/paced-v0.1.43...paced-v0.1.44) (2026-12-28)
 
 
