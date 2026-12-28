@@ -15,6 +15,7 @@
 		Monitor,
 		Languages,
 		RotateCcw,
+		ArrowDownUp,
 		GraduationCap,
 		Trash2,
 		AlertTriangle,
@@ -30,13 +31,14 @@
 	import DeleteAccountModal from '$lib/components/auth/DeleteAccountModal.svelte';
 	import SettingsAiAccess from '$lib/components/settings/SettingsAiAccess.svelte';
 	import SettingsSupport from '$lib/components/settings/SettingsSupport.svelte';
+	import SettingsDataTransfer from '$lib/components/settings/SettingsDataTransfer.svelte';
 	import ServerPicker from '$lib/components/auth/ServerPicker.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
 	import { syncEngine } from '$lib/db/sync-engine';
 	import { countUnsyncedChanges } from '$lib/db/local-data';
 
-	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data';
+	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data' | 'transfer';
 	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
 	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data', 'danger'];
 
@@ -48,6 +50,9 @@
 		language: 'language',
 		ai: 'ai',
 		data: 'data',
+		transfer: 'transfer',
+		export: 'transfer',
+		import: 'transfer',
 		account: 'profile',
 		support: 'support'
 	};
@@ -343,6 +348,15 @@
 			action: () => openDetail('support')
 		},
 		{
+			id: 'transfer',
+			group: 'data',
+			label: m.settings_transfer_title(),
+			icon: ArrowDownUp,
+			iconClass: 'bg-blue-500 text-white',
+			chevron: true,
+			action: () => openDetail('transfer')
+		},
+		{
 			id: 'reset',
 			group: 'data',
 			label: m.settings_data_reset_title(),
@@ -635,6 +649,14 @@
 										{m.settings_data_reset_action()}
 									</Button>
 								{/if}
+							</div>
+						</section>
+					{:else if detail === 'transfer'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_transfer_title()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_transfer_desc()}</p>
+							<div class="mt-4">
+								<SettingsDataTransfer />
 							</div>
 						</section>
 					{/if}

@@ -27,6 +27,8 @@
 	import { getUser } from '$lib/stores/auth-pocketbase.svelte';
 	import { pb } from '$lib/pocketbase';
 	import { seedOnboardingData } from '$lib/utils/seed-data';
+	import SettingsDataTransfer from '$lib/components/settings/SettingsDataTransfer.svelte';
+	import type { ImportOutcome } from '$lib/utils/data-transfer';
 	import { getPriorityIcon, getPriorityColor } from '$lib/utils/utils';
 	import { showOfflineToast } from '$lib/utils/offline-utils';
 	import { logger } from '$lib/utils/logger';
@@ -37,6 +39,8 @@
 	const TOTAL_STEPS = 4;
 	let currentStep = $state(0);
 	let isCompleting = $state(false);
+	// An import on the welcome step replaces the sample data (FEAT-1).
+	let importedData = $state(false);
 
 	const user = $derived(getUser());
 
@@ -53,7 +57,7 @@
 
 	async function syncOnboardingToServer(userId: string) {
 		try {
-			await seedOnboardingData(userId);
+			if (!importedData) await seedOnboardingData(userId);
 			await pb.collection('users').update(userId, { onboardingComplete: true });
 			logger.debug('Onboarding synced to server successfully');
 		} catch (error) {
@@ -170,6 +174,15 @@
 								</div>
 							</CardContent>
 						</Card>
+						<div class="mt-4">
+							<SettingsDataTransfer
+								variant="onboarding"
+								onImported={(outcome: ImportOutcome) => {
+									importedData =
+										outcome.added.projects + outcome.added.habits + outcome.added.tasks > 0;
+								}}
+							/>
+						</div>
 					{:else if currentStep === 1}
 						<!-- Tasks & Projects -->
 						<Card class="border-none shadow-lg">

@@ -355,6 +355,37 @@ export const dataLayer = {
 		return (await db.habitCompletions.get(id)) ?? record;
 	},
 
+	/**
+	 * Add a completion as-is (import, FEAT-1) instead of counting +1: the file
+	 * already carries the day and the count, and the sync queue's create sends
+	 * it to PocketBase unchanged.
+	 */
+	async createCompletion(data: Record<string, unknown>): Promise<HabitCompletionRecord> {
+		const id = generateRecordId();
+		const record = {
+			id,
+			habitId: String(data.habitId ?? ''),
+			localDate: String(data.localDate ?? ''),
+			count: typeof data.count === 'number' && data.count >= 1 ? data.count : 1,
+			completedAt:
+				typeof data.completedAt === 'string' ? data.completedAt : new Date().toISOString(),
+			timezoneOffsetInMinutes:
+				typeof data.timezoneOffsetInMinutes === 'number' ? data.timezoneOffsetInMinutes : 0,
+			userId: data.userId,
+			_synced: false,
+			_updatedAt: Date.now()
+		} as HabitCompletionRecord;
+		await db.habitCompletions.add(record);
+		await queueWrite(
+			'create',
+			'habit_completions',
+			id,
+			record as unknown as Record<string, unknown>
+		);
+		await triggerDrain();
+		return (await db.habitCompletions.get(id)) ?? record;
+	},
+
 	async deleteCompletion(id: string): Promise<void> {
 		await db.habitCompletions.delete(id);
 		await queueWrite('delete', 'habit_completions', id, { id });
