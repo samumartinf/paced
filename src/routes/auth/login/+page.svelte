@@ -47,11 +47,8 @@
 </script>
 
 <svelte:head>
-	<title>Sign in · Paced</title>
-	<meta
-		name="description"
-		content="Sign in to Paced — the free, open-source habit tracker and task manager."
-	/>
+	<title>{m.auth_login_page_title()}</title>
+	<meta name="description" content={m.auth_login_page_description()} />
 	<meta name="robots" content="noindex, follow" />
 </svelte:head>
 

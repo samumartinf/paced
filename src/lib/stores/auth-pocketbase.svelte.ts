@@ -10,6 +10,7 @@ import { db } from '$lib/db/schema';
 import { generateUsername } from '$lib/utils/username';
 import { logger } from '$lib/utils/logger';
 import { clearLocalUserData, countUnsyncedChanges } from '$lib/db/local-data';
+import * as m from '$lib/paraglide/messages';
 
 // Internal state using Svelte 5 runes
 let internalUser = $state<User | null>(null);
@@ -126,7 +127,7 @@ export const authActions = {
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('Login error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+			const errorMessage = error instanceof Error ? error.message : m.auth_unknown_error();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -154,13 +155,13 @@ export const authActions = {
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
 
-			toast.success('Registration successful');
+			toast.success(m.auth_registration_successful());
 
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('Registration error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+			const errorMessage = error instanceof Error ? error.message : m.auth_unknown_error();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -208,7 +209,7 @@ export const authActions = {
 		// Nothing personal stays on the device after logout (SEC-5).
 		await clearLocalUserData();
 
-		toast.success('Logged out successfully');
+		toast.success(m.auth_logged_out());
 		return { success: true };
 	},
 
@@ -219,7 +220,7 @@ export const authActions = {
 			return { success: true };
 		} catch (error) {
 			console.error('Password reset request error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+			const errorMessage = error instanceof Error ? error.message : m.auth_unknown_error();
 			return { success: false, error: errorMessage };
 		}
 	},
@@ -231,7 +232,7 @@ export const authActions = {
 			return { success: true };
 		} catch (error) {
 			console.error('Password reset confirmation error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+			const errorMessage = error instanceof Error ? error.message : m.auth_unknown_error();
 			return { success: false, error: errorMessage };
 		}
 	},
@@ -265,13 +266,13 @@ export const authActions = {
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
 
-			toast.success('Successfully signed in with Google');
+			toast.success(m.auth_google_sign_in_success());
 
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('Google OAuth error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Google sign-in failed';
+			const errorMessage = error instanceof Error ? error.message : m.auth_google_sign_in_failed();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -316,11 +317,7 @@ export const authActions = {
 			// Now request OTP (works for both new and existing users)
 			const otpRequest = await pb.collection('users').requestOTP(email);
 
-			toast.success(
-				isNewUser
-					? 'Account created! Verification code sent to your email'
-					: 'Verification code sent to your email'
-			);
+			toast.success(isNewUser ? m.auth_account_created_code_sent() : m.auth_code_sent());
 
 			return {
 				success: true,
@@ -328,8 +325,7 @@ export const authActions = {
 			};
 		} catch (error) {
 			console.error('OTP request error:', error);
-			const errorMessage =
-				error instanceof Error ? error.message : 'Failed to send verification code';
+			const errorMessage = error instanceof Error ? error.message : m.auth_send_code_failed();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -347,13 +343,13 @@ export const authActions = {
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
 
-			toast.success('Successfully signed in with verification code');
+			toast.success(m.auth_code_sign_in_success());
 
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('OTP authentication error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Invalid verification code';
+			const errorMessage = error instanceof Error ? error.message : m.auth_invalid_code();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -388,12 +384,12 @@ export const authActions = {
 			// Nothing personal stays on the device after deletion.
 			await clearLocalUserData();
 
-			toast.success('Account deleted successfully');
+			toast.success(m.auth_account_deleted());
 			return { success: true };
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('Account deletion error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Failed to delete account';
+			const errorMessage = error instanceof Error ? error.message : m.auth_delete_failed();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
@@ -422,8 +418,8 @@ export const authActions = {
 			const DEMO_PASSWORD = import.meta.env.PUBLIC_DEMO_PASSWORD as string | undefined;
 
 			if (!DEMO_EMAIL || !DEMO_PASSWORD) {
-				toast.error('Demo login is not configured for this build');
-				return { success: false, error: 'Demo login is not configured' };
+				toast.error(m.auth_demo_not_configured());
+				return { success: false, error: m.auth_demo_not_configured() };
 			}
 
 			internalIsLoading = true;
@@ -434,13 +430,13 @@ export const authActions = {
 			internalIsAuthenticated = !!authData.record;
 			internalIsLoading = false;
 
-			toast.success('Welcome to the demo!');
+			toast.success(m.auth_welcome_demo());
 
 			return { success: true, user: internalUser };
 		} catch (error) {
 			internalIsLoading = false;
 			console.error('Demo login error:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Demo login failed';
+			const errorMessage = error instanceof Error ? error.message : m.auth_demo_login_failed();
 			toast.error(errorMessage);
 			return { success: false, error: errorMessage };
 		}
