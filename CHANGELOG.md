@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.42](https://github.com/samumartinf/paced/compare/paced-v0.1.41...paced-v0.1.42) (2026-12-28)
+
+
+### Features
+
+* **mcp:** read-only MCP tokens (FEAT-9) ([#136](https://github.com/samumartinf/paced/issues/136)) ([caa0b14](https://github.com/samumartinf/paced/commit/caa0b14be715b2fc0c7cc7c6f668bf8944cd7195))
+
+
+### Bug Fixes
+
+* **i18n:** translate the auth screens and auth store toasts (DES-11 remainder) ([#134](https://github.com/samumartinf/paced/issues/134)) ([8dd7524](https://github.com/samumartinf/paced/commit/8dd75247b55869d9ae92731a6d9c6a51efa3bba8))
+* **mcp:** include shared projects and page every list tool (FEAT-9) ([#135](https://github.com/samumartinf/paced/issues/135)) ([2d608ea](https://github.com/samumartinf/paced/commit/2d608ea8278b7e6f788bee07bcdfadeab600b84a))
+
 ## [0.1.41](https://github.com/samumartinf/paced/compare/paced-v0.1.40...paced-v0.1.41) (2026-12-27)
 
 
