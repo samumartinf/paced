@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.44](https://github.com/samumartinf/paced/compare/paced-v0.1.43...paced-v0.1.44) (2026-12-28)
+
+
+### Bug Fixes
+
+* **login:** restyle the 'Use my own server' control to match the login card ([#142](https://github.com/samumartinf/paced/issues/142)) ([eb5a677](https://github.com/samumartinf/paced/commit/eb5a677ae0ceee5e7a34c542a0e1ab1a6f786878))
+
 ## [0.1.43](https://github.com/samumartinf/paced/compare/paced-v0.1.42...paced-v0.1.43) (2026-12-28)
 
 
