@@ -561,5 +561,8 @@
 	"auth_demo_not_configured": "La demo no está configurada en esta compilación",
 	"auth_demo_login_failed": "No se pudo entrar en la demo",
 	"auth_login_page_title": "Iniciar sesión · Paced",
-	"auth_login_page_description": "Inicia sesión en Paced: gestor de hábitos y tareas gratuito y de código abierto."
+	"auth_login_page_description": "Inicia sesión en Paced: gestor de hábitos y tareas gratuito y de código abierto.",
+	"connect_ai_read_only_label": "Token de solo lectura",
+	"connect_ai_read_only_hint": "El asistente puede leer hábitos, tareas y proyectos, pero no puede crear, cambiar, completar ni eliminar nada.",
+	"connect_ai_read_only_badge": "Solo lectura"
 }

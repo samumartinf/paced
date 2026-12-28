@@ -561,5 +561,8 @@
 	"auth_demo_not_configured": "Demo login is not configured for this build",
 	"auth_demo_login_failed": "Demo login failed",
 	"auth_login_page_title": "Sign in · Paced",
-	"auth_login_page_description": "Sign in to Paced — the free, open-source habit tracker and task manager."
+	"auth_login_page_description": "Sign in to Paced — the free, open-source habit tracker and task manager.",
+	"connect_ai_read_only_label": "Read-only token",
+	"connect_ai_read_only_hint": "The assistant can read habits, tasks and projects, but cannot create, change, complete or delete anything.",
+	"connect_ai_read_only_badge": "Read-only"
 }

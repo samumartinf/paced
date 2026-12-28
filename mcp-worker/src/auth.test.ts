@@ -179,7 +179,8 @@ describe('validateMcpToken — hash lookup and impersonation', () => {
 		expect(result).toEqual({
 			userId: 'user1',
 			token: VALID,
-			userAuthToken: 'impersonated-user-token'
+			userAuthToken: 'impersonated-user-token',
+			readOnly: false
 		});
 		expect(fetchMock).toHaveBeenCalledTimes(3);
 
@@ -192,6 +193,23 @@ describe('validateMcpToken — hash lookup and impersonation', () => {
 		expect(String(patchUrl)).toBe(`${PB_URL}/api/collections/mcp_tokens/records/rec1`);
 		expect(patchInit.method).toBe('PATCH');
 		expect(JSON.parse(String(patchInit.body))).toHaveProperty('last_used');
+	});
+
+	it('carries the token readOnly flag through (default false)', async () => {
+		fetchMock
+			.mockResolvedValueOnce(
+				json({
+					items: [
+						{ id: 'rec1', user: 'user1', tokenHash: validHash, revoked: false, readOnly: true }
+					],
+					totalItems: 1
+				})
+			)
+			.mockResolvedValueOnce(json({ token: 'uat' }))
+			.mockResolvedValueOnce(json({ id: 'rec1' }));
+
+		const result = await validateMcpToken(VALID, PB_URL, ADMIN);
+		expect(result?.readOnly).toBe(true);
 	});
 
 	it('returns null when impersonation is refused', async () => {

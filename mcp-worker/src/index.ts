@@ -74,7 +74,9 @@ export default {
 
 		// --- MCP dispatch ---
 		const transport = new StatelessTransport();
-		const server = buildMcpServer(env.POCKETBASE_URL, auth.userAuthToken, auth.userId);
+		const server = buildMcpServer(env.POCKETBASE_URL, auth.userAuthToken, auth.userId, {
+			readOnly: auth.readOnly
+		});
 		await server.connect(transport);
 
 		// Transparently initialize the MCP session before non-initialize requests.
