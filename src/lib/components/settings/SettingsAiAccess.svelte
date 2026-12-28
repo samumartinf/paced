@@ -62,6 +62,8 @@
 	let tokenCopied = $state(false);
 	let showRevokeDialog = $state(false);
 	let revokeTarget = $state<Token | null>(null);
+	let showDeleteDialog = $state(false);
+	let deleteTarget = $state<Token | null>(null);
 	let snippetTab = $state<'hermes' | 'claude'>('hermes');
 	let snippetCopied = $state<'hermes' | 'claude' | null>(null);
 	let urlCopied = $state(false);
@@ -132,6 +134,25 @@
 		}
 		showRevokeDialog = false;
 		revokeTarget = null;
+	}
+
+	function handleDeleteClick(token: Token) {
+		if (!token.revoked) return;
+		deleteTarget = token;
+		showDeleteDialog = true;
+	}
+
+	async function handleConfirmDelete() {
+		if (deleteTarget) {
+			try {
+				await pb.collection('mcp_tokens').delete(deleteTarget.id);
+				await loadTokens();
+			} catch (e) {
+				console.error('Failed to delete token', e);
+			}
+		}
+		showDeleteDialog = false;
+		deleteTarget = null;
 	}
 
 	function formatDate(d: Date | null): string {
@@ -231,11 +252,9 @@
 	<div class="overflow-hidden rounded-xl border border-border bg-card">
 		{#each tokens as token (token.id)}
 			<div
-				class="flex items-center justify-between gap-3 border-t border-border p-4 first:border-t-0 {token.revoked
-					? 'opacity-50'
-					: ''}"
+				class="flex items-center justify-between gap-3 border-t border-border p-4 first:border-t-0"
 			>
-				<div class="min-w-0">
+				<div class="min-w-0 {token.revoked ? 'opacity-50' : ''}">
 					<div class="flex items-center gap-2">
 						<span class="truncate text-sm font-medium">{token.name}</span>
 						<Badge variant={token.revoked ? 'outline' : 'default'} class="shrink-0 text-xs">
@@ -255,7 +274,17 @@
 						<span>{m.connect_ai_last_used()}: {formatDate(token.lastUsed)}</span>
 					</div>
 				</div>
-				{#if !token.revoked}
+				{#if token.revoked}
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => handleDeleteClick(token)}
+						class="h-10 shrink-0 gap-1.5 text-muted-foreground hover:text-destructive"
+					>
+						<Trash2 class="h-4 w-4" />
+						{m.connect_ai_delete()}
+					</Button>
+				{:else}
 					<Button
 						variant="ghost"
 						size="icon"
@@ -418,6 +447,26 @@
 				>{m.connect_ai_cancel()}</Button
 			>
 			<Button variant="destructive" onclick={handleConfirmRevoke}>{m.connect_ai_revoke()}</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<!-- Delete confirmation dialog (revoked tokens only) -->
+<Dialog.Root open={showDeleteDialog} onOpenChange={(o) => (showDeleteDialog = o)}>
+	<Dialog.Content class="sm:max-w-md">
+		<Dialog.Header>
+			<Dialog.Title>{m.connect_ai_delete_confirm_title()}</Dialog.Title>
+			<Dialog.Description>
+				{m.connect_ai_delete_confirm_desc({ name: deleteTarget?.name || '' })}
+			</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (showDeleteDialog = false)}
+				>{m.connect_ai_cancel()}</Button
+			>
+			<Button variant="destructive" onclick={handleConfirmDelete}>
+				{m.connect_ai_delete()}
+			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
