@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.43](https://github.com/samumartinf/paced/compare/paced-v0.1.42...paced-v0.1.43) (2026-12-28)
+
+
+### Bug Fixes
+
+* **mobile:** disable pinch and double-tap zoom again (revert DES-8) ([#139](https://github.com/samumartinf/paced/issues/139)) ([44aa6b2](https://github.com/samumartinf/paced/commit/44aa6b28848cc448ffbf8243086007d490169d1e))
+
 ## [0.1.42](https://github.com/samumartinf/paced/compare/paced-v0.1.41...paced-v0.1.42) (2026-12-28)
 
 
