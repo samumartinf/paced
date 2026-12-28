@@ -171,6 +171,7 @@ export type McpTokensRecord = {
 	id: string;
 	last_used?: IsoDateString;
 	name: string;
+	readOnly?: boolean;
 	revoked?: boolean;
 	tokenHash?: string;
 	tokenPrefix?: string;

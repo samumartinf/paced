@@ -504,5 +504,8 @@
 	"effort_removed_all": "Todos los puntos de esfuerzo eliminados",
 	"effort_removed": "Punto de esfuerzo eliminado. Total: {count}",
 	"effort_add_error": "No se pudo añadir el punto de esfuerzo",
-	"effort_remove_error": "No se pudo eliminar el punto de esfuerzo"
+	"effort_remove_error": "No se pudo eliminar el punto de esfuerzo",
+	"connect_ai_read_only_label": "Token de solo lectura",
+	"connect_ai_read_only_hint": "El asistente puede leer hábitos, tareas y proyectos, pero no puede crear, cambiar, completar ni eliminar nada.",
+	"connect_ai_read_only_badge": "Solo lectura"
 }

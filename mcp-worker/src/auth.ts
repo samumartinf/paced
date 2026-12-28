@@ -2,6 +2,8 @@ export interface AuthResult {
 	userId: string;
 	token: string;
 	userAuthToken: string;
+	/** Token minted as read-only: the worker registers list tools only. */
+	readOnly: boolean;
 }
 
 /**
@@ -75,6 +77,7 @@ export async function validateMcpToken(
 				user: string;
 				tokenHash?: string;
 				revoked?: boolean;
+				readOnly?: boolean;
 				last_used?: string;
 			}>;
 			totalItems: number;
@@ -119,7 +122,7 @@ export async function validateMcpToken(
 			// Best-effort: swallow PATCH failures so auth still succeeds
 		}
 
-		return { userId, token, userAuthToken };
+		return { userId, token, userAuthToken, readOnly: record.readOnly === true };
 	} catch {
 		return null;
 	}

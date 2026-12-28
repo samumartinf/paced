@@ -504,5 +504,8 @@
 	"effort_removed_all": "Removed all effort tokens",
 	"effort_removed": "Removed effort token. Total: {count}",
 	"effort_add_error": "Failed to add effort token",
-	"effort_remove_error": "Failed to remove effort token"
+	"effort_remove_error": "Failed to remove effort token",
+	"connect_ai_read_only_label": "Read-only token",
+	"connect_ai_read_only_hint": "The assistant can read habits, tasks and projects, but cannot create, change, complete or delete anything.",
+	"connect_ai_read_only_badge": "Read-only"
 }

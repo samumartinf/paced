@@ -37,3 +37,11 @@ token to its user (see `src/auth.ts` and `src/pb.ts`).
 
 Add the worker URL and your MCP token to any MCP-compatible client. In Paced, open
 **Settings → Connect AI** to generate a token.
+
+## Read-only tokens
+
+When generating a token in **Settings → Connect AI**, tick **Read-only token**. The app stores
+`readOnly: true` on the `mcp_tokens` row; the worker then registers only the read tools
+(`list_habits`, `get_today_progress`, `list_tasks`, `search_tasks`, `get_overdue_tasks`,
+`list_projects`, `get_project_tasks`) and the write tools are never advertised, so an agent
+cannot create, update, complete or delete anything with it.

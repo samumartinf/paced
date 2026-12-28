@@ -19,6 +19,7 @@
 		lastUsed: Date | null;
 		revoked: boolean;
 		prefix: string;
+		readOnly: boolean;
 	}
 
 	let tokens = $state<Token[]>([]);
@@ -38,7 +39,8 @@
 				created: new Date(t.created),
 				lastUsed: t.last_used ? new Date(t.last_used) : null,
 				revoked: t.revoked ?? false,
-				prefix: t.tokenPrefix ?? ''
+				prefix: t.tokenPrefix ?? '',
+				readOnly: t.readOnly === true
 			}));
 		} catch (e) {
 			console.error('Failed to load tokens', e);
@@ -53,6 +55,7 @@
 
 	let showGenerateDialog = $state(false);
 	let newTokenName = $state('');
+	let newTokenReadOnly = $state(false);
 	let generatedToken = $state<string | null>(null);
 	let generatedTokenName = $state('');
 	let showTokenDialog = $state(false);
@@ -68,6 +71,7 @@
 
 	function openGenerateDialog() {
 		newTokenName = '';
+		newTokenReadOnly = false;
 		showGenerateDialog = true;
 	}
 
@@ -82,7 +86,8 @@
 				tokenHash: await hashMcpToken(token),
 				tokenPrefix: tokenDisplayPrefix(token),
 				user: pb.authStore.record!.id,
-				revoked: false
+				revoked: false,
+				readOnly: newTokenReadOnly
 			});
 			generatedToken = token;
 			generatedTokenName = name;
@@ -236,6 +241,11 @@
 						<Badge variant={token.revoked ? 'outline' : 'default'} class="shrink-0 text-xs">
 							{token.revoked ? m.connect_ai_revoked() : m.connect_ai_active()}
 						</Badge>
+						{#if token.readOnly}
+							<Badge variant="outline" class="shrink-0 text-xs">
+								{m.connect_ai_read_only_badge()}
+							</Badge>
+						{/if}
 					</div>
 					<div class="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
 						{#if token.prefix}
@@ -331,6 +341,17 @@
 					placeholder={m.connect_ai_token_name_placeholder()}
 				/>
 			</div>
+			<label class="flex items-start gap-3 rounded-lg border border-border p-3">
+				<input
+					type="checkbox"
+					bind:checked={newTokenReadOnly}
+					class="mt-0.5 h-4 w-4 accent-primary"
+				/>
+				<span class="space-y-0.5">
+					<span class="block text-sm font-medium">{m.connect_ai_read_only_label()}</span>
+					<span class="block text-xs text-muted-foreground">{m.connect_ai_read_only_hint()}</span>
+				</span>
+			</label>
 		</div>
 		<Dialog.Footer>
 			<Button variant="outline" onclick={() => (showGenerateDialog = false)}
