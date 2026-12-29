@@ -11,49 +11,32 @@ Store; localise).
 
 ## 1. The set (iPhone 6.7", 1290 × 2796, PNG/JPG, no alpha)
 
-Six panels, ordered so that 1–3 sell on their own in search results. One idea
-per panel, 2–4 words per line, no subtitles.
+Six panels, captured 29 Dec 2026 from a local dev build (430 × 932 viewport, DPR 3,
+Europe/London, fixed date 29 Dec 2026, seeded realistic data, throwaway
+PocketBase). Captions sit 56 px above the phone; the old 176 px caption + 118 px
+top padding left a hole between title and phone and has been replaced (caption
+150 px, line-height 0.95, phone top 460 px, phone width 1010 px).
 
-| #   | Caption (en-GB)                  | What the screen shows                                                                                                             | The one point                                                                                            |
-| --- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1   | **Know what's next.**            | Today view (Home): Overdue → Due today → Coming up → Habits → Done today, with one row highlighted. Crop in so the list is large. | The product's core promise — "what's left today" in one screen.                                          |
-| 2   | **Habits and tasks, together.**  | Habits tab (Day view) with progress arcs, streaks and today's completions visible.                                                | The differentiator: habit tracker _and_ task manager in one app (the thing no competitor next door has). |
-| 3   | **Done in one tap.**             | A task being ticked: the check / strike state or the item just landed in Done today. Enlarge the checkbox + row.                  | Proof the core action is effortless; "done" is the reward.                                               |
-| 4   | **Works offline. Syncs itself.** | Tasks or Today while offline (the offline status chip visible) with a realistic list.                                             | Handles the underground / no-signal reality; no data loss.                                               |
-| 5   | **Today, on your Home Screen.**  | An iOS Home Screen with the Paced widget (small or medium).                                                                       | Remembers without opening the app (widget = visible on the Home screen).                                 |
-| 6   | **Your data. Your server.**      | Settings → server / data section (own-server URL, export/import) — the screen that shows ownership.                               | Privacy and self-hosting as a feature, not a footnote.                                                   |
+| #   | Caption (en-GB)                  | What the screen shows                                                                                                         | The one point                                                                                                     |
+| --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | **Know what's next.**            | Today view: Overdue → Due today → Coming up → Habits → Done today, with the Done-today count in the header.                   | The product's core promise — "what's left today" in one screen.                                                   |
+| 2   | **Habits that stick.**           | Habits tab, Day view: week strip, habit cards with counts (0/1, 3/5, 1/1) and the completion tick.                            | Habit tracking with visible progress.                                                                             |
+| 3   | **Every task in its place.**     | Tasks tab, name-grouped list: Today (7), This week (3), Sometime (2).                                                         | Tasks that organise themselves by when they matter.                                                               |
+| 4   | **Works offline. Syncs itself.** | Today view with the "You're offline" banner ("Changes are saved on this device and will sync when you're back online.").      | Handles no-signal reality without losing anything. Replaces the old offline-chip idea; the banner is the real UI. |
+| 5   | **Your data stays yours.**       | Settings: Account (a demo address), Preferences, Integrations (AI access, Support), Data (Export & import, Reset local data). | Ownership and privacy as features, not footnotes.                                                                 |
+| 6   | **Dark mode, done right.**       | Today view in dark mode (same content as panel 1).                                                                            | A polished dark theme that does not fall back to white-on-white.                                                  |
 
-If a 7th slot is wanted later: dark-mode variant of panel 1 with caption
-"Dark mode, done right." — not before 1–6 exist.
+Deferred: a **Home-screen widgets** panel. It needs a real iOS Simulator capture
+(home screen + widget), which we will add as a seventh slot (or swap in for
+panel 6) when the Simulator session happens. Do not fake it.
 
-**Order rationale:** 1 = value, 2 = differentiator, 3 = proof of the core
-action, 4 = real-world reliability, 5 = daily visibility, 6 = trust / "why
-not the others". Nothing after 3 is an ad in itself; it is there to convert
-people who opened the page.
+Screens were captured from the web build (the same app), so the status bar
+(9:41, signal, Wi-Fi, battery, Dynamic Island) is composed in the template
+rather than taken from iOS. When the Simulator-only captures happen (widget),
+those can replace the composed status bar for every panel.
 
-## 2. Template rules (one for the whole set)
-
-- **Canvas:** 1290 × 2796 (current 6.7" size; 1320 × 2868 also accepted).
-  Keep the existing 1290 × 2796 so the ASC upload stays one size.
-- **Background:** one dark gradient for all six — the landing hero's purple →
-  indigo tones on near-black (e.g. `#0B1020 → #1E1B4B`, accent `#7C3AED` /
-  `#2563EB`). A dark canvas makes light screens pop and stops the set from
-  blending into a light App Store page; check it on a dark page too.
-- **Caption:** top band, centred, max two lines, heavy sans (ExtraBold/Black —
-  Inter, or the app's UI font if it holds up in heavy weight). White; one word
-  in the accent violet at most. No text over UI. Check at 300 px wide: if you
-  cannot read it, too small. Contrast ≥ 4.5:1.
-- **Device:** current iPhone frame (not an old model), cropped off the bottom
-  edge so the screen is large and the caption band has empty space. Status bar
-  clean: `xcrun simctl status_bar booted override --time 9:41 --batteryState
-charged --batteryLevel 100`. Same frame position on every panel.
-- **One focal point per panel:** zoom/crop the card, arc, checkbox, chip or
-  widget that proves the caption; the rest of the screen is context.
-- **Content:** realistic data (real project names, a few overdue / due-today
-  items, a habit with a streak) — never empty states.
-- **Do not** show Android devices or other platforms on App Store images
-  (guideline 2.3.10). The iPad set (13", 2064 × 2752) reuses the same template
-  with iPad frames if the iPad version stays on sale.
+The panels used for the review live at
+`~/.hermes/cache/scratch/paced-shots-2026-12-29/` (`p1.png` … `p6.png`).
 
 ## 3. Play Store version
 
