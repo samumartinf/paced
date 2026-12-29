@@ -209,15 +209,15 @@
 			{@render taskSection(m.today_section_overdue(), view.overdue, 'text-destructive')}
 		{/if}
 		{#if view.dueToday.length > 0}
-			{@render taskSection(m.today_section_due_today(), view.dueToday, '')}
+			{@render taskSection(m.today_section_due_today(), view.dueToday, 'text-muted-foreground')}
 		{/if}
 		{#if view.comingUp.length > 0}
-			{@render taskSection(m.today_section_coming_up(), view.comingUp, '')}
+			{@render taskSection(m.today_section_coming_up(), view.comingUp, 'text-muted-foreground')}
 		{/if}
 
 		{#if view.habits.length > 0}
 			<section class="mb-3" aria-label={m.today_section_habits()}>
-				<h2 class="today-label">{m.today_section_habits()}</h2>
+				<h2 class="today-label text-muted-foreground">{m.today_section_habits()}</h2>
 				<div class="space-y-2">
 					{#each view.habits as habit (habit.id)}
 						<div data-today-row={`habit:${habit.id}`}>
@@ -240,7 +240,7 @@
 
 		{#if view.done.length > 0}
 			<section class="mt-2" aria-label={m.today_section_done()}>
-				<h2 class="today-label">{m.today_section_done()}</h2>
+				<h2 class="today-label text-muted-foreground">{m.today_section_done()}</h2>
 				<div class="overflow-hidden rounded-xl border border-border bg-card">
 					{#each view.done as entry (entry.key)}
 						<div data-today-done={entry.key} class="border-b border-border/60 last:border-0">
@@ -305,6 +305,5 @@
 		font-weight: 600;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		color: var(--muted-foreground);
 	}
 </style>

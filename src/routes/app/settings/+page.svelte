@@ -3,7 +3,7 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, replaceState } from '$app/navigation';
-	import { mode, setMode } from 'mode-watcher';
+	import { setMode, userPrefersMode } from 'mode-watcher';
 	import {
 		User,
 		Sparkles,
@@ -163,7 +163,9 @@
 		{ id: 'system' as const, label: m.settings_theme_system(), icon: Monitor }
 	]);
 
-	const currentMode = $derived(mode.current);
+	// The stored preference ('light' | 'dark' | 'system') — not the effective mode,
+	// so the System option shows as selected when it is.
+	const currentMode = $derived(userPrefersMode.current);
 	const currentThemeLabel = $derived(
 		themeOptions.find((t) => t.id === currentMode)?.label ?? m.settings_theme_system()
 	);

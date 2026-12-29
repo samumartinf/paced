@@ -108,7 +108,6 @@
 		"mode-watcher": "^1.0.8",
 		"pocketbase": "^0.29.0",
 		"pocketbase-typegen": "^1.6.0",
-		"svelte-ux": "^1.0.11",
 		"zod": "^3.25.67"
 	},
 	"packageManager": "pnpm@10.19.0"

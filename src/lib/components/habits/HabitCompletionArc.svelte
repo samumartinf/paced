@@ -3,7 +3,7 @@
 	import type { HabitsColorOptions } from '$lib/types';
 
 	import { Arc, Chart, Svg, Text } from 'layerchart';
-	import { SpringValue } from 'svelte-ux';
+	import { Tween } from 'svelte/motion';
 	import { mode } from 'mode-watcher';
 
 	// Define props using Svelte 5 runes
@@ -21,6 +21,13 @@
 	let compact = $derived(props.compact ?? false);
 
 	let value = $derived((completions / targetCompletions) * 100);
+	// Animated value for the arc fill. Was SpringValue from svelte-ux, whose
+	// components create their own theme store that removes the `dark` class
+	// (it reads the legacy `theme` key) and broke dark mode (see theme-sync.ts).
+	let tweened = new Tween(0, { duration: 320 });
+	$effect(() => {
+		tweened.target = value;
+	});
 	let text = $derived(() => {
 		if (completions == 0) return '+';
 		if (completions == targetCompletions) return '✓';
@@ -42,32 +49,30 @@
 >
 	<Chart>
 		<Svg center>
-			<SpringValue {value} let:value>
-				{#each { length: targetCompletions } as _, segmentIndex}
-					{@const segmentAngle = (2 * Math.PI) / targetCompletions}
-					<Arc
-						startAngle={segmentIndex * segmentAngle}
-						endAngle={(segmentIndex + 1) * segmentAngle}
-						innerRadius={-5}
-						cornerRadius={2}
-						padAngle={0.1}
-						class="arc-segment"
-						fill={(segmentIndex / targetCompletions) * 100 < (value ?? 0)
-							? getColorRGB(props.color as HabitsColorOptions)
-							: mode.current === 'dark'
-								? 'rgba(255, 255, 255, 0.2)'
-								: 'rgba(0, 0, 0, 0.2)'}
-					/>
-				{/each}
-				<Text
-					value={completions == 0 ? '+' : Math.round(completions ?? 0)}
-					textAnchor="middle"
-					verticalAnchor="middle"
-					dy={completions == 0 ? 0 : compact ? 0 : 2}
-					fill={mode.current === 'dark' ? 'white' : 'black'}
-					class="tabular-nums {compact ? 'text-base' : 'text-2xl'}"
+			{#each { length: targetCompletions } as _, segmentIndex}
+				{@const segmentAngle = (2 * Math.PI) / targetCompletions}
+				<Arc
+					startAngle={segmentIndex * segmentAngle}
+					endAngle={(segmentIndex + 1) * segmentAngle}
+					innerRadius={-5}
+					cornerRadius={2}
+					padAngle={0.1}
+					class="arc-segment"
+					fill={(segmentIndex / targetCompletions) * 100 < tweened.current
+						? getColorRGB(props.color as HabitsColorOptions)
+						: mode.current === 'dark'
+							? 'rgba(255, 255, 255, 0.2)'
+							: 'rgba(0, 0, 0, 0.2)'}
 				/>
-			</SpringValue>
+			{/each}
+			<Text
+				value={completions == 0 ? '+' : Math.round(completions ?? 0)}
+				textAnchor="middle"
+				verticalAnchor="middle"
+				dy={completions == 0 ? 0 : compact ? 0 : 2}
+				fill={mode.current === 'dark' ? 'white' : 'black'}
+				class="tabular-nums {compact ? 'text-base' : 'text-2xl'}"
+			/>
 		</Svg>
 	</Chart>
 </button>

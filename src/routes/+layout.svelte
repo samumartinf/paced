@@ -5,7 +5,9 @@
 	import { authActions } from '$lib/stores/auth-pocketbase.svelte';
 	import { initNotificationTaps } from '$lib/utils/notification-taps';
 	import { onMount } from 'svelte';
+	import { ModeWatcher } from 'mode-watcher';
 	import { browser } from '$app/environment';
+	import { resyncTheme } from '$lib/utils/theme-sync';
 
 	interface Props {
 		children: import('svelte').Snippet;
@@ -17,14 +19,29 @@
 	let isAppSection = $derived(!page.url.pathname.startsWith('/app'));
 
 	onMount(() => {
-		if (browser) {
-			// Initialize auth store early for the entire app
-			authActions.initAuth();
-			// A tapped reminder notification routes to its task (no-op outside Tauri)
-			void initNotificationTaps();
-		}
+		if (!browser) return;
+		// Initialize auth store early for the entire app
+		authActions.initAuth();
+		// A tapped reminder notification routes to its task (no-op outside Tauri)
+		void initNotificationTaps();
+		// Self-heal the theme when the app comes back to the foreground: WebViews
+		// can miss a system colour-scheme change while suspended (theme-sync.ts).
+		resyncTheme();
+		const onVisibility = () => {
+			if (!document.hidden) resyncTheme();
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		window.addEventListener('pageshow', resyncTheme);
+		window.addEventListener('focus', resyncTheme);
+		return () => {
+			document.removeEventListener('visibilitychange', onVisibility);
+			window.removeEventListener('pageshow', resyncTheme);
+			window.removeEventListener('focus', resyncTheme);
+		};
 	});
 </script>
+
+<ModeWatcher />
 
 <!-- paraglideJS magic -->
 <div style="display:none">

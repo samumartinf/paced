@@ -12,6 +12,30 @@
 		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
 
+		<!-- Theme before first paint. The app shell is client-rendered (ssr = false),
+		     so without this the page paints white and only turns dark after hydration.
+		     Also migrates the old `theme` key to mode-watcher's storage key. -->
+		<script>
+			(function () {
+				try {
+					var mode = localStorage.getItem('mode-watcher-mode');
+					if (!mode) {
+						var legacy = localStorage.getItem('theme');
+						if (legacy === 'dark' || legacy === 'light') {
+							mode = legacy;
+							localStorage.setItem('mode-watcher-mode', legacy);
+						}
+					}
+					var dark =
+						mode === 'dark' ||
+						(mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+					var root = document.documentElement;
+					root.classList.toggle('dark', dark);
+					root.style.colorScheme = dark ? 'dark' : 'light';
+				} catch (e) {}
+			})();
+		</script>
+
 		<!-- Additional favicon sizes for better compatibility -->
 		<link
 			rel="apple-touch-icon"

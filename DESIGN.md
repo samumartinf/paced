@@ -263,6 +263,13 @@ Defined in `src/lib/utils/utils.ts` (`getPriorityIcon`, `getPriorityColor`).
   Never drop a `bg-background` panel onto a `bg-slate-900` card (or a
   `gray-*` panel into a token screen) — check it in both light and dark before
   shipping.
+- **Theme comes only from mode-watcher.** Never toggle `html.dark`,
+  `localStorage.theme` or `data-theme` by hand (and never import a library that
+  does — svelte-ux's `SpringValue` brought its own theme store that stripped
+  the class and left white text on white). Read `mode` / `userPrefersMode`,
+  call `setMode` / `toggleMode`; the root layout owns `<ModeWatcher />`,
+  `app.html` sets the theme before first paint, and `resyncTheme()` re-applies
+  it when the app resumes.
 
 ### Don't
 

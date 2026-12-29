@@ -3,7 +3,6 @@
 	import BottomDock from '$lib/components/BottomDock.svelte';
 	import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';
 	import { Toaster } from '$lib/components/ui/sonner/index.js';
-	import { ModeWatcher } from 'mode-watcher';
 	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
 	import { authActions, getUser, getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
 	import { isIOS } from '$lib/stores/tauri.svelte';
@@ -144,7 +143,6 @@
 	});
 </script>
 
-<ModeWatcher />
 <OfflineIndicator />
 <Toaster />
 <RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { readStoredTheme, storeTheme } from '$lib/utils/theme-preference';
+	import { mode, toggleMode } from 'mode-watcher';
 	import { Button } from '$lib/components/ui/button';
 	import { Sun, Moon, Languages } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
@@ -16,18 +16,16 @@
 	import { getLocale, setLocale, locales } from '$lib/paraglide/runtime';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import { getIsAuthenticated } from '$lib/stores/auth-pocketbase.svelte';
-	// Theme management
-	let darkMode = $state(false);
-
 	// Animation state for theme toggle
 	let mounted = $state(false);
+	// Theme from mode-watcher; `mounted` keeps the SSR/hydration markup stable.
+	let darkMode = $derived(mounted && mode.current === 'dark');
 
 	// Track if app has been installed
 	let isAppInstalled = $state(false);
 
 	// Trigger animations after component initialization
 	$effect(() => {
-		initialize();
 		mounted = true;
 		checkIfInstalled();
 	});
@@ -40,11 +38,7 @@
 	});
 
 	function toggleTheme() {
-		darkMode = !darkMode;
-		if (browser) {
-			document.documentElement.classList.toggle('dark', darkMode);
-			storeTheme(darkMode);
-		}
+		toggleMode();
 	}
 
 	function handleLanguageChange(locale: string) {
@@ -71,21 +65,6 @@
 				return 'ES';
 			default:
 				return locale.toUpperCase();
-		}
-	}
-
-	// Initialize theme from localStorage
-	function initialize() {
-		if (browser) {
-			const savedTheme = readStoredTheme();
-			const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-			darkMode = savedTheme === 'dark' || (!savedTheme && prefersDark);
-
-			if (darkMode) {
-				document.documentElement.classList.add('dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-			}
 		}
 	}
 
