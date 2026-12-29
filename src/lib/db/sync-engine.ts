@@ -11,6 +11,7 @@ import {
 } from '$lib/db/mappers';
 import { shouldApplyRemote } from '$lib/db/lww';
 import { registerDrain } from '$lib/db/sync-trigger';
+import { classifySyncError } from '$lib/utils/sync-errors';
 import { isValidRecordId } from '$lib/utils/record-id';
 import type { RecordTable } from '$lib/db/mappers';
 
@@ -163,7 +164,7 @@ export class SyncEngine {
 						await syncQueue.scheduleRetry(item.id!, errorMsg);
 					} else {
 						// Validation/permission error: surface it rather than spin.
-						await syncQueue.markFailed(item.id!, errorMsg);
+						await syncQueue.markFailed(item.id!, errorMsg, classifySyncError(e).kind);
 					}
 				}
 			}

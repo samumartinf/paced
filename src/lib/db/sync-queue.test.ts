@@ -7,6 +7,8 @@ describe('syncQueue', () => {
 	beforeEach(async () => {
 		await db.syncQueue.clear();
 		await db.syncMeta.clear();
+		await db.habits.clear();
+		await db.habitCompletions.clear();
 	});
 
 	it('exports a syncQueue object', () => {
@@ -458,6 +460,62 @@ describe('syncQueue', () => {
 
 			await syncQueue.discardItem(id);
 			expect(await db.syncQueue.get(id)).toBeUndefined();
+		});
+
+		it('keeps the classified failure kind on the item', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: {},
+				timestamp: 1000
+			});
+			await syncQueue.markFailed(id, 'Failed to create record.', 'missing_relation');
+			let item = await db.syncQueue.get(id);
+			expect(item?.errorKind).toBe('missing_relation');
+
+			await syncQueue.retryItem(id);
+			item = await db.syncQueue.get(id);
+			expect(item?.errorKind).toBeUndefined();
+		});
+
+		it('discarding a create removes the local row that only exists on this device', async () => {
+			await db.habitCompletions.add({
+				id: 'comp1',
+				habitId: 'h1',
+				localDate: '2026-12-29',
+				count: 1
+			} as any);
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habit_completions',
+				recordId: 'comp1',
+				payload: { id: 'comp1' },
+				timestamp: 1000
+			});
+			await syncQueue.markFailed(id, 'Failed to create record.', 'not_allowed');
+
+			await syncQueue.discardItem(id);
+
+			expect(await db.syncQueue.get(id)).toBeUndefined();
+			expect(await db.habitCompletions.get('comp1')).toBeUndefined();
+		});
+
+		it('discarding an update leaves the local row alone', async () => {
+			await db.habits.add({ id: 'h1', name: 'Read' } as any);
+			const id = await syncQueue.enqueue({
+				op: 'update',
+				table: 'habits',
+				recordId: 'h1',
+				payload: { name: 'Read' },
+				timestamp: 1000
+			});
+			await syncQueue.markFailed(id, 'Failed to update record.');
+
+			await syncQueue.discardItem(id);
+
+			expect(await db.syncQueue.get(id)).toBeUndefined();
+			expect(await db.habits.get('h1')).toBeDefined();
 		});
 
 		it('puts items left in syncing back to pending at startup', async () => {
