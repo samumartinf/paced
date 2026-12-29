@@ -25,7 +25,15 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'chromium',
-			use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
+			// Reduced motion: the tab pager slides in and the header button moves for
+			// 320 ms after navigation, so a click issued straight after `goto` could
+			// land on the pager overlay instead (intermittent "element is not stable" /
+			// "nav-pager intercepts pointer events"). The app honours the setting.
+			use: {
+				...devices['Desktop Chrome'],
+				viewport: { width: 1440, height: 900 },
+				reducedMotion: 'reduce'
+			}
 		}
 	],
 	webServer: {
