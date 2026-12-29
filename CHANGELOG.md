@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.46](https://github.com/samumartinf/paced/compare/paced-v0.1.45...paced-v0.1.46) (2026-12-29)
+
+
+### Features
+
+* **tasks:** add completedAt so Done today knows when a task was ticked ([#152](https://github.com/samumartinf/paced/issues/152)) ([376df68](https://github.com/samumartinf/paced/commit/376df68c3573840ad39fdd19cee893b6876b1fc4))
+* **today:** rebuild Home as one ranked Today list (FEAT-2, DES-4) ([#154](https://github.com/samumartinf/paced/issues/154)) ([826cbe7](https://github.com/samumartinf/paced/commit/826cbe7cd8961e5bda689f080bc45ff535f20cda))
+
 ## [0.1.45](https://github.com/samumartinf/paced/compare/paced-v0.1.44...paced-v0.1.45) (2026-12-28)
 
 
