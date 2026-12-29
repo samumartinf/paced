@@ -121,7 +121,7 @@
 	:global(.tiptap-editor .ProseMirror.is-editor-empty p.is-empty:first-child::before) {
 		content: attr(data-placeholder);
 		float: left;
-		color: hsl(var(--muted-foreground));
+		color: rgb(var(--muted-foreground));
 		pointer-events: none;
 		height: 0;
 		font-size: 0.875rem;
@@ -363,7 +363,7 @@
 
 	/* Blockquote */
 	:global(.tiptap-editor .ProseMirror blockquote) {
-		border-left: 3px solid hsl(var(--border));
+		border-left: 3px solid rgb(var(--border));
 		padding-left: 1rem;
 		margin: 0.5rem 0;
 		color: inherit;

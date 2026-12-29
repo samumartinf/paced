@@ -2,6 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Sun, Moon, Languages } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
+	import { mode, toggleMode } from 'mode-watcher';
 	import { fly, fade, scale } from 'svelte/transition';
 	import { browser } from '$app/environment';
 	import Logo from '$lib/components/Logo.svelte';
@@ -10,28 +11,19 @@
 	import { getLocale, setLocale, locales } from '$lib/paraglide/runtime';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 
-	let darkMode = $state(false);
 	let mounted = $state(false);
+	// Theme from mode-watcher (root layout); `mounted` keeps SSR markup stable.
+	let darkMode = $derived(mounted && mode.current === 'dark');
 
 	// Animation state for transitions
 	let isTransitioning = $state(false);
 
 	$effect(() => {
-		initialize();
 		mounted = true;
 	});
 
 	function toggleTheme() {
-		darkMode = !darkMode;
-		if (browser) {
-			if (darkMode) {
-				document.documentElement.classList.add('dark');
-				localStorage.setItem('theme', 'dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-				localStorage.setItem('theme', 'light');
-			}
-		}
+		toggleMode();
 	}
 
 	async function handleGetStarted() {
@@ -59,20 +51,6 @@
 			setTimeout(() => {
 				window.location.reload();
 			}, 100);
-		}
-	}
-
-	function initialize() {
-		if (browser) {
-			const savedTheme = localStorage.getItem('theme');
-			const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-			darkMode = savedTheme === 'dark' || (!savedTheme && prefersDark);
-
-			if (darkMode) {
-				document.documentElement.classList.add('dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-			}
 		}
 	}
 </script>

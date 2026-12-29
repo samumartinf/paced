@@ -47,9 +47,9 @@
 		ghost.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 0.5)';
 		ghost.style.transition = 'none';
 		ghost.style.width = `${element.offsetWidth}px`;
-		ghost.style.backgroundColor = 'var(--card)';
+		ghost.style.backgroundColor = 'rgb(var(--card))';
 		ghost.style.borderRadius = '1rem';
-		ghost.style.border = '2px solid var(--primary)';
+		ghost.style.border = '2px solid rgb(var(--primary))';
 		document.body.appendChild(ghost);
 		return ghost;
 	}

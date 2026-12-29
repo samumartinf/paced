@@ -11,17 +11,14 @@
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import * as m from '$lib/paraglide/messages';
-	import { readStoredTheme, storeTheme } from '$lib/utils/theme-preference';
+	import { mode, toggleMode } from 'mode-watcher';
 
-	// Theme management (shares mode-watcher's key so the app inherits the choice)
-	let darkMode = $state(false);
+	// Theme comes from mode-watcher (mounted in the root layout) — one source of
+	// truth for landing, login and the app; never touch html.classList by hand.
+	let darkMode = $derived(mode.current === 'dark');
 
 	function toggleTheme() {
-		darkMode = !darkMode;
-		if (browser) {
-			document.documentElement.classList.toggle('dark', darkMode);
-			storeTheme(darkMode);
-		}
+		toggleMode();
 	}
 
 	// Initialize auth store with server data and theme
@@ -31,17 +28,6 @@
 
 		if (authActions.isAuthenticated()) {
 			goto('/app/todos');
-		}
-
-		// Initialize theme from the shared theme key (mode-watcher's), legacy fallback
-		const savedTheme = readStoredTheme();
-		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		darkMode = savedTheme === 'dark' || (!savedTheme && prefersDark);
-
-		if (darkMode) {
-			document.documentElement.classList.add('dark');
-		} else {
-			document.documentElement.classList.remove('dark');
 		}
 	});
 </script>
