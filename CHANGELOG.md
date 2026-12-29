@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.47](https://github.com/samumartinf/paced/compare/paced-v0.1.46...paced-v0.1.47) (2026-12-29)
+
+
+### Bug Fixes
+
+* **theme:** stop rogue theme stores stripping html.dark (dark mode low contrast) ([#156](https://github.com/samumartinf/paced/issues/156)) ([0833073](https://github.com/samumartinf/paced/commit/08330733b363c9359711407d37825f08a4c9280b))
+
 ## [0.1.46](https://github.com/samumartinf/paced/compare/paced-v0.1.45...paced-v0.1.46) (2026-12-29)
 
 
