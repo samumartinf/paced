@@ -76,6 +76,13 @@ docs/                      architecture, offline behaviour, self-hosting, releas
 - **Native**: Rust commands live in `src-tauri/src/lib.rs`. The notification plugin
   is vendored in `src-tauri/vendor/` with a small patch — read its README before
   touching or dropping it.
+- **Tauri CSP**: `app.security.csp` in `tauri.conf.json` must keep
+  `ipc: http://ipc.localhost` in `connect-src`. Tauri's webview IPC is a
+  `fetch('ipc://localhost/<cmd>')`; without it every invoke is blocked by CSP
+  first and Tauri only recovers by falling back to `postMessage` after logging
+  an error. Build a debug app with `report-uri` appended to the policy to see
+  violations rather than guessing (Tauri's docs example config includes the same
+  directive).
 
 ## Releases
 
