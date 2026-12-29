@@ -1,5 +1,14 @@
 import { db } from '$lib/db/schema';
 import type { SyncQueueItem } from '$lib/db/schema';
+import type { SyncFailureKind } from '$lib/utils/sync-errors';
+
+/** Dexie table behind each queue item's `table` (lazy: the DB may still be opening at import time). */
+const LOCAL_TABLE: Record<SyncQueueItem['table'], { delete(id: string): Promise<void> }> = {
+	habits: { delete: (id) => db.habits.delete(id) },
+	tasks: { delete: (id) => db.tasks.delete(id) },
+	projects: { delete: (id) => db.projects.delete(id) },
+	habit_completions: { delete: (id) => db.habitCompletions.delete(id) }
+};
 
 /** First retry delay; doubles each attempt, capped at one hour. */
 export const RETRY_BASE_MS = 30_000;
@@ -58,15 +67,18 @@ export const syncQueue = {
 
 	/**
 	 * Permanent failure (validation/permission error): the item stops retrying
-	 * and waits for the user to retry or discard it.
+	 * and waits for the user to retry or discard it. `errorKind` is the
+	 * classified reason (`classifySyncError`) so the UI can say what went wrong
+	 * instead of echoing PocketBase's "Failed to create record."
 	 */
-	async markFailed(id: number, error: string): Promise<void> {
+	async markFailed(id: number, error: string, errorKind?: SyncFailureKind): Promise<void> {
 		const item = await db.syncQueue.get(id);
 		if (!item) return;
 		await db.syncQueue.update(id, {
 			status: 'failed',
 			permanent: true,
 			error,
+			errorKind,
 			retries: (item.retries || 0) + 1
 		});
 	},
@@ -77,14 +89,27 @@ export const syncQueue = {
 			status: 'pending',
 			permanent: false,
 			error: undefined,
+			errorKind: undefined,
 			retries: 0,
 			nextAttemptAt: 0
 		});
 	},
 
-	/** Drop a permanent-failure item (user tapped "discard"). */
+	/**
+	 * Drop a permanent-failure item (user tapped "discard").
+	 *
+	 * A `create` never reached the server — the local row exists only on this
+	 * device — so it goes with the queue entry; otherwise the app would keep
+	 * showing a habit/completion that can never sync and never re-queue it.
+	 * Updates and deletes describe the local row itself, so the row stays.
+	 */
 	async discardItem(id: number): Promise<void> {
+		const item = await db.syncQueue.get(id);
 		await db.syncQueue.delete(id);
+		if (item?.op === 'create') {
+			const table = LOCAL_TABLE[item.table];
+			if (table) await table.delete(item.recordId);
+		}
 	},
 
 	/**

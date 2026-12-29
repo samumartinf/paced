@@ -315,7 +315,11 @@ describe('SyncEngine', () => {
 
 			await engine.drainOutbox();
 
-			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(13, expect.any(String));
+			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(
+				13,
+				'Failed to create record.',
+				'duplicate'
+			);
 			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
 		});
 
@@ -480,7 +484,50 @@ describe('SyncEngine', () => {
 
 			await engine.drainOutbox();
 
-			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(1, 'Failed to update record.');
+			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(
+				1,
+				'Failed to update record.',
+				'not_allowed'
+			);
+			expect(mockSyncQueue.scheduleRetry).not.toHaveBeenCalled();
+		});
+
+		it('classifies a create rejected for a missing reference as missing_relation', async () => {
+			const item = {
+				id: 1,
+				op: 'create',
+				table: 'habit_completions',
+				recordId: 'abcdefghij12345',
+				payload: { id: 'abcdefghij12345', habitId: 'gonehabit123456' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const missingRel = Object.assign(new Error('Failed to create record.'), {
+				status: 400,
+				data: { habitId: { code: 'validation_missing_rel_records' } }
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockRejectedValue(missingRel),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(mockSyncQueue.markFailed).toHaveBeenCalledWith(
+				1,
+				'Failed to create record.',
+				'missing_relation'
+			);
 			expect(mockSyncQueue.scheduleRetry).not.toHaveBeenCalled();
 		});
 

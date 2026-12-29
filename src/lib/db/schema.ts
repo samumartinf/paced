@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { databaseNameForServer, getServerUrl } from '$lib/server-config';
+import type { SyncFailureKind } from '$lib/utils/sync-errors';
 
 export interface HabitRecord {
 	id: string;
@@ -96,6 +97,8 @@ export interface SyncQueueItem {
 	retries: number;
 	status: 'pending' | 'syncing' | 'synced' | 'failed';
 	error?: string;
+	/** Why the server rejected it, so the UI can explain instead of echoing "Failed to create record." */
+	errorKind?: SyncFailureKind;
 	/** Pending items are skipped until this timestamp (capped exponential backoff). */
 	nextAttemptAt?: number;
 	/** A failed item that will not be retried automatically (validation/permission error). */
