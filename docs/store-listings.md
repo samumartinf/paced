@@ -18,9 +18,9 @@ file in the same PR as the change it describes.
   account: short description below, and the MCP paragraph in the full
   description. Read back after commit to confirm.
 - **App Store** — the live version (0.1.30) cannot be edited while
-  `READY_FOR_SALE`, so the corrected copy lives in the **0.1.46 draft**
-  (`PREPARE_FOR_SUBMISSION`, build 0.1.46 attached, export compliance
-  answered, release type after approval). It goes live when 0.1.46 is
+  `READY_FOR_SALE`, so the corrected copy lives in the **0.1.47 draft**
+  (`PREPARE_FOR_SUBMISSION`, build 0.1.47 attached, export compliance
+  answered, release type after approval). It goes live when 0.1.47 is
   submitted and approved.
 - **App privacy label (App Store Connect → App Privacy)** — no public API.
   Must be set in the web UI using the table below; the stored page still says
@@ -41,7 +41,7 @@ Full description — paragraph that replaced the "first MCP app" line:
 
 Subtitle: `Habits & tasks all in one` (unchanged).
 
-What 0.1.46 changes against the live 0.1.30 text:
+What 0.1.47 changes against the live 0.1.30 text:
 
 - "lock screen widgets" → "Home screen widgets" (it is what the app ships).
 - "Your data lives in your own PocketBase instance" → "Your data lives in
@@ -51,7 +51,7 @@ What 0.1.46 changes against the live 0.1.30 text:
 - New "WORKS WITH YOUR AI ASSISTANT" section with the canonical MCP sentence,
   mentioning read-only tokens.
 
-### 0.1.46 description (en-GB)
+### 0.1.47 description (en-GB)
 
 ```
 One app. Every device. Always in sync.
@@ -77,7 +77,7 @@ MADE FOR HUMANS
 Home screen widgets, dark mode, haptic feedback, and thoughtful micro-interactions. Not another corporate productivity tool — built by an indie developer who actually uses it.
 ```
 
-### 0.1.46 What's New (en-GB)
+### 0.1.47 What's New (en-GB)
 
 ```
 Home screen widgets, habit schedules (every day, specific days, N times a week or monthly) and new Day · Week · Cards views on the Habits tab.
@@ -88,6 +88,7 @@ Pinch and double-tap zoom are disabled in the native apps, so tapping a button t
 The "Use my own server" control on sign-in now matches the rest of the login screen.
 Export and import all your data as a JSON file — find it in Settings → Data.
 Home is now a Today list: overdue and due-today tasks, then habits, then Done today. Tap the box to tick a task off and it moves to Done today. Settings → Today adds an optional switch that changes the task order daily.
+Dark mode no longer drops to white text on a white background.
 ```
 
 ### App privacy label (App Store Connect → App Privacy)
