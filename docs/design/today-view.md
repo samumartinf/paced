@@ -119,13 +119,13 @@ Rules and exclusions:
   today with the all-clear line above it.
 - **Order inside each section**:
 
-| Section    | Primary                                                                                | Tie-break                                                    |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Overdue    | priority (`urgent` > `high` > `medium` > `low`)                                        | oldest due date first, then rotation (§4) or `createdAt` asc |
-| Due today  | priority desc                                                                          | rotation (§4) or `createdAt` asc                             |
-| Coming up  | due date asc                                                                           | priority desc, then rotation (§4) or `createdAt` asc         |
-| Habits     | `orderIndex` asc (the user's own habit order)                                          | `name` asc                                                   |
-| Done today | completion time desc (task `completedAt`, habit latest today completion `completedAt`) | —                                                            |
+| Section    | Primary                                                                                | Tie-break                                                                    |
+| ---------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Overdue    | priority (`urgent` > `high` > `medium` > `low`)                                        | rotation (§4) when on; otherwise oldest due date first, then `createdAt` asc |
+| Due today  | priority desc                                                                          | rotation (§4) or `createdAt` asc                                             |
+| Coming up  | due date asc                                                                           | priority desc, then rotation (§4) or `createdAt` asc                         |
+| Habits     | `orderIndex` asc (the user's own habit order)                                          | `name` asc                                                                   |
+| Done today | completion time desc (task `completedAt`, habit latest today completion `completedAt`) | —                                                                            |
 
 - **No caps, no "N more" links**: every item in a section is listed. The five
   sections are ordered by urgency, so the top of the page is the important
