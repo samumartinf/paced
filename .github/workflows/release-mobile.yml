@@ -67,7 +67,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools ndk;27.0.12077973'
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools ndk;28.2.13676358'
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -100,7 +100,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/28.2.13676358" >> "$GITHUB_ENV"
           if [ -n "$ANDROID_KEY_BASE64" ]; then
             echo "$ANDROID_KEY_BASE64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
             {
@@ -129,6 +129,43 @@ jobs:
           test -n "$AAB" || { echo "::error::no .aab produced"; exit 1; }
           echo "path=$AAB" >> "$GITHUB_OUTPUT"
           echo "AAB: $AAB"
+
+      - name: Verify 16 KB page-size alignment
+        # Google Play requires every shared library to be 16 KB aligned (NDK r28+
+        # links that way by default; NDK r27 and older link 4 KB and the bundle is
+        # rejected — "App must support 16 KB memory page sizes").
+        env:
+          AAB: ${{ steps.aab.outputs.path }}
+        run: |
+          python3 - "$AAB" <<'PY'
+          import struct, sys, zipfile
+          aab = sys.argv[1]
+          z = zipfile.ZipFile(aab)
+          bad = []
+          checked = 0
+          for name in z.namelist():
+              if not name.endswith('.so'):
+                  continue
+              data = z.read(name)
+              if data[:4] != b'\x7fELF' or data[4] != 2:  # only 64-bit ABIs have the requirement
+                  continue
+              phoff = struct.unpack_from('<Q', data, 0x20)[0]
+              phentsize, phnum = struct.unpack_from('<HH', data, 0x36)
+              aligns = [
+                  struct.unpack_from('<Q', data, phoff + i * phentsize + 0x30)[0]
+                  for i in range(phnum)
+                  if struct.unpack_from('<I', data, phoff + i * phentsize)[0] == 1  # PT_LOAD
+              ]
+              checked += 1
+              if any(a < 0x4000 for a in aligns):
+                  bad.append((name, [hex(a) for a in aligns]))
+          print(f'checked {checked} 64-bit shared libraries')
+          if bad:
+              for name, aligns in bad:
+                  print(f'::error::{name} PT_LOAD align {aligns} (need >= 0x4000)')
+              sys.exit(1)
+          print('all 64-bit shared libraries are 16 KB aligned')
+          PY
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
