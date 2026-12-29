@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.48](https://github.com/samumartinf/paced/compare/paced-v0.1.47...paced-v0.1.48) (2026-12-29)
+
+
+### Bug Fixes
+
+* **android:** build with NDK r28 so the app supports 16 KB page sizes ([#159](https://github.com/samumartinf/paced/issues/159)) ([ab3f6a6](https://github.com/samumartinf/paced/commit/ab3f6a6591897afb6092dd17bc10a96d1e8c7ca4))
+
 ## [0.1.47](https://github.com/samumartinf/paced/compare/paced-v0.1.46...paced-v0.1.47) (2026-12-29)
 
 
