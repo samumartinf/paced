@@ -90,11 +90,11 @@
 	"dependencies": {
 		"@internationalized/date": "^3.8.2",
 		"@tauri-apps/api": "~2.13.0",
-		"@tauri-apps/plugin-haptics": "~2.3.3",
+		"@tauri-apps/plugin-haptics": "~2.4.2",
 		"@tauri-apps/plugin-notification": "~2.3.3",
 		"@tauri-apps/plugin-opener": "^2",
 		"@tauri-apps/plugin-os": "~2.4.0",
-		"@tauri-apps/plugin-store": "~2.4.5",
+		"@tauri-apps/plugin-store": "~2.5.1",
 		"@tiptap/core": "^3.35.3",
 		"@tiptap/extension-placeholder": "^3.35.3",
 		"@tiptap/extension-task-item": "^3.35.3",
