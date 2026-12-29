@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.49](https://github.com/samumartinf/paced/compare/paced-v0.1.48...paced-v0.1.49) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** align [@tauri-apps](https://github.com/tauri-apps) JS packages with the Rust crates ([#164](https://github.com/samumartinf/paced/issues/164)) ([d5aa85f](https://github.com/samumartinf/paced/commit/d5aa85fb50443170ee9834e48946b14363b67938))
+* **security:** allow the Tauri IPC scheme in the webview CSP ([#161](https://github.com/samumartinf/paced/issues/161)) ([7baa1bb](https://github.com/samumartinf/paced/commit/7baa1bb347139c3c24678330e1b9d20c9a977b84))
+
 ## [0.1.48](https://github.com/samumartinf/paced/compare/paced-v0.1.47...paced-v0.1.48) (2026-12-29)
 
 
