@@ -20,7 +20,8 @@
 		Trash2,
 		AlertTriangle,
 		Check,
-		ChevronLeft
+		ChevronLeft,
+		Shuffle
 	} from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from 'svelte-sonner';
@@ -35,10 +36,12 @@
 	import ServerPicker from '$lib/components/auth/ServerPicker.svelte';
 	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 	import { animateIn, isPhoneViewport, DUR } from '$lib/utils/motion';
+	import { isRotateTasksEnabled, setRotateTasksEnabled } from '$lib/utils/rotate-preference';
 	import { syncEngine } from '$lib/db/sync-engine';
 	import { countUnsyncedChanges } from '$lib/db/local-data';
 
-	type DetailId = 'profile' | 'appearance' | 'language' | 'ai' | 'support' | 'data' | 'transfer';
+	type DetailId =
+		'profile' | 'appearance' | 'language' | 'today' | 'ai' | 'support' | 'data' | 'transfer';
 	type GroupId = 'account' | 'preferences' | 'integrations' | 'data' | 'danger';
 	const GROUP_ORDER: GroupId[] = ['account', 'preferences', 'integrations', 'data', 'danger'];
 
@@ -48,6 +51,7 @@
 		preferences: 'appearance',
 		appearance: 'appearance',
 		language: 'language',
+		today: 'today',
 		ai: 'ai',
 		data: 'data',
 		transfer: 'transfer',
@@ -58,6 +62,8 @@
 	};
 
 	let detail = $state<DetailId | null>(null);
+	// 'Change task order daily' — client flag (docs/design/today-view.md §4)
+	let rotateTasks = $state(false);
 	let query = $state('');
 	let isWide = $state(false);
 	let showDeleteAccountModal = $state(false);
@@ -90,6 +96,7 @@
 	onMount(() => {
 		const mq = window.matchMedia('(min-width: 768px)');
 		isWide = mq.matches;
+		rotateTasks = isRotateTasksEnabled();
 		const onChange = (e: MediaQueryListEvent) => (isWide = e.matches);
 		mq.addEventListener('change', onChange);
 
@@ -103,6 +110,11 @@
 	$effect(() => {
 		if (isWide && !detail) detail = 'profile';
 	});
+
+	function toggleRotateTasks() {
+		rotateTasks = !rotateTasks;
+		setRotateTasksEnabled(rotateTasks);
+	}
 
 	function openDetail(id: DetailId) {
 		detail = id;
@@ -330,6 +342,16 @@
 			action: () => openDetail('language')
 		},
 		{
+			id: 'today',
+			group: 'preferences',
+			label: m.settings_today_title(),
+			value: rotateTasks ? m.settings_on() : m.settings_off(),
+			icon: Shuffle,
+			iconClass: 'bg-orange-500 text-white',
+			chevron: true,
+			action: () => openDetail('today')
+		},
+		{
 			id: 'ai',
 			group: 'integrations',
 			label: m.settings_nav_ai(),
@@ -549,6 +571,38 @@
 										{/if}
 									</button>
 								{/each}
+							</div>
+						</section>
+					{:else if detail === 'today'}
+						<section>
+							<h2 class="text-xl font-bold tracking-tight">{m.settings_today_title()}</h2>
+							<p class="mt-1 text-sm text-muted-foreground">{m.settings_today_desc()}</p>
+
+							<div
+								class="mt-4 flex items-start justify-between gap-4 rounded-xl border border-border bg-card p-4"
+							>
+								<div class="min-w-0">
+									<p class="text-sm font-medium">{m.settings_rotate_tasks_title()}</p>
+									<p class="mt-0.5 text-xs text-muted-foreground">
+										{m.settings_rotate_tasks_desc()}
+									</p>
+								</div>
+								<button
+									type="button"
+									role="switch"
+									aria-checked={rotateTasks}
+									aria-label={m.settings_rotate_tasks_title()}
+									onclick={() => toggleRotateTasks()}
+									class="relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors {rotateTasks
+										? 'bg-primary'
+										: 'bg-muted'}"
+								>
+									<span
+										class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform duration-200 {rotateTasks
+											? 'translate-x-5'
+											: 'translate-x-0'}"
+									></span>
+								</button>
 							</div>
 						</section>
 					{:else if detail === 'language'}

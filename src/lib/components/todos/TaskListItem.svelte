@@ -38,7 +38,11 @@
 		onDragSetup,
 		onDragCleanup,
 		showArchived = false,
-		compact = false
+		compact = false,
+		/** Checkbox completes directly (todo/in-progress → done, done → todo) instead of cycling through in-progress — Today list. */
+		oneTapDone = false,
+		/** Done today rows hide the due-date chip: no overdue red on something already finished. */
+		hideDue = false
 	}: {
 		task: Task;
 		onTaskClick?: (task: Task) => void;
@@ -51,6 +55,8 @@
 		onDragCleanup?: () => void;
 		showArchived?: boolean;
 		compact?: boolean;
+		oneTapDone?: boolean;
+		hideDue?: boolean;
 	} = $props();
 
 	let itemElement: HTMLElement;
@@ -98,7 +104,11 @@
 		} else {
 			vibrate(12);
 		}
-		if (task.status === 'todo') {
+		if (oneTapDone) {
+			const next = task.status === 'done' ? TasksStatusOptions.todo : TasksStatusOptions.done;
+			if (next === TasksStatusOptions.done) popStatusIcon();
+			onTaskStatusChange?.(task.id, next);
+		} else if (task.status === 'todo') {
 			onTaskStatusChange?.(task.id, TasksStatusOptions['in-progress']);
 		} else if (task.status === 'in-progress') {
 			popStatusIcon();
@@ -134,7 +144,7 @@
 	<Button
 		variant="ghost"
 		size="icon"
-		class="h-5 w-5"
+		class="hitbox relative h-5 w-5"
 		onclick={(e) => {
 			e.stopPropagation();
 			handleStatusChange();
@@ -222,7 +232,7 @@
 
 	<!-- Due Date -->
 	<div class="flex min-w-0 flex-shrink-0 items-center gap-2">
-		{#if task.dueDate}
+		{#if task.dueDate && !hideDue}
 			{#if dueInfo.isOverdue}
 				<Calendar size={14} class="text-destructive" />
 			{:else}
@@ -278,6 +288,17 @@
 </div>
 
 <style>
+	/* 44px touch target without changing the visual box (FEAT-2 one-tap). */
+	.hitbox::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 44px;
+		height: 44px;
+		transform: translate(-50%, -50%);
+	}
+
 	@keyframes status-pop {
 		0% {
 			transform: scale(0.8);

@@ -1,5 +1,9 @@
 <script lang="ts">
 	import type { TasksRecord as Task } from '$lib/types';
+	import { priorityRank, rotationOrder } from '$lib/utils/today';
+	import { isRotateTasksEnabled } from '$lib/utils/rotate-preference';
+	import { getUser } from '$lib/stores/auth-pocketbase.svelte';
+	import { toLocalDateKey } from '$lib/utils/habit-progress';
 	import KanbanTaskCard from './KanbanTaskCard.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
@@ -133,16 +137,19 @@
 			: allColumns.filter((col) => col.status !== 'archived')
 	);
 
-	// Priority order for sorting (descending: urgent > high > medium > low)
-	const priorityOrder = { urgent: 3, high: 2, medium: 1, low: 0 };
-
-	// Helper function to sort tasks by priority (descending)
+	// Priority tiers first; inside a tier the rotation carousel when
+	// Settings → Today turns it on (today-view.md §4).
 	const sortTasksByPriority = (taskList: Task[]) => {
-		return [...taskList].sort((a, b) => {
-			const priorityA = priorityOrder[a.priority as keyof typeof priorityOrder] ?? 0;
-			const priorityB = priorityOrder[b.priority as keyof typeof priorityOrder] ?? 0;
-			return priorityB - priorityA; // Descending order
-		});
+		const rotate = isRotateTasksEnabled();
+		const userId = getUser()?.id ?? '';
+		const dayKey = toLocalDateKey(new Date());
+		const ranks = [...new Set(taskList.map((t) => priorityRank(t.priority)))].sort((a, b) => b - a);
+		const out: Task[] = [];
+		for (const rank of ranks) {
+			const group = taskList.filter((t) => priorityRank(t.priority) === rank);
+			out.push(...(rotate ? rotationOrder(group, userId, dayKey) : group));
+		}
+		return out;
 	};
 
 	const columnTasks = $derived.by(() => {

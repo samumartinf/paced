@@ -5,6 +5,10 @@
 	import { Calendar, CalendarClock, CalendarDays } from '@lucide/svelte';
 	import { PointerDragHandler, getElementAtPoint, findDropTarget } from '$lib/utils/touch-drag';
 	import * as m from '$lib/paraglide/messages';
+	import { priorityRank, rotationOrder } from '$lib/utils/today';
+	import { isRotateTasksEnabled } from '$lib/utils/rotate-preference';
+	import { getUser } from '$lib/stores/auth-pocketbase.svelte';
+	import { toLocalDateKey } from '$lib/utils/habit-progress';
 
 	let {
 		tasks,
@@ -69,17 +73,23 @@
 			}
 		});
 
-		// Sort tasks within each group by priority
-		const priorityOrder = { urgent: 3, high: 2, medium: 1, low: 0 };
-		const sortByPriority = (a: Task, b: Task) => {
-			const priorityA = priorityOrder[a.priority] ?? 0;
-			const priorityB = priorityOrder[b.priority] ?? 0;
-			return priorityB - priorityA;
+		// Sort tasks within each group by priority tier; rotation carousel inside
+		// a tier when Settings → Today turns it on (today-view.md §4).
+		const rotate = isRotateTasksEnabled();
+		const userId = getUser()?.id ?? '';
+		const dayKey = toLocalDateKey(now);
+		const orderTier = (list: Task[]) => {
+			const ranks = [...new Set(list.map((t) => priorityRank(t.priority)))].sort((a, b) => b - a);
+			const out: Task[] = [];
+			for (const rank of ranks) {
+				const group = list.filter((t) => priorityRank(t.priority) === rank);
+				out.push(...(rotate ? rotationOrder(group, userId, dayKey) : group));
+			}
+			return out;
 		};
-
-		groups.today.sort(sortByPriority);
-		groups.thisWeek.sort(sortByPriority);
-		groups.sometime.sort(sortByPriority);
+		groups.today = orderTier(groups.today);
+		groups.thisWeek = orderTier(groups.thisWeek);
+		groups.sometime = orderTier(groups.sometime);
 
 		return groups;
 	});

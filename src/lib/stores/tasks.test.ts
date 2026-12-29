@@ -244,6 +244,20 @@ describe('Tasks Store', () => {
 			const result = await tasksActions.moveTask(mockTask.id, TasksStatusOptions.done);
 
 			expect(result.status).toBe(TasksStatusOptions.done);
+			// The change must actually be sent — the optimistic store row alone is
+			// not a save (Today view, FEAT-2 regression guard).
+			expect(mockDataLayer.updateTask).toHaveBeenCalledWith(mockTask.id, { status: 'done' });
+		});
+
+		it('sends nothing when the task is already in that status', async () => {
+			mockDataLayer.getTasks.mockResolvedValue([mockTask]);
+			mockDataLayer.getProjects.mockResolvedValue([]);
+
+			await tasksActions.fetchAll();
+			const result = await tasksActions.moveTask(mockTask.id, mockTask.status);
+
+			expect(mockDataLayer.updateTask).not.toHaveBeenCalled();
+			expect(result.status).toBe(mockTask.status);
 		});
 	});
 

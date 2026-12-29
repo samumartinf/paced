@@ -8,6 +8,7 @@
 	import {
 		ArrowRight,
 		ArrowLeft,
+		ArrowDown,
 		List,
 		Layers,
 		Calendar,
@@ -36,7 +37,7 @@
 
 	const ONBOARDING_COMPLETE_KEY = 'paced_onboarding_complete';
 
-	const TOTAL_STEPS = 4;
+	const TOTAL_STEPS = 5;
 	let currentStep = $state(0);
 	let isCompleting = $state(false);
 	// An import on the welcome step replaces the sample data (FEAT-1).
@@ -184,6 +185,69 @@
 							/>
 						</div>
 					{:else if currentStep === 1}
+						<!-- One tap -->
+						<Card class="border-none shadow-lg">
+							<CardContent class="pb-6 pt-6">
+								<div class="flex flex-col items-center space-y-4 text-center">
+									<div class="space-y-2">
+										<h2 class="text-2xl font-bold tracking-tight">
+											{m.onboarding_one_tap_title()}
+										</h2>
+										<p class="mx-auto max-w-sm text-sm text-muted-foreground">
+											{m.onboarding_one_tap_description()}
+										</p>
+									</div>
+
+									<!-- Sketch: the box gets ticked, the row drops to Done today -->
+									<div class="w-full max-w-sm space-y-2">
+										<div
+											class="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left"
+										>
+											<span
+												class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary/60 text-primary"
+											>
+												<Check class="h-4 w-4 opacity-40" />
+											</span>
+											<span
+												class="min-w-0 flex-1 truncate text-sm font-medium text-card-foreground"
+											>
+												{m.seed_task_create_first()}
+											</span>
+											<span
+												class="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+											>
+												{m.today_section_due_today()}
+											</span>
+										</div>
+										<div class="flex justify-center py-0.5">
+											<ArrowDown class="h-4 w-4 text-muted-foreground" />
+										</div>
+										<div
+											class="flex w-full items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-left"
+										>
+											<span
+												class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+											>
+												<Check class="h-4 w-4" />
+											</span>
+											<span
+												class="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground line-through"
+											>
+												{m.seed_task_create_first()}
+											</span>
+											<span class="shrink-0 text-[10px] font-medium text-muted-foreground">
+												{m.today_section_done()}
+											</span>
+										</div>
+									</div>
+
+									<div class="text-sm text-muted-foreground/60">
+										{m.onboarding_step_of({ current: 2, total: TOTAL_STEPS })}
+									</div>
+								</div>
+							</CardContent>
+						</Card>
+					{:else if currentStep === 2}
 						<!-- Tasks & Projects -->
 						<Card class="border-none shadow-lg">
 							<CardContent class="pb-6 pt-6">
@@ -298,12 +362,12 @@
 									</div>
 
 									<div class="text-sm text-muted-foreground/60">
-										{m.onboarding_step_of({ current: 2, total: TOTAL_STEPS })}
+										{m.onboarding_step_of({ current: 3, total: TOTAL_STEPS })}
 									</div>
 								</div>
 							</CardContent>
 						</Card>
-					{:else if currentStep === 2}
+					{:else if currentStep === 3}
 						<!-- Habits -->
 						<Card class="border-none shadow-lg">
 							<CardContent class="pb-6 pt-6">
@@ -451,12 +515,12 @@
 									</div>
 
 									<div class="text-sm text-muted-foreground/60">
-										{m.onboarding_step_of({ current: 2, total: TOTAL_STEPS })}
+										{m.onboarding_step_of({ current: 4, total: TOTAL_STEPS })}
 									</div>
 								</div>
 							</CardContent>
 						</Card>
-					{:else if currentStep === 3}
+					{:else if currentStep === 4}
 						<!-- Ready -->
 						<Card class="border-none shadow-lg">
 							<CardContent class="pb-8 pt-8">
@@ -475,7 +539,7 @@
 										</p>
 									</div>
 									<div class="text-sm text-muted-foreground/60">
-										{m.onboarding_step_of({ current: 4, total: TOTAL_STEPS })}
+										{m.onboarding_step_of({ current: 5, total: TOTAL_STEPS })}
 									</div>
 								</div>
 							</CardContent>

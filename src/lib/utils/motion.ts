@@ -23,6 +23,46 @@ export function isPhoneViewport(): boolean {
 	return window.matchMedia('(max-width: 767px)').matches;
 }
 
+export interface FlyRect {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+/**
+ * FLIP for a row that just moved (Today → Done today): animate `el` from the
+ * box it used to occupy to where it is now. Transform only, no-op under
+ * reduced motion — see docs/design/today-view.md §6.
+ */
+export function flyFromRect(
+	el: Element | null | undefined,
+	from: FlyRect | null | undefined
+): void {
+	if (!el || !from || prefersReducedMotion()) return;
+	// Animate after layout so the destination has its real box.
+	requestAnimationFrame(() => {
+		const to = el.getBoundingClientRect();
+		if (!to.width || !to.height || !from.width || !from.height) return;
+		const dx = from.left - to.left;
+		const dy = from.top - to.top;
+		const sx = from.width / to.width;
+		const sy = from.height / to.height;
+		if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01)
+			return;
+		el.animate(
+			[
+				{
+					transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
+					transformOrigin: 'top left'
+				},
+				{ transform: 'translate(0, 0) scale(1, 1)', transformOrigin: 'top left' }
+			],
+			{ duration: DUR.slow, easing: EASE_OUT }
+		);
+	});
+}
+
 export interface AnimateInOptions {
 	/** vertical offset in px (positive = rises into place) */
 	y?: number;
