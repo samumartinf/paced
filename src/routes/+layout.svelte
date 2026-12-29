@@ -18,6 +18,16 @@
 	// Check if we're on the landing page
 	let isAppSection = $derived(!page.url.pathname.startsWith('/app'));
 
+	// Anonymous, cookieless analytics on the marketing pages only (never the app).
+	// Unset env = no script at all, which is the self-hosted default.
+	const umamiSrc = import.meta.env.PUBLIC_UMAMI_SRC as string | undefined;
+	const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID as string | undefined;
+	const isMarketingPage = $derived(
+		page.url.pathname === '/' ||
+			page.url.pathname.startsWith('/privacy') ||
+			page.url.pathname.startsWith('/support')
+	);
+
 	onMount(() => {
 		if (!browser) return;
 		// Initialize auth store early for the entire app
@@ -40,6 +50,12 @@
 		};
 	});
 </script>
+
+<svelte:head>
+	{#if isMarketingPage && umamiSrc && umamiWebsiteId}
+		<script defer src={umamiSrc} data-website-id={umamiWebsiteId}></script>
+	{/if}
+</svelte:head>
 
 <ModeWatcher />
 

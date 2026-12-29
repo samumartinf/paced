@@ -74,7 +74,12 @@
 					{m.landing_footer_cta_description()}
 				</p>
 				<div class="flex flex-col justify-center gap-4 sm:flex-row">
-					<a href="/auth/login">
+					<a
+						href="/auth/login"
+						data-umami-event="cta_click"
+						data-umami-event-placement="footer"
+						data-umami-event-target="web"
+					>
 						<button
 							class="rounded-full bg-gray-900 px-8 py-3 font-medium text-white transition-colors hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100"
 						>
@@ -90,6 +95,9 @@
 			<div class="mb-4" in:fly={{ y: 50, duration: 800, delay: 400 }}>
 				<a
 					href="/support"
+					data-umami-event="cta_click"
+					data-umami-event-placement="footer"
+					data-umami-event-target="support"
 					class="text-sm text-gray-500 underline-offset-4 transition-colors hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-white"
 				>
 					{m.landing_footer_support()}

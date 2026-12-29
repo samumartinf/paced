@@ -1,6 +1,6 @@
 # Analytics & growth measurement (spec)
 
-**Status:** draft for sign-off — 29 Dec 2026. Nothing implemented yet.
+**Status:** implemented 30 Dec 2026 (self-hosted Umami on the marketing site + PocketBase aggregates to follow).
 **Goal.** Know whether marketing works without breaking the "no tracking"
 promise: where visitors come from, whether they install or sign up, whether new
 users reach first value, and whether they come back.
@@ -116,3 +116,23 @@ marketing pages and a subdomain (`stats.paced.app`, TLS via Coolify/Traefik).
    the store line "No third-party analytics, no tracking, no ads" as is.
 5. **Cadence**: numbers appear in the Sunday weekly review only, or also a
    monthly note?
+
+## 8. Implemented (30 Dec 2026)
+
+- **Umami v3** (image `docker.umami.is/umami-software/umami:latest`) as the Coolify
+  app `paced:umami` (uuid `ocjb8y7otgwnzxa5l79vhwuj`) on the main Coolify host,
+  served at https://stats.samuelmf.com (the `*.samuelmf.com` wildcard A record
+  already points at the box through Cloudflare). Postgres is the Coolify DB
+  `umami-db` (uuid `1nma9cpwlefolkdcjoif8wvy`).
+- Website **Paced** (id `2dbfbd82-550f-4adf-af53-6c364a07ca9d`), admin user
+  `admin`. Credentials live in `~/.hermes/secrets/paced-umami.env` on Samuel's
+  Mac, never in the repo — ask Samuel for access to the dashboard.
+- Script is emitted only from the root layout on `/`, `/privacy`, `/support`
+  (never `/app/*` or `/auth/*`), gated by the Vercel production env vars
+  `PUBLIC_UMAMI_SRC` and `PUBLIC_UMAMI_WEBSITE_ID` on project `habitai`
+  (`prj_YbkpWjDiAm2NISKOVQoWZKEuQ5Q8`). Unset env = no script (self-host default).
+- Event: `cta_click` with `placement` (`hero`/`footer`) and `target`
+  (`web`/`ios`/`android`/`desktop`/`support`) via `data-umami-event-*` on the
+  landing CTAs.
+- Privacy page has a "Website Analytics" section (updated 30 Dec 2026).
+- PocketBase growth queries (`scripts/growth-metrics.sql`) are the next step.
