@@ -1,0 +1,80 @@
+# App Store & Play screenshot refresh — design spec
+
+**Status:** draft for sign-off — 29 Dec 2026.
+**Why.** The current store screenshots (iPhone 6.7" light/dark task + habit,
+Sep 2025) are plain app captures: they read as "generic task app", predate the
+Today view, dark-mode fix, widgets and the new icon, and none of them says what
+the app is for. Requirements distilled from Appure's 2026 screenshot guide
+(first three are a standalone ad; one benefit per image; readable at 300 px;
+consistent template; capture current app; do not show other platforms on App
+Store; localise).
+
+## 1. The set (iPhone 6.7", 1290 × 2796, PNG/JPG, no alpha)
+
+Six panels, captured 29 Dec 2026 from a local dev build (430 × 932 viewport, DPR 3,
+Europe/London, fixed date 29 Dec 2026, seeded realistic data, throwaway
+PocketBase). Captions sit 56 px above the phone; the old 176 px caption + 118 px
+top padding left a hole between title and phone and has been replaced (caption
+150 px, line-height 0.95, phone top 460 px, phone width 1010 px).
+
+| #   | Caption (en-GB)                  | What the screen shows                                                                                                         | The one point                                                                                                     |
+| --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | **Know what's next.**            | Today view: Overdue → Due today → Coming up → Habits → Done today, with the Done-today count in the header.                   | The product's core promise — "what's left today" in one screen.                                                   |
+| 2   | **Habits that stick.**           | Habits tab, Day view: week strip, habit cards with counts (0/1, 3/5, 1/1) and the completion tick.                            | Habit tracking with visible progress.                                                                             |
+| 3   | **Every task in its place.**     | Tasks tab, name-grouped list: Today (7), This week (3), Sometime (2).                                                         | Tasks that organise themselves by when they matter.                                                               |
+| 4   | **Works offline. Syncs itself.** | Today view with the "You're offline" banner ("Changes are saved on this device and will sync when you're back online.").      | Handles no-signal reality without losing anything. Replaces the old offline-chip idea; the banner is the real UI. |
+| 5   | **Your data stays yours.**       | Settings: Account (a demo address), Preferences, Integrations (AI access, Support), Data (Export & import, Reset local data). | Ownership and privacy as features, not footnotes.                                                                 |
+| 6   | **Dark mode, done right.**       | Today view in dark mode (same content as panel 1).                                                                            | A polished dark theme that does not fall back to white-on-white.                                                  |
+
+Deferred: a **Home-screen widgets** panel. It needs a real iOS Simulator capture
+(home screen + widget), which we will add as a seventh slot (or swap in for
+panel 6) when the Simulator session happens. Do not fake it.
+
+Screens were captured from the web build (the same app), so the status bar
+(9:41, signal, Wi-Fi, battery, Dynamic Island) is composed in the template
+rather than taken from iOS. When the Simulator-only captures happen (widget),
+those can replace the composed status bar for every panel.
+
+The panels used for the review live at
+`~/.hermes/cache/scratch/paced-shots-2026-12-29/` (`p1.png` … `p6.png`).
+
+## 3. Play Store version
+
+Play has its own rules: phone screenshots 1080 × 1920 (or 1080 × 2400), up to
+8; feature graphic 1024 × 500 (required for a promoted listing); no iPhone
+frames on Android screenshots — use a Pixel frame or frameless panels. Reuse
+the same six captions and the same background/caption template so the stores
+feel like one product.
+
+## 4. Localisation
+
+- Capture the UI in **en-GB** and **es-ES**; store per-locale screenshots via
+  ASC's per-localisation screenshot sets and Play's per-language listings.
+- Caption drafts: 1 "Tu día, de un vistazo." / 2 "Hábitos y tareas, juntos." /
+  3 "Hecho con un toque." / 4 "Sin conexión. Se sincroniza solo." /
+  5 "Hoy, en tu pantalla de inicio." / 6 "Tus datos. Tu servidor."
+- Leave template slack for longer strings (Spanish and German run longer);
+  check nothing wraps to a third line.
+
+## 5. Production workflow
+
+1. Run the app in the iOS Simulator against a throwaway/local server with
+   realistic sample data; override the status bar; take the six screens
+   (light UI for 1–4, widget on a clean Home Screen for 5, Settings for 6).
+2. Compose each in the single template (Figma or a small HTML/CSS page shot
+   at 1290 × 2796). Export PNG, no transparency.
+3. Check: 300 px thumbnail read, contrast, one idea per panel, same font /
+   position / frame across the set, screens match the shipping build.
+4. Upload to ASC (per localisation) and Play; update
+   `docs/screenshots/` and the landing's `src/lib/assets/screenshots/` (hero
+   shows the new Today screen in light and dark).
+5. Later: run a Product Page Optimization (iOS) / store listing experiment
+   (Play) on the first screenshot once there is enough traffic to measure.
+
+## 6. Landing page sync (same refresh)
+
+- Hero device mock: swap `iphone-task-light/dark` for the new Today captures.
+- DeviceShowcase: replace stale task/habit captures that predate Today and
+  the dark-mode fix; keep light + dark pairs.
+- Keep images compressed (WebP where the pipeline allows) and give every
+  screenshot a descriptive `alt` that matches its caption.
