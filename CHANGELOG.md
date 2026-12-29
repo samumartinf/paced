@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.50](https://github.com/samumartinf/paced/compare/paced-v0.1.49...paced-v0.1.50) (2026-12-29)
+
+
+### Bug Fixes
+
+* **sync:** explain rejected changes, make retry honest, lift the pill above the dock ([#165](https://github.com/samumartinf/paced/issues/165)) ([1de1872](https://github.com/samumartinf/paced/commit/1de187290b370ab3198e7a0c0f6afafdb885bfc2))
+
 ## [0.1.49](https://github.com/samumartinf/paced/compare/paced-v0.1.48...paced-v0.1.49) (2026-12-29)
 
 
