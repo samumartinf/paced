@@ -76,7 +76,12 @@
 					class="flex flex-col items-center gap-4 lg:items-start"
 					in:fly={{ y: 50, duration: 800, delay: 400 }}
 				>
-					<a href="/auth/login">
+					<a
+						href="/auth/login"
+						data-umami-event="cta_click"
+						data-umami-event-placement="hero"
+						data-umami-event-target="web"
+					>
 						<button
 							class="rounded-full bg-gradient-to-r from-purple-600 to-blue-600 px-8 py-4 text-lg font-medium text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:from-purple-500 dark:to-blue-500"
 						>
@@ -86,6 +91,9 @@
 					<div class="flex items-center gap-3">
 						<a
 							href="https://apps.apple.com/gb/app/paced/id6751472381"
+							data-umami-event="cta_click"
+							data-umami-event-placement="hero"
+							data-umami-event-target="ios"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="transition-opacity hover:opacity-80"
@@ -98,6 +106,9 @@
 						</a>
 						<a
 							href="https://play.google.com/store/apps/details?id=app.paced.samuelmf&hl=en_GB"
+							data-umami-event="cta_click"
+							data-umami-event-placement="hero"
+							data-umami-event-target="android"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="transition-opacity hover:opacity-80"
@@ -112,6 +123,9 @@
 					<div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 lg:justify-start">
 						<a
 							href="https://github.com/samumartinf/paced/releases/latest"
+							data-umami-event="cta_click"
+							data-umami-event-placement="hero"
+							data-umami-event-target="desktop"
 							target="_blank"
 							rel="noopener noreferrer"
 							class="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"

@@ -2,7 +2,7 @@
 	import AuthGuard from '$lib/components/auth/AuthGuard.svelte';
 
 	// Bump only when the policy text changes.
-	const PRIVACY_LAST_UPDATED = new Date(2026, 11, 26);
+	const PRIVACY_LAST_UPDATED = new Date(2026, 11, 30);
 </script>
 
 <svelte:head>
@@ -75,6 +75,28 @@
 										<li>• App preferences and settings</li>
 									</ul>
 								</div>
+							</div>
+						</section>
+
+						<!-- Website analytics -->
+						<section class="mb-10">
+							<h2
+								class="mb-6 border-b border-gray-200 pb-2 text-2xl font-semibold text-gray-900 dark:border-gray-700 dark:text-white"
+							>
+								Website Analytics
+							</h2>
+							<div class="rounded-lg bg-gray-50 p-6 dark:bg-gray-900">
+								<p class="mb-4 text-gray-700 dark:text-gray-300">
+									This website (paced.app) uses Umami, a cookieless and privacy-friendly analytics
+									tool that we self-host, to count anonymous page views and button clicks (for
+									example clicks on the App Store, Google Play and try-it buttons).
+								</p>
+								<p class="text-gray-700 dark:text-gray-300">
+									It does not use cookies, does not store your IP address, does not build a profile
+									of you, and does not track you across other websites. The Paced app itself
+									contains no analytics or tracking. Because no personal data is collected, this
+									website does not show a cookie banner.
+								</p>
 							</div>
 						</section>
 
