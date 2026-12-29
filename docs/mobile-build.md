@@ -37,6 +37,17 @@ export NDK_HOME="$ANDROID_HOME/ndk/$(ls -1 $ANDROID_HOME/ndk)"
 pnpm tauri android build --aab --ignore-version-mismatches
 ```
 
+Use NDK **r28 or newer** (CI pins `28.2.13676358`): Google Play requires
+64-bit shared libraries to be 16 KB page-size aligned (`PT_LOAD` align
+`0x4000`), and NDK r28+ links that way by default — r27 and older link 4 KB
+and the release is flagged with "App must support 16 KB memory page sizes".
+The release workflow checks every `.so` in the AAB and fails if one is not
+16 KB aligned. To inspect a bundle by hand:
+
+```bash
+python3 -c "import struct,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); [print(n, [hex(struct.unpack_from('<Q', d, phoff+i*es+0x30)[0]) for i in range(n_ph) if struct.unpack_from('<I', d, phoff+i*es)[0]==1]) for n in z.namelist() if n.endswith('.so') for d in [z.read(n)] for phoff in [struct.unpack_from('<Q', d, 0x20)[0]] for es, n_ph in [struct.unpack_from('<HH', d, 0x36)]]" app-universal-release.aab
+```
+
 Upload the generated `.aab` through the [Play Console](https://play.google.com/console).
 
 ## Google auth on mobile

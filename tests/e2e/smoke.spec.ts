@@ -55,8 +55,11 @@ test('app loads, QA user signs in, tabs render and a task can be created', async
 
 	// 4. Write flow: create a task and see it listed.
 	const title = `Smoke task ${Date.now()}`;
-	// The tooltip trigger wraps the button, so both match the name — click the button itself.
-	await page.getByRole('button', { name: 'Add Task' }).last().click();
+	// Two controls answer to "Add Task": the header button and the dock's plus,
+	// which is hidden on wide screens (hideOnWide) and sits outside the viewport
+	// at 1440×900 — .last() grabbed the dock one and the click timed out. Click
+	// whichever one is actually visible for this viewport.
+	await page.getByRole('button', { name: 'Add Task' }).filter({ visible: true }).first().click();
 	const titleInput = page.locator('textarea[placeholder="Make a difference today"]');
 	await expect(titleInput).toBeVisible({ timeout: 10_000 });
 	await titleInput.fill(title);
