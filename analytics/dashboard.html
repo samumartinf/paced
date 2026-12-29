@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Paced · Admin</title>
+		<style>
+			:root {
+				--bg: #fafafa;
+				--panel: #ffffff;
+				--panel-2: #f4f4f5;
+				--border: #e4e4e7;
+				--text: #18181b;
+				--muted: #71717a;
+				--faint: #a1a1aa;
+				--accent: #2563eb;
+				--green: #16a34a;
+				--amber: #d97706;
+				--red: #dc2626;
+				--violet: #7c3aed;
+				--chart-grid: #e4e4e7;
+				--radius: 14px;
+				color-scheme: light dark;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: #09090b;
+					--panel: #111114;
+					--panel-2: #18181b;
+					--border: #27272a;
+					--text: #fafafa;
+					--muted: #a1a1aa;
+					--faint: #71717a;
+					--chart-grid: #27272a;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				padding: 0;
+				background: var(--bg);
+				color: var(--text);
+				font-family:
+					-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+				font-size: 14px;
+				line-height: 1.45;
+				-webkit-font-smoothing: antialiased;
+			}
+			.wrap {
+				max-width: 1280px;
+				margin: 0 auto;
+				padding: 18px 16px 56px;
+			}
+			header.top {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px 16px;
+				margin-bottom: 18px;
+			}
+			.brand {
+				display: flex;
+				align-items: baseline;
+				gap: 8px;
+			}
+			.brand h1 {
+				font-size: 20px;
+				font-weight: 700;
+				margin: 0;
+				letter-spacing: -0.01em;
+			}
+			.brand .tag {
+				font-size: 11px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				color: var(--accent);
+				border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+				border-radius: 999px;
+				padding: 1px 7px;
+			}
+			.brand .sub {
+				color: var(--muted);
+				font-size: 13px;
+				width: 100%;
+			}
+			.controls {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+			.seg {
+				display: inline-flex;
+				background: var(--panel-2);
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				padding: 2px;
+			}
+			.seg button {
+				appearance: none;
+				border: 0;
+				background: transparent;
+				color: var(--muted);
+				font: inherit;
+				font-size: 13px;
+				font-weight: 600;
+				padding: 8px 12px;
+				min-height: 36px;
+				border-radius: 8px;
+				cursor: pointer;
+			}
+			.seg button[aria-pressed='true'] {
+				background: var(--panel);
+				color: var(--text);
+				box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+			}
+			.btn {
+				appearance: none;
+				border: 1px solid var(--border);
+				background: var(--panel);
+				color: var(--text);
+				font: inherit;
+				font-size: 13px;
+				font-weight: 600;
+				padding: 8px 12px;
+				min-height: 40px;
+				border-radius: 10px;
+				cursor: pointer;
+			}
+			.btn:active {
+				transform: scale(0.98);
+			}
+			.meta {
+				font-size: 12px;
+				color: var(--muted);
+				flex: 1 1 220px;
+				min-width: 0;
+				overflow-wrap: anywhere;
+			}
+			.swipe-hint {
+				display: none;
+				font-size: 11px;
+				color: var(--faint);
+				margin: 6px 0 0;
+			}
+			@media (max-width: 640px) {
+				.swipe-hint {
+					display: block;
+				}
+			}
+			.banner {
+				display: none;
+				border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+				background: color-mix(in srgb, var(--red) 10%, transparent);
+				color: var(--text);
+				border-radius: var(--radius);
+				padding: 12px 14px;
+				margin-bottom: 16px;
+				white-space: pre-wrap;
+				font-size: 13px;
+			}
+			.banner.show {
+				display: block;
+			}
+			h2.section {
+				font-size: 12px;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				color: var(--muted);
+				margin: 26px 4px 10px;
+			}
+			.kpis {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+				gap: 10px;
+			}
+			.kpi {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 12px 14px;
+				min-width: 0;
+			}
+			.kpi .label {
+				font-size: 12px;
+				color: var(--muted);
+				font-weight: 600;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.kpi .value {
+				font-size: 26px;
+				font-weight: 700;
+				letter-spacing: -0.02em;
+				margin-top: 2px;
+				font-variant-numeric: tabular-nums;
+			}
+			.kpi .value small {
+				font-size: 13px;
+				font-weight: 600;
+				color: var(--muted);
+			}
+			.kpi .hint {
+				font-size: 12px;
+				color: var(--muted);
+				margin-top: 2px;
+				font-variant-numeric: tabular-nums;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+				gap: 10px;
+			}
+			.card {
+				background: var(--panel);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 14px;
+				min-width: 0;
+			}
+			.card h3 {
+				margin: 0 0 2px;
+				font-size: 14px;
+				font-weight: 650;
+			}
+			.card .caption {
+				font-size: 12px;
+				color: var(--muted);
+				margin-bottom: 8px;
+			}
+			.chart {
+				width: 100%;
+				height: 230px;
+			}
+			.chart.tall {
+				height: 260px;
+			}
+			.statlist {
+				display: flex;
+				flex-direction: column;
+				gap: 0;
+				margin: 4px 0 0;
+			}
+			.statrow {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 12px;
+				padding: 7px 0;
+				border-bottom: 1px solid var(--border);
+				font-size: 13px;
+			}
+			.statrow:last-child {
+				border-bottom: 0;
+			}
+			.statrow .k {
+				color: var(--muted);
+			}
+			.statrow .v {
+				font-weight: 650;
+				font-variant-numeric: tabular-nums;
+				text-align: right;
+			}
+			.tablewrap {
+				overflow-x: auto;
+				-webkit-overflow-scrolling: touch;
+				margin: 0 -4px;
+				padding: 0 4px;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 13px;
+				font-variant-numeric: tabular-nums;
+			}
+			th,
+			td {
+				padding: 7px 8px;
+				text-align: right;
+				white-space: nowrap;
+				border-bottom: 1px solid var(--border);
+			}
+			th:first-child,
+			td:first-child {
+				text-align: left;
+			}
+			thead th {
+				color: var(--muted);
+				font-size: 11px;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+			}
+			tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.heat td {
+				text-align: center;
+				min-width: 44px;
+				border: 1px solid var(--bg);
+			}
+			.heat td:first-child {
+				text-align: left;
+			}
+			.heat .pct {
+				border-radius: 6px;
+				padding: 4px 0;
+			}
+			.heat .empty {
+				color: var(--faint);
+			}
+			.user-cell {
+				max-width: 260px;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.user-cell .sub {
+				color: var(--muted);
+				font-size: 11px;
+				display: block;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.pill {
+				display: inline-block;
+				font-size: 10px;
+				font-weight: 700;
+				text-transform: uppercase;
+				letter-spacing: 0.04em;
+				padding: 1px 5px;
+				border-radius: 5px;
+				background: var(--panel-2);
+				color: var(--muted);
+				margin-left: 4px;
+			}
+			.pill.ok {
+				color: var(--green);
+			}
+			.pill.warn {
+				color: var(--amber);
+			}
+			.pill.bad {
+				color: var(--red);
+			}
+			input[type='search'] {
+				width: 100%;
+				max-width: 320px;
+				font: inherit;
+				font-size: 16px;
+				height: 40px;
+				padding: 0 12px;
+				border-radius: 10px;
+				border: 1px solid var(--border);
+				background: var(--panel-2);
+				color: var(--text);
+				margin-bottom: 8px;
+			}
+			.mock {
+				display: none;
+				color: var(--muted);
+				font-size: 13px;
+				padding: 14px 0;
+			}
+			.mock.show {
+				display: block;
+			}
+			footer {
+				margin-top: 28px;
+				color: var(--muted);
+				font-size: 12px;
+			}
+			footer h4 {
+				margin: 0 0 6px;
+				font-size: 12px;
+				color: var(--text);
+			}
+			footer p {
+				margin: 0 0 6px;
+			}
+			@media (max-width: 640px) {
+				.wrap {
+					padding: 14px 12px 44px;
+				}
+				.kpi .value {
+					font-size: 22px;
+				}
+				.chart {
+					height: 210px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="wrap">
+			<header class="top">
+				<div class="brand">
+					<h1>Paced</h1>
+					<span class="tag">Admin</span>
+					<span class="sub">App health dashboard</span>
+				</div>
+				<div class="controls">
+					<div class="seg" role="group" aria-label="Time range">
+						<button type="button" data-range="7" aria-pressed="false">7d</button>
+						<button type="button" data-range="30" aria-pressed="true">30d</button>
+						<button type="button" data-range="90" aria-pressed="false">90d</button>
+						<button type="button" data-range="all" aria-pressed="false">All</button>
+					</div>
+					<button type="button" class="btn" id="refresh">Refresh</button>
+				</div>
+				<div class="meta" id="meta">Loading…</div>
+			</header>
+
+			<div class="banner" id="banner" role="alert"></div>
+
+			<h2 class="section">Health at a glance</h2>
+			<div class="kpis" id="kpis"></div>
+
+			<h2 class="section">Activity over time</h2>
+			<div class="grid">
+				<div class="card">
+					<h3>Daily active users</h3>
+					<div class="caption">Distinct users with at least one app write that day</div>
+					<div class="chart" id="chart-dau"></div>
+				</div>
+				<div class="card">
+					<h3>Signups</h3>
+					<div class="caption">New accounts per day</div>
+					<div class="chart" id="chart-signups"></div>
+				</div>
+				<div class="card">
+					<h3>Tasks updated per day</h3>
+					<div class="caption">
+						Task rows written (created or edited) · completed uses completedAt
+					</div>
+					<div class="chart" id="chart-tasks"></div>
+				</div>
+				<div class="card">
+					<h3>Habit completions per day</h3>
+					<div class="caption">Completions logged, by habit day (localDate)</div>
+					<div class="chart" id="chart-completions"></div>
+				</div>
+			</div>
+
+			<h2 class="section">Retention — weekly cohorts</h2>
+			<div class="card">
+				<h3>Active users by signup week</h3>
+				<div class="caption">
+					% of a signup cohort with any app activity in week N after signup. Blank = week not
+					complete yet.
+				</div>
+				<div class="tablewrap" id="cohorts"></div>
+				<div class="swipe-hint">Swipe sideways to see every week →</div>
+			</div>
+
+			<h2 class="section">Content health</h2>
+			<div class="grid">
+				<div class="card">
+					<h3>Tasks</h3>
+					<div class="caption">Current state of every task row</div>
+					<div class="chart" id="chart-status"></div>
+					<div class="statlist" id="task-stats"></div>
+				</div>
+				<div class="card">
+					<h3>Habits</h3>
+					<div class="caption">Habit rows and 30-day completion consistency</div>
+					<div class="statlist" id="habit-stats"></div>
+					<div class="chart" id="chart-habit-hist"></div>
+				</div>
+				<div class="card">
+					<h3>Sharing &amp; AI (MCP)</h3>
+					<div class="caption">Collab projects and assistant access</div>
+					<div class="statlist" id="collab-stats"></div>
+				</div>
+				<div class="card">
+					<h3>Activation &amp; data quality</h3>
+					<div class="caption">First-week activation and metric caveats</div>
+					<div class="statlist" id="quality-stats"></div>
+				</div>
+			</div>
+
+			<h2 class="section">Users</h2>
+			<div class="card">
+				<input type="search" id="user-search" placeholder="Filter by email, name or id…" />
+				<div class="tablewrap">
+					<table id="users-table">
+						<thead>
+							<tr>
+								<th>User</th>
+								<th>Joined</th>
+								<th>Last active</th>
+								<th>Habits</th>
+								<th>Tasks</th>
+								<th>30d units</th>
+								<th>MCP</th>
+								<th>Flags</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+				<div class="swipe-hint">Swipe sideways to see every column →</div>
+			</div>
+
+			<footer id="footnotes">
+				<h4>How these numbers are computed</h4>
+				<p>
+					<strong>Active</strong> = a user with at least one app write that day: signup, habit /
+					task / project create or update, habit completion, or deletion. PocketBase keeps only the
+					last <code>updatedAt</code> per record, so update-based history is a floor (an item edited
+					on three days shows only the last one). Completions keep their own <code>localDate</code>,
+					so habit history is exact.
+				</p>
+				<p>
+					<strong>Tasks updated</strong> counts task rows whose <code>updatedAt</code> falls that
+					day (creation also stamps <code>updatedAt</code>). <strong>Tasks completed</strong> counts
+					<code>completedAt</code> days. <strong>Habit completions</strong> are bucketed by
+					<code>localDate</code> (the day completed for); <strong>units</strong> sum
+					<code>completionCount</code>.
+				</p>
+				<p>
+					DAU/WAU/MAU come from the same activity definition. Stickiness = 7-day average DAU ÷ MAU.
+					Retention weeks are ISO weeks (Mon–Sun) relative to the signup week; cohorts with
+					incomplete weeks are left blank.
+				</p>
+				<p id="foot-extra"></p>
+			</footer>
+		</div>
+
+		<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+		<script>
+			(function () {
+				const state = {
+					data: null,
+					range: localStorage.getItem('paced_admin_range') || '30'
+				};
+				const charts = {};
+				const nf = new Intl.NumberFormat();
+
+				const dark = window.matchMedia('(prefers-color-scheme: dark)');
+				function theme() {
+					const cs = getComputedStyle(document.documentElement);
+					return {
+						text: cs.getPropertyValue('--text').trim(),
+						muted: cs.getPropertyValue('--muted').trim(),
+						grid: cs.getPropertyValue('--chart-grid').trim(),
+						panel: cs.getPropertyValue('--panel').trim(),
+						blue: '#3b82f6',
+						green: '#22c55e',
+						amber: '#f59e0b',
+						red: '#ef4444',
+						violet: '#8b5cf6',
+						zinc: '#a1a1aa'
+					};
+				}
+
+				function fmt(n) {
+					if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+					return nf.format(Number(n));
+				}
+				function pct(n) {
+					return n === null || n === undefined ? '—' : Number(n).toFixed(1) + '%';
+				}
+				function el(id) {
+					return document.getElementById(id);
+				}
+				function showError(msg) {
+					const b = el('banner');
+					b.textContent = msg;
+					b.classList.add('show');
+				}
+
+				function rangeIdx(range) {
+					const n = state.data.daily.dates.length;
+					if (range === 'all') return [...Array(n).keys()];
+					const k = Math.min(Number(range) || 30, n);
+					const start = n - k;
+					return [...Array(k).keys()].map((i) => start + i);
+				}
+				function sumRange(arr, idxs) {
+					return idxs.reduce((acc, i) => acc + (arr[i] || 0), 0);
+				}
+				function avgRange(arr, idxs) {
+					if (!idxs.length) return 0;
+					return sumRange(arr, idxs) / idxs.length;
+				}
+				function movingAvg(arr, window) {
+					return arr.map((_, i) => {
+						const from = Math.max(0, i - window + 1);
+						const slice = arr.slice(from, i + 1);
+						return slice.reduce((a, b) => a + b, 0) / slice.length;
+					});
+				}
+				function shortDate(iso) {
+					return iso.slice(5);
+				}
+
+				function currentSlice() {
+					const d = state.data.daily;
+					const idxs = rangeIdx(state.range);
+					return {
+						idxs,
+						dates: idxs.map((i) => d.dates[i]),
+						active: idxs.map((i) => d.activeUsers[i]),
+						signups: idxs.map((i) => d.signups[i]),
+						tasksCreated: idxs.map((i) => d.tasksCreated[i]),
+						tasksUpdated: idxs.map((i) => d.tasksUpdated[i]),
+						tasksCompleted: idxs.map((i) => d.tasksCompleted[i]),
+						completions: idxs.map((i) => d.completions[i]),
+						units: idxs.map((i) => d.completionUnits[i])
+					};
+				}
+
+				function kpiCard(label, value, hint) {
+					return (
+						'<div class="kpi"><div class="label">' +
+						label +
+						'</div><div class="value">' +
+						value +
+						'</div><div class="hint">' +
+						(hint || '') +
+						'</div></div>'
+					);
+				}
+
+				function renderKpis() {
+					const d = state.data;
+					const s = currentSlice();
+					const days = s.idxs.length;
+					const rangeLabel = state.range === 'all' ? 'all time' : 'last ' + state.range + 'd';
+					const signupSum = sumRange(d.daily.signups, s.idxs);
+					const taskUpd = sumRange(d.daily.tasksUpdated, s.idxs);
+					const taskDone = sumRange(d.daily.tasksCompleted, s.idxs);
+					const comp = sumRange(d.daily.completions, s.idxs);
+					const units = sumRange(d.daily.completionUnits, s.idxs);
+
+					el('kpis').innerHTML = [
+						kpiCard(
+							'DAU today',
+							fmt(d.today.dau),
+							'7d avg ' + fmt(d.today.dau7dAvg) + ' · 30d avg ' + fmt(d.today.dau30dAvg)
+						),
+						kpiCard('WAU', fmt(d.today.wau), 'unique active, 7 days'),
+						kpiCard('MAU', fmt(d.today.mau), 'unique active, 30 days'),
+						kpiCard(
+							'Stickiness',
+							d.today.stickiness === null ? '—' : d.today.stickiness.toFixed(1) + '%',
+							'7d avg DAU ÷ MAU'
+						),
+						kpiCard(
+							'New signups',
+							fmt(signupSum),
+							rangeLabel + ' · ' + fmt(d.totals.users) + ' total'
+						),
+						kpiCard(
+							'Active users / day',
+							fmt(Math.round(avgRange(d.daily.activeUsers, s.idxs) * 10) / 10),
+							rangeLabel
+						),
+						kpiCard(
+							'Tasks updated',
+							fmt(taskUpd),
+							rangeLabel + ' · ' + fmt(Math.round((taskUpd / days) * 10) / 10) + '/day'
+						),
+						kpiCard(
+							'Tasks completed',
+							fmt(taskDone),
+							rangeLabel + ' · ' + fmt(Math.round((taskDone / days) * 10) / 10) + '/day'
+						),
+						kpiCard('Habit completions', fmt(comp), rangeLabel + ' · ' + fmt(units) + ' units')
+					].join('');
+				}
+
+				function chart(id) {
+					if (!window.echarts) return null;
+					if (!charts[id]) {
+						charts[id] = window.echarts.init(el(id), null, { renderer: 'canvas' });
+					}
+					return charts[id];
+				}
+
+				function axisCommon(t, dates) {
+					return {
+						axisLine: { lineStyle: { color: t.grid } },
+						axisTick: { show: false },
+						axisLabel: { color: t.muted, fontSize: 11 },
+						splitLine: { lineStyle: { color: t.grid, opacity: 0.6 } }
+					};
+				}
+
+				function withLegend(opt, t) {
+					opt.grid.bottom = 28;
+					opt.legend = {
+						bottom: 0,
+						icon: 'circle',
+						itemWidth: 8,
+						itemHeight: 8,
+						itemGap: 12,
+						textStyle: { color: t.muted, fontSize: 11 }
+					};
+					return opt;
+				}
+
+				function baseOption(t, dates) {
+					return {
+						animationDuration: 300,
+						grid: { left: 6, right: 12, top: 18, bottom: 4, containLabel: true },
+						tooltip: {
+							trigger: 'axis',
+							backgroundColor: t.panel,
+							borderColor: t.grid,
+							textStyle: { color: t.text, fontSize: 12 },
+							axisPointer: { type: 'line', lineStyle: { color: t.grid } }
+						},
+						xAxis: Object.assign(
+							{ type: 'category', data: dates.map(shortDate), boundaryGap: false },
+							axisCommon(t, dates)
+						),
+						yAxis: Object.assign({ type: 'value', minInterval: 1 }, axisCommon(t, dates))
+					};
+				}
+
+				function renderCharts() {
+					if (!window.echarts) return;
+					const t = theme();
+					const s = currentSlice();
+
+					// Daily active users — area + 7d moving average
+					const dau = chart('chart-dau');
+					if (dau) {
+						const opt = baseOption(t, s.dates);
+						opt.yAxis.minInterval = 1;
+						opt.series = [
+							{
+								name: 'Active users',
+								type: 'line',
+								data: s.active,
+								smooth: 0.25,
+								showSymbol: s.active.length <= 31,
+								symbolSize: 5,
+								lineStyle: { width: 2, color: t.blue },
+								itemStyle: { color: t.blue },
+								areaStyle: { color: t.blue, opacity: 0.14 }
+							},
+							{
+								name: '7d avg',
+								type: 'line',
+								data: movingAvg(s.active, 7).map((v) => Math.round(v * 100) / 100),
+								smooth: 0.25,
+								showSymbol: false,
+								lineStyle: { width: 1.5, type: 'dashed', color: t.zinc },
+								itemStyle: { color: t.zinc }
+							}
+						];
+						dau.setOption(withLegend(opt, t), true);
+					}
+
+					// Signups — bars
+					const sg = chart('chart-signups');
+					if (sg) {
+						const opt = baseOption(t, s.dates);
+						opt.series = [
+							{
+								name: 'Signups',
+								type: 'bar',
+								data: s.signups,
+								barMaxWidth: 18,
+								itemStyle: { color: t.violet, borderRadius: [3, 3, 0, 0] }
+							}
+						];
+						sg.setOption(opt, true);
+					}
+
+					// Tasks per day — updated (bar) + completed (line) + created (line)
+					const tk = chart('chart-tasks');
+					if (tk) {
+						const opt = baseOption(t, s.dates);
+						opt.series = [
+							{
+								name: 'Tasks updated',
+								type: 'bar',
+								data: s.tasksUpdated,
+								barMaxWidth: 18,
+								itemStyle: { color: t.amber, borderRadius: [3, 3, 0, 0], opacity: 0.85 }
+							},
+							{
+								name: 'Completed',
+								type: 'line',
+								data: s.tasksCompleted,
+								smooth: 0.25,
+								showSymbol: false,
+								lineStyle: { width: 2, color: t.green },
+								itemStyle: { color: t.green }
+							},
+							{
+								name: 'Created',
+								type: 'line',
+								data: s.tasksCreated,
+								smooth: 0.25,
+								showSymbol: false,
+								lineStyle: { width: 1.5, type: 'dashed', color: t.blue },
+								itemStyle: { color: t.blue }
+							}
+						];
+						tk.setOption(withLegend(opt, t), true);
+					}
+
+					// Habit completions — bars + 7d avg
+					const cp = chart('chart-completions');
+					if (cp) {
+						const opt = baseOption(t, s.dates);
+						opt.series = [
+							{
+								name: 'Completions',
+								type: 'bar',
+								data: s.completions,
+								barMaxWidth: 18,
+								itemStyle: { color: t.green, borderRadius: [3, 3, 0, 0], opacity: 0.85 }
+							},
+							{
+								name: '7d avg',
+								type: 'line',
+								data: movingAvg(s.completions, 7).map((v) => Math.round(v * 100) / 100),
+								smooth: 0.25,
+								showSymbol: false,
+								lineStyle: { width: 1.5, type: 'dashed', color: t.zinc },
+								itemStyle: { color: t.zinc }
+							}
+						];
+						cp.setOption(withLegend(opt, t), true);
+					}
+
+					// Task status donut
+					const st = chart('chart-status');
+					if (st) {
+						const by = state.data.tasks.byStatus || {};
+						const order = ['todo', 'in-progress', 'done', 'archived'];
+						const colors = {
+							todo: t.zinc,
+							'in-progress': t.blue,
+							done: t.green,
+							archived: t.muted
+						};
+						const labels = {
+							todo: 'Todo',
+							'in-progress': 'In progress',
+							done: 'Done',
+							archived: 'Archived'
+						};
+						const data = order
+							.filter((k) => by[k] > 0)
+							.map((k) => ({ name: labels[k], value: by[k], itemStyle: { color: colors[k] } }));
+						st.setOption(
+							{
+								animationDuration: 300,
+								tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+								legend: {
+									bottom: 0,
+									icon: 'circle',
+									itemWidth: 8,
+									itemHeight: 8,
+									textStyle: { color: t.muted, fontSize: 11 }
+								},
+								series: [
+									{
+										type: 'pie',
+										radius: ['52%', '78%'],
+										center: ['50%', '44%'],
+										avoidLabelOverlap: true,
+										label: { show: false },
+										data
+									}
+								]
+							},
+							true
+						);
+					}
+
+					// Completions per active habit, last 30d — histogram
+					const hh = chart('chart-habit-hist');
+					if (hh) {
+						const hist = state.data.habits.completionsPerHabit30d || {};
+						const keys = Object.keys(hist);
+						hh.setOption(
+							{
+								animationDuration: 300,
+								grid: { left: 6, right: 12, top: 14, bottom: 4, containLabel: true },
+								tooltip: {
+									trigger: 'axis',
+									backgroundColor: t.panel,
+									borderColor: t.grid,
+									textStyle: { color: t.text, fontSize: 12 }
+								},
+								xAxis: Object.assign({ type: 'category', data: keys }, axisCommon(t, keys)),
+								yAxis: Object.assign({ type: 'value', minInterval: 1 }, axisCommon(t, keys)),
+								series: [
+									{
+										name: 'Active habits',
+										type: 'bar',
+										data: keys.map((k) => hist[k]),
+										barMaxWidth: 26,
+										itemStyle: { color: t.blue, borderRadius: [4, 4, 0, 0], opacity: 0.85 }
+									}
+								]
+							},
+							true
+						);
+					}
+				}
+
+				function statRow(k, v) {
+					return (
+						'<div class="statrow"><span class="k">' +
+						k +
+						'</span><span class="v">' +
+						v +
+						'</span></div>'
+					);
+				}
+
+				function heatColor(v) {
+					const isDark = dark.matches;
+					const a = Math.max(0.08, Math.min(0.85, (v / 100) * 0.85));
+					return isDark ? 'rgba(34,197,94,' + a + ')' : 'rgba(22,163,74,' + a + ')';
+				}
+
+				function renderCohorts() {
+					const r = state.data.retention;
+					const cols = r.maxWeeks + 1;
+					let html = '<table class="heat"><thead><tr><th>Cohort (week of)</th><th>Users</th>';
+					for (let k = 0; k < cols; k++) html += '<th>W' + k + '</th>';
+					html += '</tr></thead><tbody>';
+					for (const row of r.cohorts) {
+						html += '<tr><td>' + row.week + '</td><td>' + row.size + '</td>';
+						for (let k = 0; k < cols; k++) {
+							const v = row.values[k];
+							if (v === undefined) {
+								html += '<td><span class="empty">·</span></td>';
+							} else {
+								const txt = Math.round(v) + '%';
+								html +=
+									'<td><span class="pct" style="background:' +
+									heatColor(v) +
+									'">' +
+									txt +
+									'</span></td>';
+							}
+						}
+						html += '</tr>';
+					}
+					html += '</tbody></table>';
+					if (!r.cohorts.length) html = '<div class="mock show">No cohorts yet.</div>';
+					el('cohorts').innerHTML = html;
+				}
+
+				function renderHealth() {
+					const d = state.data;
+					const t = d.totals;
+					const tk = d.tasks;
+					const h = d.habits;
+					const a = d.activation;
+					const q = d.quality;
+
+					el('task-stats').innerHTML = [
+						statRow('Total tasks', fmt(t.tasks)),
+						statRow('Completion rate', pct(tk.completionRate)),
+						statRow('Overdue (open, past due)', fmt(tk.overdue)),
+						statRow('Done without completedAt', fmt(tk.doneMissingCompletedAt))
+					].join('');
+
+					el('habit-stats').innerHTML = [
+						statRow('Active / archived', fmt(t.activeHabits) + ' / ' + fmt(t.archivedHabits)),
+						statRow('Users with habits', fmt(h.usersWithHabits) + ' of ' + fmt(t.users)),
+						statRow('Habits per user (avg · median)', h.perUserAvg + ' · ' + h.perUserMedian),
+						statRow(
+							'Completed last 7d / 30d',
+							fmt(h.activeCompleted7d) + ' / ' + fmt(h.activeCompleted30d)
+						),
+						statRow('Stale (>30d, no completion)', fmt(h.stale))
+					].join('');
+
+					el('collab-stats').innerHTML = [
+						statRow('Projects · shared', fmt(t.projects) + ' · ' + fmt(t.sharedProjects)),
+						statRow('Project members', fmt(t.projectMembers)),
+						statRow('MCP active tokens · users', fmt(t.mcpActiveTokens) + ' · ' + fmt(t.mcpUsers)),
+						statRow('MCP used 7d / 30d', fmt(t.mcpUsed7d) + ' / ' + fmt(t.mcpUsed30d)),
+						statRow(
+							'MCP revoked · never used',
+							fmt(t.mcpRevokedTokens) + ' · ' + fmt(t.mcpNeverUsed)
+						),
+						statRow('Deletions (tombstones)', fmt(t.deletions)),
+						statRow('People lookups', fmt(t.peopleLookups))
+					].join('');
+
+					const delTables = Object.entries(d.deletionsByTable || {})
+						.map(([k, v]) => k + ' ' + v)
+						.join(' · ');
+
+					el('quality-stats').innerHTML = [
+						statRow(
+							'Activated within 7d of signup',
+							a.pct === null ? '—' : a.pct + '% (' + a.activated + '/' + a.eligible + ')'
+						),
+						statRow('Onboarding complete', fmt(t.onboardingComplete) + ' of ' + fmt(t.users)),
+						statRow('Verified emails', fmt(t.verifiedUsers) + ' of ' + fmt(t.users)),
+						statRow('Signed up, never wrote', fmt(q.neverActiveUsers)),
+						statRow('Completions missing localDate', fmt(q.completionsMissingLocalDate)),
+						statRow('Tombstones by table', delTables || '—')
+					].join('');
+				}
+
+				function renderUsers() {
+					const users = state.data.users || [];
+					const query = (el('user-search').value || '').trim().toLowerCase();
+					const filtered = query
+						? users.filter((u) =>
+								(u.email + ' ' + u.name + ' ' + u.username + ' ' + u.id)
+									.toLowerCase()
+									.includes(query)
+							)
+						: users;
+					const rows = filtered.slice(0, 200).map((u) => {
+						const flags = [];
+						if (u.onboarding) flags.push('<span class="pill ok">onboarded</span>');
+						if (!u.verified) flags.push('<span class="pill warn">unverified</span>');
+						if (!u.lastActive) flags.push('<span class="pill bad">never active</span>');
+						return (
+							'<tr>' +
+							'<td class="user-cell">' +
+							(u.email || u.id) +
+							'<span class="sub">' +
+							(u.name || u.username || u.id) +
+							'</span></td>' +
+							'<td>' +
+							(u.joined || '—') +
+							'</td>' +
+							'<td>' +
+							(u.lastActive || '—') +
+							'</td>' +
+							'<td>' +
+							u.activeHabits +
+							'/' +
+							u.habits +
+							'</td>' +
+							'<td>' +
+							u.openTasks +
+							'/' +
+							u.tasks +
+							'</td>' +
+							'<td>' +
+							u.completions30d +
+							'</td>' +
+							'<td>' +
+							(u.mcpTokens || 0) +
+							'</td>' +
+							'<td>' +
+							(flags.join('') || '—') +
+							'</td>' +
+							'</tr>'
+						);
+					});
+					el('users-table').querySelector('tbody').innerHTML =
+						rows.join('') ||
+						'<tr><td colspan="8" style="text-align:left;color:var(--muted)">No users match.</td></tr>';
+				}
+
+				function renderMeta() {
+					const d = state.data;
+					const src = d.source || {};
+					const counts = Object.entries(src.counts || {})
+						.filter(([k]) => !['users'].includes(k))
+						.map(([k, v]) => k + ' ' + v)
+						.join(' · ');
+					el('meta').textContent =
+						'Updated ' +
+						new Date(d.generatedAt).toLocaleString() +
+						' · ' +
+						fmt(d.totals.users) +
+						' users' +
+						(src.url ? ' · ' + src.url.replace(/^https?:\/\//, '') : '');
+					el('foot-extra').textContent =
+						'Rows read: ' +
+						counts +
+						'. Source ' +
+						(src.url || '—') +
+						'. Generated ' +
+						new Date(d.generatedAt).toISOString() +
+						'.';
+				}
+
+				function render() {
+					if (!state.data) return;
+					document.querySelectorAll('.seg button').forEach((b) => {
+						b.setAttribute('aria-pressed', String(b.dataset.range === state.range));
+					});
+					renderMeta();
+					renderKpis();
+					renderCharts();
+					renderCohorts();
+					renderHealth();
+					renderUsers();
+				}
+
+				async function load(force) {
+					try {
+						const res = await fetch('/api/metrics' + (force ? '?refresh=1' : ''), {
+							cache: 'no-store'
+						});
+						if (!res.ok) {
+							const err = await res.json().catch(() => ({}));
+							throw new Error(err.error || 'HTTP ' + res.status);
+						}
+						state.data = await res.json();
+						el('banner').classList.remove('show');
+						render();
+						if (force) {
+							el('refresh').textContent = 'Refreshed';
+							setTimeout(() => (el('refresh').textContent = 'Refresh'), 1200);
+						}
+					} catch (err) {
+						showError('Could not load metrics: ' + (err && err.message ? err.message : err));
+					}
+				}
+
+				document.querySelectorAll('.seg button').forEach((b) => {
+					b.addEventListener('click', () => {
+						state.range = b.dataset.range;
+						localStorage.setItem('paced_admin_range', state.range);
+						render();
+					});
+				});
+				el('refresh').addEventListener('click', () => load(true));
+				el('user-search').addEventListener('input', () => renderUsers());
+
+				let resizeTimer;
+				window.addEventListener('resize', () => {
+					clearTimeout(resizeTimer);
+					resizeTimer = setTimeout(() => {
+						Object.values(charts).forEach((c) => c && c.resize());
+					}, 100);
+				});
+				if (dark.addEventListener) {
+					dark.addEventListener('change', () => renderChartTheme());
+				}
+				function renderChartTheme() {
+					Object.values(charts).forEach((c) => c && c.dispose());
+					Object.keys(charts).forEach((k) => delete charts[k]);
+					renderCharts();
+					renderCohorts();
+				}
+
+				// First paint: kick off the fetch once the page is ready
+				load(false);
+			})();
+		</script>
+	</body>
+</html>

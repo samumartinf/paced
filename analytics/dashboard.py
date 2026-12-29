@@ -1,547 +1,353 @@
-"""
-Paced Analytics Dashboard
-Run with: streamlit run dashboard.py
+#!/usr/bin/env python3
+"""Paced admin dashboard — local, read-only metrics server.
+
+Fetches raw collections from the hosted PocketBase with a superuser token,
+computes the metrics in `metrics.py` and serves a single-page dashboard
+(ECharts) plus a JSON endpoint.
+
+Usage:
+    python3 analytics/dashboard.py                  # serve on http://127.0.0.1:8787
+    python3 analytics/dashboard.py --open           # ...and open the browser
+    python3 analytics/dashboard.py --dump out.json  # write the metrics JSON and exit
+    python3 analytics/dashboard.py --host 0.0.0.0   # reachable from the phone on LAN/tailnet
+
+Configuration (analytics/.env or environment):
+    PB_URL                     PocketBase base URL, e.g. https://paced-pb.samuelmf.com
+    PB_TOKEN                   superuser JWT (expires; the server tries auth-refresh first)
+    PB_EMAIL / PB_PASSWORD     alternative to PB_TOKEN (superuser credentials)
+
+Standard library only — no pip install needed.
 """
 
+from __future__ import annotations
+
+import argparse
+import base64
+import json
 import os
-from datetime import datetime, timedelta, timezone
-from collections import defaultdict
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-import requests
-import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-import streamlit as st
-from dotenv import load_dotenv
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
-load_dotenv()
+from metrics import build_metrics  # noqa: E402
+
+COLLECTIONS = [
+    "users",
+    "habits",
+    "habit_completions",
+    "tasks",
+    "projects",
+    "deletions",
+    "project_members",
+    "mcp_tokens",
+    "people_lookups",
+]
+PAGE_SIZE = 200
+USER_AGENT = "paced-admin-dashboard/1.0"
+INDEX_HTML_PATH = HERE / "dashboard.html"
+
+
+class PBError(RuntimeError):
+    pass
+
 
 # ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
-
-PB_URL = os.getenv("PB_URL", "").rstrip("/")
-PB_TOKEN = os.getenv("PB_TOKEN", "").strip().strip('"').strip("'")
-
-if not PB_URL or not PB_TOKEN:
-    st.error("Set PB_URL and PB_TOKEN in your .env file.")
-    st.stop()
-
-# PocketBase expects the raw token in the Authorization header (no Bearer prefix)
-HEADERS = {"Authorization": PB_TOKEN}
-
-
-# ---------------------------------------------------------------------------
-# Auth verification
+# Config + auth
 # ---------------------------------------------------------------------------
 
 
-def verify_auth() -> bool:
-    """Verify the superuser token is valid by trying to refresh it."""
-    # Try auth-refresh on _superusers collection
-    try:
-        resp = requests.post(
-            f"{PB_URL}/api/collections/_superusers/auth-refresh",
-            headers=HEADERS,
-            timeout=10,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            # Update token if a fresh one was returned
-            new_token = data.get("token")
-            if new_token:
-                HEADERS["Authorization"] = new_token
-            return True
+def load_env(path: Path) -> dict:
+    """Minimal .env reader (KEY=VALUE, # comments). Process env wins."""
+    values: dict[str, str] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            values[key.strip()] = val.strip().strip('"').strip("'")
+    for key in ("PB_URL", "PB_TOKEN", "PB_EMAIL", "PB_PASSWORD"):
+        if os.environ.get(key):
+            values[key] = os.environ[key].strip()
+    return values
 
-        # If auth-refresh fails, show diagnostic info
-        st.error("**Superuser token is invalid or expired.**")
 
-        # Decode JWT to check expiry (without verification)
-        import base64
-        import json as _json
-
-        parts = PB_TOKEN.split(".")
-        if len(parts) == 3:
-            # Decode payload (part 2) — add padding
-            payload_b64 = parts[1] + "=" * (4 - len(parts[1]) % 4)
-            payload = _json.loads(base64.urlsafe_b64decode(payload_b64))
-            exp = payload.get("exp")
-            if exp:
-                exp_dt = datetime.fromtimestamp(exp, tz=timezone.utc)
-                if exp_dt < NOW:
-                    st.error(
-                        f"Token expired at **{exp_dt.strftime('%Y-%m-%d %H:%M UTC')}** "
-                        f"({(NOW - exp_dt).days}d {(NOW - exp_dt).seconds // 3600}h ago). "
-                        "Get a fresh token from the PocketBase admin UI."
-                    )
-                else:
-                    st.warning(
-                        f"Token expires at {exp_dt.strftime('%Y-%m-%d %H:%M UTC')} (still valid). "
-                        "The issue may be something else — check PB_URL."
-                    )
-            coll = payload.get("collectionId", "unknown")
-            st.info(f"Token collection: `{coll}` — must be the `_superusers` collection ID.")
+def persist_token(env_path: Path, token: str) -> None:
+    """Write a refreshed token back into .env so the next run reuses it."""
+    if not env_path.exists():
+        return
+    lines = env_path.read_text(encoding="utf-8").splitlines()
+    out, replaced = [], False
+    for line in lines:
+        if line.strip().startswith("PB_TOKEN="):
+            out.append(f"PB_TOKEN={token}")
+            replaced = True
         else:
-            st.error("PB_TOKEN doesn't look like a valid JWT (expected 3 dot-separated parts).")
-
-        return False
-
-    except requests.ConnectionError:
-        st.error(f"Cannot connect to PocketBase at `{PB_URL}`. Is the server running?")
-        return False
-    except Exception as e:
-        st.error(f"Auth check failed: {e}")
-        return False
+            out.append(line)
+    if not replaced:
+        out.append(f"PB_TOKEN={token}")
+    env_path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
-if not verify_auth():
-    st.info(
-        "**How to get a fresh token:**\n"
-        "1. Open your PocketBase admin UI in a browser\n"
-        "2. Open DevTools → Network tab\n"
-        "3. Log in as superuser\n"
-        "4. Find the `auth-with-password` or `auth-with-otp` request\n"
-        "5. Copy the `token` field from the JSON response\n"
-        "6. Paste it into your `.env` as `PB_TOKEN=eyJhb...`"
-    )
-    st.stop()
-
-st.success("Connected to PocketBase as superuser", icon="✅")
+def jwt_expiry(token: str) -> datetime | None:
+    try:
+        payload = token.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        data = json.loads(base64.urlsafe_b64decode(payload))
+        return datetime.fromtimestamp(data["exp"], tz=timezone.utc) if data.get("exp") else None
+    except Exception:
+        return None
 
 
-# ---------------------------------------------------------------------------
-# PocketBase API helpers
-# ---------------------------------------------------------------------------
+class PBClient:
+    def __init__(self, url: str, token: str):
+        self.url = url.rstrip("/")
+        self.token = token.strip()
 
-
-@st.cache_data(ttl=300)
-def pb_list_all(collection: str, _auth_token: str = "") -> list[dict]:
-    """Fetch every record from a PocketBase collection using pagination."""
-    headers = {"Authorization": _auth_token or HEADERS["Authorization"]}
-    records: list[dict] = []
-    page = 1
-    per_page = 200
-    while True:
-        resp = requests.get(
-            f"{PB_URL}/api/collections/{collection}/records",
-            headers=headers,
-            params={"page": page, "perPage": per_page, "skipTotal": False},
-            timeout=30,
+    def request(self, method: str, path: str, body: dict | None = None, auth: str | None = None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(
+            self.url + path,
+            data=data,
+            method=method,
+            headers={
+                "Authorization": auth if auth is not None else self.token,
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+            },
         )
-        if resp.status_code == 403:
-            st.error(
-                f"403 Forbidden on '{collection}'. "
-                "Make sure your token is a valid superuser token."
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.loads(resp.read().decode() or "{}")
+        except urllib.error.HTTPError as err:
+            detail = err.read().decode(errors="replace")[:300]
+            raise PBError(f"{method} {path} -> HTTP {err.code}: {detail}") from err
+        except urllib.error.URLError as err:
+            raise PBError(f"cannot reach PocketBase at {self.url}: {err.reason}") from err
+
+    def refresh(self) -> str | None:
+        """Try to exchange the token for a fresh one (returns the new token)."""
+        try:
+            data = self.request("POST", "/api/collections/_superusers/auth-refresh", {})
+            return data.get("token")
+        except PBError:
+            return None
+
+    def list_all(self, collection: str) -> list[dict]:
+        rows: list[dict] = []
+        page = 1
+        while True:
+            qs = urllib.parse.urlencode({"page": page, "perPage": PAGE_SIZE, "skipTotal": "false"})
+            data = self.request("GET", f"/api/collections/{collection}/records?{qs}")
+            items = data.get("items") or []
+            rows.extend(items)
+            total = data.get("totalItems") or 0
+            if not items or page * PAGE_SIZE >= total:
+                break
+            page += 1
+        return rows
+
+
+def authenticate(env: dict, env_path: Path) -> PBClient:
+    url = env.get("PB_URL", "").strip().rstrip("/")
+    if not url:
+        sys.exit(
+            "PB_URL is not set. Create analytics/.env (see analytics/.env.example) or export PB_URL."
+        )
+    token = env.get("PB_TOKEN", "").strip()
+    email = env.get("PB_EMAIL", "").strip()
+    password = env.get("PB_PASSWORD", "").strip()
+    token_mode = bool(token) or not (email and password)
+
+    if not token_mode:
+        client = PBClient(url, "")
+        data = client.request(
+            "POST",
+            "/api/collections/_superusers/auth-with-password",
+            {"identity": email, "password": password},
+        )
+        token = data.get("token") or ""
+        if not token:
+            sys.exit("Superuser sign-in failed: no token returned. Check PB_EMAIL / PB_PASSWORD.")
+        client.token = token
+        print("Signed in as superuser with PB_EMAIL / PB_PASSWORD.")
+    elif not token:
+        sys.exit(
+            "No credentials. Set PB_TOKEN (or PB_EMAIL + PB_PASSWORD) in analytics/.env.\n"
+            "Get a token from the PocketBase admin UI: log in at <PB_URL>/_/, open DevTools >\n"
+            "Network, copy the `token` from the auth-with-password response."
+        )
+    else:
+        client = PBClient(url, token)
+
+    new_token = None
+    if token_mode:
+        new_token = client.refresh()
+    if new_token:
+        if new_token != client.token:
+            client.token = new_token
+            persist_token(env_path, new_token)
+            exp = jwt_expiry(new_token)
+            when = f" (valid until {exp.strftime('%Y-%m-%d %H:%M UTC')})" if exp else ""
+            print(f"Refreshed the superuser token{when}.")
+            if env_path.exists():
+                print(f"Saved the new token to {env_path}.")
+    elif token_mode:
+        exp = jwt_expiry(client.token)
+        if exp and exp < datetime.now(timezone.utc):
+            sys.exit(
+                f"PB_TOKEN expired at {exp.strftime('%Y-%m-%d %H:%M UTC')}. "
+                "Paste a fresh token into analytics/.env (or set PB_EMAIL / PB_PASSWORD)."
             )
-            st.stop()
-        resp.raise_for_status()
-        data = resp.json()
-        items = data.get("items", [])
-        total = data.get("totalItems", 0)
-        records.extend(items)
-        if page * per_page >= total:
-            break
-        page += 1
-    return records
+        print("Token could not be refreshed; continuing with the configured token.")
+    return client
 
 
 # ---------------------------------------------------------------------------
-# Data loading
+# Fetch + cache
 # ---------------------------------------------------------------------------
 
 
-@st.cache_data(ttl=300)
-def load_data(_token: str = "") -> (
-    tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]
-):
-    tok = _token or HEADERS["Authorization"]
-    users_raw = pb_list_all("users", _auth_token=tok)
-    habits_raw = pb_list_all("habits", _auth_token=tok)
-    completions_raw = pb_list_all("habit_completions", _auth_token=tok)
-    tasks_raw = pb_list_all("tasks", _auth_token=tok)
-    projects_raw = pb_list_all("projects", _auth_token=tok)
+class DataSource:
+    def __init__(self, client: PBClient, ttl: float = 60.0):
+        self.client = client
+        self.ttl = ttl
+        self._lock = threading.Lock()
+        self._cached: dict | None = None
+        self._cached_at = 0.0
 
-    users = pd.DataFrame(users_raw) if users_raw else pd.DataFrame()
-    habits = pd.DataFrame(habits_raw) if habits_raw else pd.DataFrame()
-    completions = pd.DataFrame(completions_raw) if completions_raw else pd.DataFrame()
-    tasks = pd.DataFrame(tasks_raw) if tasks_raw else pd.DataFrame()
-    projects = pd.DataFrame(projects_raw) if projects_raw else pd.DataFrame()
+    def fetch_rows(self):
+        cols: dict[str, list[dict]] = {}
+        missing: list[str] = []
+        for name in COLLECTIONS:
+            try:
+                cols[name] = self.client.list_all(name)
+            except PBError as err:
+                if "HTTP 404" in str(err):
+                    cols[name] = []
+                    missing.append(name)
+                else:
+                    raise PBError(f"fetching '{name}': {err}") from err
+        return cols, missing
 
-    # Parse dates
-    if not users.empty and "created" in users.columns:
-        users["created"] = pd.to_datetime(users["created"], utc=True)
-    if not completions.empty and "completedAt" in completions.columns:
-        completions["completedAt"] = pd.to_datetime(
-            completions["completedAt"], utc=True
-        )
-    if not completions.empty and "createdAt" in completions.columns:
-        completions["createdAt"] = pd.to_datetime(completions["createdAt"], utc=True)
-    if not tasks.empty and "createdAt" in tasks.columns:
-        tasks["createdAt"] = pd.to_datetime(tasks["createdAt"], utc=True)
-    if not habits.empty and "createdAt" in habits.columns:
-        habits["createdAt"] = pd.to_datetime(habits["createdAt"], utc=True)
-
-    return users, habits, completions, tasks, projects
-
-
-# ---------------------------------------------------------------------------
-# Metric helpers
-# ---------------------------------------------------------------------------
-
-NOW = datetime.now(timezone.utc)
-TODAY = NOW.date()
-
-
-def signups_over_time(users: pd.DataFrame, period: str = "D") -> pd.DataFrame:
-    if users.empty:
-        return pd.DataFrame(columns=["date", "signups"])
-    df = users.set_index("created").resample(period).size().reset_index(name="signups")
-    df.rename(columns={"created": "date"}, inplace=True)
-    return df
-
-
-def daily_active_users(completions: pd.DataFrame, tasks: pd.DataFrame) -> pd.DataFrame:
-    """A user is 'active' on a day if they created a completion or a task."""
-    frames = []
-    if not completions.empty:
-        c = completions[["userId", "completedAt"]].copy()
-        c["date"] = c["completedAt"].dt.date
-        frames.append(c[["userId", "date"]])
-    if not tasks.empty:
-        t = tasks[["userId", "createdAt"]].copy()
-        t["date"] = t["createdAt"].dt.date
-        frames.append(t[["userId", "date"]])
-    if not frames:
-        return pd.DataFrame(columns=["date", "dau"])
-    combined = pd.concat(frames).drop_duplicates()
-    dau = combined.groupby("date")["userId"].nunique().reset_index(name="dau")
-    dau["date"] = pd.to_datetime(dau["date"])
-    return dau.sort_values("date")
-
-
-def compute_retention(users: pd.DataFrame, completions: pd.DataFrame, tasks: pd.DataFrame) -> pd.DataFrame:
-    """Compute cohort retention: what % of users who signed up in week X are active in week X+1, X+2, etc."""
-    if users.empty:
-        return pd.DataFrame()
-
-    # Build activity log (date a user was active)
-    activity_frames = []
-    if not completions.empty:
-        c = completions[["userId", "completedAt"]].copy()
-        c["date"] = c["completedAt"].dt.date
-        activity_frames.append(c[["userId", "date"]])
-    if not tasks.empty:
-        t = tasks[["userId", "createdAt"]].copy()
-        t["date"] = t["createdAt"].dt.date
-        activity_frames.append(t[["userId", "date"]])
-    if not activity_frames:
-        return pd.DataFrame()
-
-    activity = pd.concat(activity_frames).drop_duplicates()
-
-    # Assign each user to a signup-week cohort
-    user_cohorts = users[["id", "created"]].copy()
-    user_cohorts["signup_week"] = user_cohorts["created"].dt.to_period("W").dt.start_time.dt.date
-    user_cohorts.rename(columns={"id": "userId"}, inplace=True)
-
-    merged = activity.merge(user_cohorts[["userId", "signup_week"]], on="userId")
-    merged["weeks_since_signup"] = merged.apply(
-        lambda r: (r["date"] - r["signup_week"]).days // 7, axis=1
-    )
-
-    cohort_sizes = user_cohorts.groupby("signup_week")["userId"].nunique().rename("cohort_size")
-    retention = (
-        merged.groupby(["signup_week", "weeks_since_signup"])["userId"]
-        .nunique()
-        .reset_index(name="active_users")
-    )
-    retention = retention.merge(cohort_sizes, on="signup_week")
-    retention["retention_pct"] = (
-        retention["active_users"] / retention["cohort_size"] * 100
-    ).round(1)
-
-    return retention
-
-
-def feature_adoption(
-    users: pd.DataFrame, habits: pd.DataFrame, tasks: pd.DataFrame
-) -> dict:
-    if users.empty:
-        return {"total": 0, "habits_only": 0, "tasks_only": 0, "both": 0, "neither": 0}
-    all_user_ids = set(users["id"])
-    habit_users = set(habits["userId"]) if not habits.empty and "userId" in habits.columns else set()
-    task_users = set(tasks["userId"]) if not tasks.empty and "userId" in tasks.columns else set()
-    both = habit_users & task_users
-    habits_only = habit_users - task_users
-    tasks_only = task_users - habit_users
-    neither = all_user_ids - habit_users - task_users
-    return {
-        "total": len(all_user_ids),
-        "habits_only": len(habits_only),
-        "tasks_only": len(tasks_only),
-        "both": len(both),
-        "neither": len(neither),
-    }
+    def metrics(self, force: bool = False) -> dict:
+        with self._lock:
+            now = time.time()
+            if not force and self._cached is not None and now - self._cached_at < self.ttl:
+                return self._cached
+            cols, missing = self.fetch_rows()
+            payload = build_metrics(cols)
+            payload["source"] = {
+                "url": self.client.url,
+                "counts": {name: len(rows) for name, rows in cols.items()},
+                "missingCollections": missing,
+            }
+            payload["cachedAt"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            self._cached = payload
+            self._cached_at = now
+            return payload
 
 
 # ---------------------------------------------------------------------------
-# Streamlit UI
+# HTTP server
 # ---------------------------------------------------------------------------
 
-st.set_page_config(page_title="Paced Analytics", page_icon="📊", layout="wide")
-st.title("📊 Paced Analytics Dashboard")
 
-# Refresh button
-if st.button("🔄 Refresh data"):
-    st.cache_data.clear()
+def make_handler(source: DataSource):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "PacedAdmin/1.0"
 
-users, habits, completions, tasks, projects = load_data(_token=HEADERS["Authorization"])
+        def log_message(self, fmt, *args):  # quiet default access log
+            pass
 
-# ---- Top KPIs ----------------------------------------------------------
-st.header("Key Metrics")
+        def _send(self, status: int, body: bytes, content_type: str):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
 
-total_users = len(users)
-users_last_7d = 0
-users_last_30d = 0
-if not users.empty:
-    users_last_7d = int((users["created"] >= (NOW - timedelta(days=7))).sum())
-    users_last_30d = int((users["created"] >= (NOW - timedelta(days=30))).sum())
+        def do_GET(self):  # noqa: N802
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+            try:
+                if path in ("/", "/index.html"):
+                    self._send(200, INDEX_HTML_PATH.read_bytes(), "text/html; charset=utf-8")
+                    return
+                if path == "/api/metrics":
+                    qs = urllib.parse.parse_qs(parsed.query)
+                    force = qs.get("refresh", ["0"])[0] in ("1", "true", "yes")
+                    payload = source.metrics(force=force)
+                    self._send(200, json.dumps(payload).encode(), "application/json")
+                    return
+                if path == "/healthz":
+                    self._send(200, b'{"ok":true}', "application/json")
+                    return
+                self._send(404, b'{"error":"not found"}', "application/json")
+            except PBError as err:
+                self._send(502, json.dumps({"error": str(err)}).encode(), "application/json")
+            except Exception as err:  # pragma: no cover - defensive
+                self._send(500, json.dumps({"error": repr(err)}).encode(), "application/json")
 
-# DAU today
-dau_df = daily_active_users(completions, tasks)
-dau_today = 0
-dau_7d_avg = 0
-if not dau_df.empty:
-    today_row = dau_df[dau_df["date"].dt.date == TODAY]
-    dau_today = int(today_row["dau"].sum()) if not today_row.empty else 0
-    recent = dau_df[dau_df["date"].dt.date >= (TODAY - timedelta(days=7))]
-    dau_7d_avg = round(recent["dau"].mean(), 1) if not recent.empty else 0
+    return Handler
 
-# WAU / MAU
-wau = 0
-mau = 0
-if not dau_df.empty:
-    wau_df = dau_df[dau_df["date"].dt.date >= (TODAY - timedelta(days=7))]
-    mau_df = dau_df[dau_df["date"].dt.date >= (TODAY - timedelta(days=30))]
-    # need unique users, recompute from raw
-    frames = []
-    if not completions.empty:
-        c = completions[["userId", "completedAt"]].copy()
-        c["date"] = c["completedAt"].dt.date
-        frames.append(c[["userId", "date"]])
-    if not tasks.empty:
-        t = tasks[["userId", "createdAt"]].copy()
-        t["date"] = t["createdAt"].dt.date
-        frames.append(t[["userId", "date"]])
-    if frames:
-        activity = pd.concat(frames).drop_duplicates()
-        wau = activity[activity["date"] >= (TODAY - timedelta(days=7))]["userId"].nunique()
-        mau = activity[activity["date"] >= (TODAY - timedelta(days=30))]["userId"].nunique()
 
-col1, col2, col3, col4, col5, col6 = st.columns(6)
-col1.metric("Total Users", total_users)
-col2.metric("Signups (7d)", users_last_7d)
-col3.metric("Signups (30d)", users_last_30d)
-col4.metric("DAU (today)", dau_today)
-col5.metric("WAU", wau)
-col6.metric("MAU", mau)
+def serve(source: DataSource, host: str, port: int, open_browser: bool) -> None:
+    server = ThreadingHTTPServer((host, port), make_handler(source))
+    display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    url = f"http://{display_host}:{port}/"
+    print(f"Paced admin dashboard on {url}")
+    if host in ("0.0.0.0", "::"):
+        print(f"Listening on all interfaces ({host}) — reachable from the phone on the same network.")
+    print("Ctrl+C to stop.")
+    if open_browser:
+        threading.Timer(0.4, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
 
-st.divider()
 
-# ---- Signups Over Time --------------------------------------------------
-st.header("Signups Over Time")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Paced admin dashboard (local metrics server)")
+    parser.add_argument("--env", default=str(HERE / ".env"), help="path to .env file")
+    parser.add_argument("--host", default="127.0.0.1", help="bind address (0.0.0.0 to expose on LAN)")
+    parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--open", action="store_true", help="open the browser on start")
+    parser.add_argument("--refresh-seconds", type=float, default=60.0, help="server-side cache TTL")
+    parser.add_argument("--dump", metavar="PATH", help="write metrics JSON to PATH and exit")
+    args = parser.parse_args()
 
-period_option = st.radio(
-    "Group by", ["Daily", "Weekly", "Monthly"], horizontal=True, key="signup_period"
-)
-period_map = {"Daily": "D", "Weekly": "W", "Monthly": "ME"}
-signups_df = signups_over_time(users, period_map[period_option])
+    env_path = Path(args.env)
+    env = load_env(env_path)
+    client = authenticate(env, env_path)
+    source = DataSource(client, ttl=args.refresh_seconds)
 
-if not signups_df.empty:
-    fig_signups = px.bar(
-        signups_df,
-        x="date",
-        y="signups",
-        labels={"date": "Date", "signups": "New Signups"},
-    )
-    fig_signups.update_layout(height=350)
-    st.plotly_chart(fig_signups, use_container_width=True)
-else:
-    st.info("No signup data yet.")
+    if args.dump:
+        try:
+            payload = source.metrics(force=True)
+        except PBError as err:
+            sys.exit(f"Cannot build metrics: {err}")
+        out = Path(args.dump)
+        out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Wrote {out} ({out.stat().st_size} bytes).")
+        return
 
-# ---- Daily Active Users --------------------------------------------------
-st.header("Daily Active Users")
+    serve(source, args.host, args.port, args.open)
 
-if not dau_df.empty:
-    fig_dau = px.area(
-        dau_df, x="date", y="dau", labels={"date": "Date", "dau": "Active Users"}
-    )
-    fig_dau.update_layout(height=350)
-    st.plotly_chart(fig_dau, use_container_width=True)
 
-    # Stickiness ratio
-    if mau > 0:
-        stickiness = round(dau_7d_avg / mau * 100, 1)
-        st.metric("Stickiness (DAU avg / MAU)", f"{stickiness}%")
-else:
-    st.info("No activity data yet.")
-
-st.divider()
-
-# ---- Feature Adoption ----------------------------------------------------
-st.header("Feature Adoption")
-
-adoption = feature_adoption(users, habits, tasks)
-col_a, col_b, col_c, col_d = st.columns(4)
-col_a.metric("Habits only", adoption["habits_only"])
-col_b.metric("Tasks only", adoption["tasks_only"])
-col_c.metric("Both", adoption["both"])
-col_d.metric("Neither (dormant)", adoption["neither"])
-
-if adoption["total"] > 0:
-    fig_adoption = px.pie(
-        names=["Habits only", "Tasks only", "Both features", "Neither"],
-        values=[
-            adoption["habits_only"],
-            adoption["tasks_only"],
-            adoption["both"],
-            adoption["neither"],
-        ],
-        hole=0.4,
-    )
-    fig_adoption.update_layout(height=350)
-    st.plotly_chart(fig_adoption, use_container_width=True)
-
-st.divider()
-
-# ---- Engagement Stats ----------------------------------------------------
-st.header("Engagement Stats")
-
-col_e1, col_e2, col_e3, col_e4 = st.columns(4)
-
-total_habits = len(habits)
-total_tasks = len(tasks)
-total_completions = len(completions)
-total_projects = len(projects)
-
-col_e1.metric("Total Habits Created", total_habits)
-col_e2.metric("Total Tasks Created", total_tasks)
-col_e3.metric("Total Habit Completions", total_completions)
-col_e4.metric("Total Projects", total_projects)
-
-# Habits per user
-if not users.empty and not habits.empty:
-    habits_per_user = habits.groupby("userId").size()
-    col_h1, col_h2, col_h3 = st.columns(3)
-    col_h1.metric("Avg habits/user", round(habits_per_user.mean(), 1))
-    col_h2.metric("Median habits/user", round(habits_per_user.median(), 1))
-    col_h3.metric("Max habits/user", int(habits_per_user.max()))
-
-# Task status breakdown
-if not tasks.empty and "status" in tasks.columns:
-    st.subheader("Task Status Breakdown")
-    status_counts = tasks["status"].value_counts().reset_index()
-    status_counts.columns = ["status", "count"]
-    fig_status = px.bar(status_counts, x="status", y="count", color="status")
-    fig_status.update_layout(height=300, showlegend=False)
-    st.plotly_chart(fig_status, use_container_width=True)
-
-# Completions over time
-if not completions.empty:
-    st.subheader("Habit Completions Over Time")
-    comp_daily = (
-        completions.set_index("completedAt")
-        .resample("D")
-        .size()
-        .reset_index(name="completions")
-    )
-    comp_daily.rename(columns={"completedAt": "date"}, inplace=True)
-    fig_comp = px.bar(
-        comp_daily,
-        x="date",
-        y="completions",
-        labels={"date": "Date", "completions": "Completions"},
-    )
-    fig_comp.update_layout(height=300)
-    st.plotly_chart(fig_comp, use_container_width=True)
-
-st.divider()
-
-# ---- Retention Cohorts ---------------------------------------------------
-st.header("Weekly Retention Cohorts")
-
-retention_df = compute_retention(users, completions, tasks)
-
-if not retention_df.empty:
-    # Pivot: rows = signup_week, columns = weeks_since_signup, values = retention_pct
-    pivot = retention_df.pivot_table(
-        index="signup_week",
-        columns="weeks_since_signup",
-        values="retention_pct",
-        aggfunc="first",
-    )
-    # Only show first 12 weeks
-    pivot = pivot[[c for c in pivot.columns if c <= 12]]
-    pivot.index = [str(d) for d in pivot.index]
-    pivot.columns = [f"Week {c}" for c in pivot.columns]
-
-    st.dataframe(
-        pivot.style.format("{:.1f}%", na_rep="—").background_gradient(
-            cmap="YlGn", vmin=0, vmax=100
-        ),
-        use_container_width=True,
-    )
-
-    # Aggregate retention curve
-    avg_retention = retention_df.groupby("weeks_since_signup")["retention_pct"].mean().reset_index()
-    avg_retention = avg_retention[avg_retention["weeks_since_signup"] <= 12]
-    fig_ret = px.line(
-        avg_retention,
-        x="weeks_since_signup",
-        y="retention_pct",
-        labels={"weeks_since_signup": "Weeks Since Signup", "retention_pct": "Retention %"},
-        markers=True,
-    )
-    fig_ret.update_layout(height=300)
-    st.plotly_chart(fig_ret, use_container_width=True)
-else:
-    st.info("Not enough data for retention analysis yet.")
-
-st.divider()
-
-# ---- Streak Distribution ------------------------------------------------
-if not habits.empty and "streak" in habits.columns:
-    st.header("Streak Distribution")
-    streak_data = habits[habits["streak"] > 0]["streak"]
-    if not streak_data.empty:
-        fig_streak = px.histogram(
-            streak_data,
-            nbins=20,
-            labels={"value": "Streak Length", "count": "Habits"},
-        )
-        fig_streak.update_layout(
-            height=300, showlegend=False, xaxis_title="Streak Length", yaxis_title="Count"
-        )
-        st.plotly_chart(fig_streak, use_container_width=True)
-        col_s1, col_s2, col_s3 = st.columns(3)
-        col_s1.metric("Avg streak", round(streak_data.mean(), 1))
-        col_s2.metric("Median streak", round(streak_data.median(), 1))
-        col_s3.metric("Max streak", int(streak_data.max()))
-
-# ---- Raw Data Explorer (collapsed) --------------------------------------
-with st.expander("Raw Data Explorer"):
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
-        ["Users", "Habits", "Completions", "Tasks", "Projects"]
-    )
-    with tab1:
-        st.dataframe(users, use_container_width=True)
-    with tab2:
-        st.dataframe(habits, use_container_width=True)
-    with tab3:
-        st.dataframe(completions, use_container_width=True)
-    with tab4:
-        st.dataframe(tasks, use_container_width=True)
-    with tab5:
-        st.dataframe(projects, use_container_width=True)
-
-st.caption(f"Data refreshed at {NOW.strftime('%Y-%m-%d %H:%M UTC')} · Cached for 5 minutes")
+if __name__ == "__main__":
+    main()
