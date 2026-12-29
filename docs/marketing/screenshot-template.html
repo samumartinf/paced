@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+	Starting point for the App Store screenshot set (see docs/marketing/screenshots.md).
+	Open with Playwright at 1290x2796, deviceScaleFactor 1, wait for fonts, screenshot.
+	Swap the caption and the screen image per panel; keep the template identical.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@800;900&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				width: 1290px;
+				height: 2796px;
+				overflow: hidden;
+				font-family:
+					'Inter',
+					-apple-system,
+					'Helvetica Neue',
+					sans-serif;
+			}
+			body {
+				position: relative;
+				background:
+					radial-gradient(circle at 18% 6%, rgba(124, 58, 237, 0.42), transparent 48%),
+					radial-gradient(circle at 85% 96%, rgba(37, 99, 235, 0.32), transparent 46%),
+					linear-gradient(165deg, #0b1020 0%, #131235 52%, #1e1b4b 100%);
+				color: #fff;
+			}
+			.caption {
+				position: relative;
+				z-index: 2;
+				padding: 190px 90px 0;
+				text-align: center;
+				font-weight: 900;
+				font-size: 188px;
+				line-height: 1.02;
+				letter-spacing: -0.035em;
+			}
+			.caption em {
+				font-style: normal;
+				color: #a78bfa;
+			}
+			.phone {
+				position: absolute;
+				left: 50%;
+				bottom: -430px;
+				transform: translateX(-50%);
+				width: 860px;
+				border-radius: 104px;
+				overflow: hidden;
+				border: 3px solid rgba(255, 255, 255, 0.16);
+				box-shadow:
+					0 80px 180px rgba(0, 0, 0, 0.6),
+					0 0 120px rgba(124, 58, 237, 0.25);
+				background: #000;
+			}
+			.phone img {
+				display: block;
+				width: 100%;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="caption">Know what's<br /><em>next.</em></div>
+		<div class="phone">
+			<img src="../../src/lib/assets/screenshots/iphone-habit-light.png" alt="" />
+		</div>
+	</body>
+</html>
