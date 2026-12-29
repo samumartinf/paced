@@ -22,10 +22,13 @@
 
 	let {
 		habit,
-		completions = []
+		completions = [],
+		onToggle
 	}: {
 		habit: Habit;
 		completions: HabitCompletion[];
+		/** Called with the state the tap is moving to (true = complete) — Today uses it for the fly-to-done motion. */
+		onToggle?: (willBeComplete: boolean) => void;
 	} = $props();
 
 	let isUpdating = $state(false);
@@ -62,6 +65,7 @@
 
 		const now = new Date();
 		const wasComplete = dailyCompletions >= goal;
+		onToggle?.(!wasComplete);
 
 		if (!wasComplete) {
 			celebrate();

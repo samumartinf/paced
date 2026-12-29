@@ -13,6 +13,10 @@
 	import * as m from '$lib/paraglide/messages';
 	import { TasksStatusOptions } from '$lib/types';
 	import { modalsActions } from '$lib/stores/modals.svelte';
+	import { priorityRank, rotationOrder } from '$lib/utils/today';
+	import { isRotateTasksEnabled } from '$lib/utils/rotate-preference';
+	import { getUser } from '$lib/stores/auth-pocketbase.svelte';
+	import { toLocalDateKey } from '$lib/utils/habit-progress';
 
 	let {
 		tasks,
@@ -53,16 +57,20 @@
 		archived: true // Show archived section by default when viewing archived tasks
 	});
 
-	// Priority order for sorting (descending: urgent > high > medium > low)
-	const priorityOrder = { urgent: 3, high: 2, medium: 1, low: 0 };
-
-	// Helper function to sort tasks by priority (descending)
+	// Priority tiers first (urgent > high > medium > low); inside a tier the
+	// rotation carousel when Settings → Today turns it on, otherwise the order
+	// the caller gave (docs/design/today-view.md §4).
 	const sortTasksByPriority = (taskList: Task[]) => {
-		return [...taskList].sort((a, b) => {
-			const priorityA = priorityOrder[a.priority] ?? 0;
-			const priorityB = priorityOrder[b.priority] ?? 0;
-			return priorityB - priorityA; // Descending order
-		});
+		const rotate = isRotateTasksEnabled();
+		const userId = getUser()?.id ?? '';
+		const dayKey = toLocalDateKey(new Date());
+		const ranks = [...new Set(taskList.map((t) => priorityRank(t.priority)))].sort((a, b) => b - a);
+		const out: Task[] = [];
+		for (const rank of ranks) {
+			const group = taskList.filter((t) => priorityRank(t.priority) === rank);
+			out.push(...(rotate ? rotationOrder(group, userId, dayKey) : group));
+		}
+		return out;
 	};
 
 	// Group tasks by status and sort by priority

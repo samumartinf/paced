@@ -324,9 +324,11 @@ export const tasksActions = {
 	},
 
 	// Update an existing task
-	updateTask: async (updatedTask: Task) => {
-		// Store original task for potential rollback
-		const originalTask = internalTasks.find((t) => t.id === updatedTask.id);
+	updateTask: async (updatedTask: Task, previousTask?: Task) => {
+		// Store original task for potential rollback. `previousTask` lets moveTask
+		// hand over the pre-move snapshot so the diff below still sees the change
+		// (SYNC: the store row is already optimistic by then).
+		const originalTask = previousTask ?? internalTasks.find((t) => t.id === updatedTask.id);
 		if (!originalTask) {
 			throw new Error('Task not found');
 		}
@@ -430,13 +432,12 @@ export const tasksActions = {
 			throw new Error('Task not found');
 		}
 
-		// Optimistically update status immediately
+		// updateTask does the optimistic write, the field diff and the sync; it
+		// needs the pre-move task so the status change is part of that diff.
 		const optimisticTask = { ...task, status: newStatus, updatedAt: toPocketBaseDate() };
-		internalTasks = internalTasks.map((t) => (t.id === taskId ? optimisticTask : t));
 
 		try {
-			// Call updateTask which handles the server sync
-			return await tasksActions.updateTask(optimisticTask);
+			return await tasksActions.updateTask(optimisticTask, task);
 		} catch (err) {
 			// updateTask already handles rollback, so we just need to propagate the error
 			internalError = err instanceof Error ? err.message : 'Failed to move task';
