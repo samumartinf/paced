@@ -108,7 +108,7 @@
 		"mode-watcher": "^1.0.8",
 		"pocketbase": "^0.29.0",
 		"pocketbase-typegen": "^1.6.0",
-		"zod": "^3.25.67"
+		"zod": "^4.6.6"
 	},
 	"packageManager": "pnpm@10.19.0"
 }
