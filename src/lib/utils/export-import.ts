@@ -93,6 +93,7 @@ const EXPORT_FIELDS = {
 		'dueDate',
 		'labels',
 		'effortCount',
+		'completedAt',
 		'reminderEnabled',
 		'reminderDateTime',
 		'reminderType',
@@ -440,6 +441,12 @@ export function planImport(raw: unknown): ImportPlan {
 		setIf(payload, 'labels', nullableStr(item.labels));
 		setIf(payload, 'dueDate', nullableStr(item.dueDate));
 		setIf(payload, 'effortCount', num(item.effortCount));
+		// Completion time only belongs to a done task; an open one gets none.
+		setIf(
+			payload,
+			'completedAt',
+			payload.status === 'done' ? nullableStr(item.completedAt) : undefined
+		);
 		setIf(payload, 'reminderEnabled', bool(item.reminderEnabled) ?? false);
 		setIf(payload, 'reminderDateTime', nullableStr(item.reminderDateTime));
 		const reminderType = str(item.reminderType);

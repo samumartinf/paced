@@ -584,6 +584,37 @@ describe('dataLayer', () => {
 			expect(result.id).toBe(CLIENT_ID);
 		});
 
+		it('updateTask: sets completedAt when the task becomes done', async () => {
+			mockDb.tasks.update.mockResolvedValue(1);
+			mockDb.tasks.get.mockResolvedValue({ id: 't1', status: 'todo' } as any);
+
+			await dataLayer.updateTask('t1', { status: 'done' });
+
+			const payload = mockSyncQueue.enqueue.mock.calls[0][0].payload;
+			expect(payload.status).toBe('done');
+			expect(typeof payload.completedAt).toBe('string');
+			expect(Number.isNaN(Date.parse(payload.completedAt))).toBe(false);
+		});
+
+		it('updateTask: clears completedAt when a done task leaves done', async () => {
+			mockDb.tasks.update.mockResolvedValue(1);
+			mockDb.tasks.get.mockResolvedValue({ id: 't1', status: 'done' } as any);
+
+			await dataLayer.updateTask('t1', { status: 'todo' });
+
+			const payload = mockSyncQueue.enqueue.mock.calls[0][0].payload;
+			expect(payload).toEqual({ status: 'todo', completedAt: null });
+		});
+
+		it('updateTask: leaves completedAt alone when the status does not change', async () => {
+			mockDb.tasks.update.mockResolvedValue(1);
+			mockDb.tasks.get.mockResolvedValue({ id: 't1', status: 'done', completedAt: 'x' } as any);
+
+			await dataLayer.updateTask('t1', { status: 'done' });
+
+			expect(mockSyncQueue.enqueue.mock.calls[0][0].payload).toEqual({ status: 'done' });
+		});
+
 		it('updateTask: queues the partial payload and returns the local row', async () => {
 			mockDb.tasks.update.mockResolvedValue(1);
 			mockDb.tasks.get.mockResolvedValue({ id: 't1', status: 'done' } as any);

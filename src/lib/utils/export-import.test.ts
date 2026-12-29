@@ -68,6 +68,7 @@ const TASK = {
 	reminderDateTime: '2026-01-07T09:00:00.000Z',
 	reminderType: 'day_before',
 	effortCount: 1,
+	completedAt: null,
 	lastNotificationId: 7,
 	createdAt: '2026-01-04T08:12:00.000Z',
 	updatedAt: '2026-01-04T08:12:00.000Z',
@@ -188,6 +189,22 @@ describe('planImport', () => {
 		expect(plan.counts).toEqual({ projects: 1, habits: 1, habitCompletions: 1, tasks: 1 });
 		expect(plannedCounts(plan)).toEqual(plan.counts);
 		expect(plan.skipped).toEqual([]);
+	});
+
+	it('carries completedAt only for done tasks', () => {
+		const done = JSON.parse(JSON.stringify(exp));
+		done.data.tasks[0].status = 'done';
+		done.data.tasks[0].completedAt = '2026-01-06T09:30:00.000Z';
+		const planDone = planImport(done);
+		expect(planDone.ok).toBe(true);
+		expect(planDone.tasks[0].payload.completedAt).toBe('2026-01-06T09:30:00.000Z');
+
+		const open = JSON.parse(JSON.stringify(exp));
+		open.data.tasks[0].status = 'todo';
+		open.data.tasks[0].completedAt = '2026-01-06T09:30:00.000Z';
+		const planOpen = planImport(open);
+		expect(planOpen.ok).toBe(true);
+		expect(planOpen.tasks[0].payload.completedAt).toBeUndefined();
 	});
 
 	it('keeps source ids aside and builds payloads without ids or account fields', () => {

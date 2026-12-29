@@ -413,6 +413,10 @@ export const dataLayer = {
 			_synced: false,
 			_updatedAt: Date.now()
 		} as TaskRecord;
+		// A task created already done still needs its completion time (FEAT-2).
+		if (record.status === 'done' && !record.completedAt) {
+			record.completedAt = new Date().toISOString();
+		}
 		await db.tasks.add(record);
 		await queueWrite('create', 'tasks', id, record as unknown as Record<string, unknown>);
 		await triggerDrain();
@@ -421,6 +425,17 @@ export const dataLayer = {
 
 	async updateTask(id: string, data: Record<string, unknown>): Promise<TaskRecord> {
 		const plainData = plainClone(data);
+		// Completion time follows the status edge: set when the task becomes done,
+		// cleared when it leaves done (FEAT-2 — Done today on Home).
+		if (typeof plainData.status === 'string') {
+			const existing = await db.tasks.get(id);
+			const wasDone = existing?.status === 'done';
+			if (plainData.status === 'done' && !wasDone) {
+				plainData.completedAt = new Date().toISOString();
+			} else if (plainData.status !== 'done' && wasDone) {
+				plainData.completedAt = null;
+			}
+		}
 		await db.tasks.update(id, { ...plainData, _synced: false, _updatedAt: Date.now() });
 		await queueWrite('update', 'tasks', id, plainData);
 		await triggerDrain();

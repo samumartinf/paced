@@ -42,6 +42,8 @@ export interface TaskRecord {
 	dueDate: string | null;
 	reminderDateTime: string | null;
 	reminderEnabled: boolean;
+	/** ISO time the task was ticked done; null/absent while open (FEAT-2) */
+	completedAt?: string | null;
 	createdAt?: string;
 	updatedAt?: string;
 	labels?: string;

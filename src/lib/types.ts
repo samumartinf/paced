@@ -228,6 +228,7 @@ export const TasksReminderTypeOptions = {
 export type TasksReminderTypeOptions =
 	(typeof TasksReminderTypeOptions)[keyof typeof TasksReminderTypeOptions];
 export type TasksRecord = {
+	completedAt?: IsoDateString | null;
 	createdAt: IsoAutoDateString;
 	description?: string;
 	dueDate?: IsoDateString;

@@ -58,6 +58,7 @@ export function pbToTask(record: Record<string, unknown>): TaskRecord {
 		dueDate: (record.dueDate as string) || null,
 		reminderDateTime: (record.reminderDateTime as string) || null,
 		reminderEnabled: (record.reminderEnabled as boolean) || false,
+		completedAt: (record.completedAt as string) || null,
 		createdAt: getPBCreatedAt(record),
 		updatedAt,
 		labels: record.labels as string | undefined,

@@ -184,6 +184,7 @@ describe('pbToTask', () => {
 			'dueDate',
 			'reminderDateTime',
 			'reminderEnabled',
+			'completedAt',
 			'createdAt',
 			'updatedAt',
 			'labels',
