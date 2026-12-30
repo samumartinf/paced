@@ -6,7 +6,7 @@
 
 <!-- Google Play Feature Graphic - 1024x500 dimensions -->
 <div
-	class="relative flex h-[500px] w-[1024px] items-center overflow-hidden bg-gradient-to-br from-purple-600 to-blue-700"
+	class="relative flex h-[500px] w-[1024px] items-center overflow-hidden bg-indigo-700"
 >
 	<!-- Subtle background accent -->
 	<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"></div>
