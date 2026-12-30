@@ -148,7 +148,7 @@
 <RateAppModal bind:isOpen={showRatingModal} onclose={() => (showRatingModal = false)} />
 <AuthGuard>
 	<div class="flex h-dvh flex-col bg-background" style={shellStyle}>
-		{#if !isTabRoute}
+		{#if !isTabRoute && segment !== 'onboarding'}
 			<NavBar />
 		{/if}
 		<div bind:this={contentEl} class="min-h-0 flex-1 overflow-hidden">
