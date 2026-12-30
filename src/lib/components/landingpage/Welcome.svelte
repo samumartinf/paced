@@ -56,11 +56,11 @@
 </script>
 
 <div
-	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 p-4 transition-colors duration-200 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"
+	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-50 via-blue-50 to-indigo-50 p-4 transition-colors duration-200 dark:from-gray-950 dark:via-indigo-950/50 dark:to-indigo-950/50"
 >
 	<!-- Decorative background elements -->
 	<div
-		class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.15),transparent_50%)]"
+		class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(67,56,202,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(67,56,202,0.15),transparent_50%)]"
 	></div>
 	<div
 		class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.15),transparent_50%)]"
@@ -158,7 +158,7 @@
 				<Button
 					onclick={handleGetStarted}
 					size="lg"
-					class="rounded-full bg-gradient-to-r from-purple-500 to-blue-600 px-12 py-5 text-lg font-medium text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:from-purple-500 dark:to-blue-500"
+					class="rounded-full bg-gradient-to-r from-indigo-600 to-blue-600 px-12 py-5 text-lg font-medium text-white shadow-lg transition-all hover:scale-105 hover:shadow-xl dark:from-indigo-600 dark:to-blue-500"
 				>
 					{#if isTransitioning}
 						<div
