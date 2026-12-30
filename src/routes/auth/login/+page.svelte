@@ -40,11 +40,11 @@
 
 <AuthGuard requireAuth={false}>
 	<div
-		class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 p-4 transition-colors duration-200 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"
+		class="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-50 via-blue-50 to-indigo-50 p-4 transition-colors duration-200 dark:from-gray-950 dark:via-indigo-950/50 dark:to-indigo-950/50"
 	>
 		<!-- Decorative background elements -->
 		<div
-			class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(147,51,234,0.15),transparent_50%)]"
+			class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(67,56,202,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_30%_20%,rgba(67,56,202,0.15),transparent_50%)]"
 		></div>
 		<div
 			class="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.08),transparent_50%)] dark:bg-[radial-gradient(circle_at_70%_80%,rgba(59,130,246,0.15),transparent_50%)]"

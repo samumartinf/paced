@@ -83,7 +83,7 @@
 
 		<Button
 			onclick={handleVerify}
-			class="h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:opacity-50"
+			class="h-12 w-full rounded-lg bg-indigo-700 font-medium text-white shadow-lg transition-all duration-200 hover:bg-indigo-800 hover:shadow-xl disabled:opacity-50"
 			disabled={isLoading || otpValue.length < 6}
 		>
 			{#if isLoading}
@@ -103,7 +103,7 @@
 				{m.auth_no_code()}
 				<button
 					type="button"
-					class="ml-1 font-medium text-purple-600 underline hover:text-purple-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-purple-400 dark:hover:text-purple-300"
+					class="ml-1 font-medium text-indigo-700 underline hover:text-indigo-800 disabled:cursor-not-allowed disabled:opacity-50 dark:text-indigo-400 dark:hover:text-indigo-300"
 					onclick={handleResend}
 					disabled={isLoading || resendTimer > 0}
 				>

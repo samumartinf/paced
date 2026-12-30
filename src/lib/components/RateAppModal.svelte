@@ -66,7 +66,7 @@
 		<div class="w-full max-w-sm overflow-hidden rounded-2xl border bg-card shadow-xl">
 			<!-- Photo header -->
 			<div
-				class="relative h-40 bg-gradient-to-b from-purple-100 to-blue-50 dark:from-purple-950/50 dark:to-blue-950/30"
+				class="relative h-40 bg-gradient-to-b from-indigo-100 to-blue-50 dark:from-indigo-950/50 dark:to-blue-950/30"
 			>
 				<img
 					src="/images/me-and-doggy.jpeg"

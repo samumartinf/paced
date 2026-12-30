@@ -302,7 +302,7 @@
 			group: 'account',
 			label: m.settings_replay_walkthrough(),
 			icon: GraduationCap,
-			iconClass: 'bg-purple-500 text-white',
+			iconClass: 'bg-indigo-600 text-white',
 			action: handleReplayWalkthrough
 		},
 		{
