@@ -57,7 +57,13 @@ For Google OAuth inside the iOS/Android shells see the PocketBase discussion on 
 ## CI: GitHub Actions
 
 `.github/workflows/release-mobile.yml` builds both apps and can upload them to
-TestFlight and Google Play. Dispatch it from the Actions tab (or with `gh`):
+TestFlight and Google Play.
+
+It runs **automatically on every release**: merging the release-please PR
+publishes the `paced-vX.Y.Z` tag, and `release-please.yml` then calls
+`release-mobile.yml` as a reusable workflow for that tag (upload off — the
+`.aab` / `.ipa` land as workflow artifacts). Manual runs still work and are the
+way to upload:
 
 ```bash
 gh workflow run release-mobile.yml --ref main -f tag=paced-v0.1.24 -f upload=false

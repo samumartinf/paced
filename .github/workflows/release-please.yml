@@ -12,9 +12,25 @@ name: Release Please
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Build Android + iOS for every release that release-please publishes.
+  # upload stays false (builds land as workflow artifacts); dispatch
+  # release-mobile.yml by hand with upload=true to push to TestFlight / Play.
+  mobile:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/release-mobile.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      upload: false
+    secrets: inherit
