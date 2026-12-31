@@ -205,16 +205,7 @@
 			<p class="mb-2 px-1 text-xs text-muted-foreground">{m.today_one_tap_hint()}</p>
 		{/if}
 
-		{#if view.overdue.length > 0}
-			{@render taskSection(m.today_section_overdue(), view.overdue, 'text-destructive')}
-		{/if}
-		{#if view.dueToday.length > 0}
-			{@render taskSection(m.today_section_due_today(), view.dueToday, 'text-muted-foreground')}
-		{/if}
-		{#if view.comingUp.length > 0}
-			{@render taskSection(m.today_section_coming_up(), view.comingUp, 'text-muted-foreground')}
-		{/if}
-
+		<!-- Habits lead: they are the daily ritual and get pushed off-screen when a day has several tasks -->
 		{#if view.habits.length > 0}
 			<section class="mb-3" aria-label={m.today_section_habits()}>
 				<h2 class="today-label text-muted-foreground">{m.today_section_habits()}</h2>
@@ -230,6 +221,16 @@
 					{/each}
 				</div>
 			</section>
+		{/if}
+
+		{#if view.overdue.length > 0}
+			{@render taskSection(m.today_section_overdue(), view.overdue, 'text-destructive')}
+		{/if}
+		{#if view.dueToday.length > 0}
+			{@render taskSection(m.today_section_due_today(), view.dueToday, 'text-muted-foreground')}
+		{/if}
+		{#if view.comingUp.length > 0}
+			{@render taskSection(m.today_section_coming_up(), view.comingUp, 'text-muted-foreground')}
 		{/if}
 
 		{#if isEmpty}
