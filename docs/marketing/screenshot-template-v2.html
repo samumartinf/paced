@@ -18,6 +18,8 @@
 			  img       screen capture file (absolute path)
 			  screen    light|dark — colours the composed status bar to match the capture
 			  card      optional "Title|row 1|row 2" — renders the floating card
+			  icon      optional "wifi-off" — round no-signal badge (offline panel)
+			  signal    optional "none" — hides the Wi-Fi glyph in the status bar
 			Render at 1290x2796, DPR 1 (see docs/marketing/screenshots.md §2d).
 		-->
 		<style>
@@ -166,6 +168,34 @@
 			.floatcard .dot.indigo {
 				background: #6366f1;
 			}
+
+			/* round status badge (e.g. the wifi-off "no signal" glyph for Offline first) */
+			.badge {
+				position: absolute;
+				left: -70px;
+				top: 640px;
+				width: 236px;
+				height: 240px;
+				border-radius: 50%;
+				display: none;
+				align-items: center;
+				justify-content: center;
+				transform: rotate(-6deg);
+				z-index: 3;
+				background: rgba(18, 20, 50, 0.92);
+				border: 1.5px solid rgba(255, 255, 255, 0.16);
+				box-shadow: 0 44px 90px rgba(0, 0, 0, 0.55);
+				backdrop-filter: blur(12px);
+				color: #a5b4fc;
+			}
+			.badge.on {
+				display: flex;
+			}
+			.badge svg {
+				width: 118px;
+				height: 118px;
+				display: block;
+			}
 		</style>
 	</head>
 	<body>
@@ -182,6 +212,7 @@
 						<rect x="50" y="4" width="10" height="38" rx="2" />
 					</svg>
 					<svg
+						id="wifi"
 						width="58"
 						height="40"
 						viewBox="0 0 24 24"
@@ -220,6 +251,26 @@
 			<div class="fc-row"><span class="dot indigo"></span><span id="fc-r2"></span></div>
 		</div>
 
+		<div class="badge" id="badge">
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.9"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M12 20h.01" />
+				<path d="M8.5 16.429a5 5 0 0 1 7 0" />
+				<path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+				<path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+				<path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+				<path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+				<path d="m2 2 20 20" />
+			</svg>
+		</div>
+
 		<script>
 			const p = new URLSearchParams(location.search);
 
@@ -254,6 +305,11 @@
 				document.getElementById('fc-r2').textContent = r2;
 				document.getElementById('floatcard').classList.add('on');
 			}
+
+			// optional status badge: &icon=wifi-off (the "no signal" glyph)
+			if (p.get('icon') === 'wifi-off') document.getElementById('badge').classList.add('on');
+			// &signal=none drops the Wi-Fi glyph from the composed status bar (offline panel)
+			if (p.get('signal') === 'none') document.getElementById('wifi').style.display = 'none';
 		</script>
 	</body>
 </html>
