@@ -2,16 +2,18 @@
 
 **Status:** signed off 28 Dec 2026 (first round: direction A and the nine
 points below; second round: the seven answers in §10).
-**Goal.** The Home tab becomes one honest answer to "what's left today?":
-tasks first (overdue, due today, coming up), then habits still due today, then
-**Done today**. One tap completes anything; a completed item visibly flies
-into Done today. Nothing new to configure, nothing new to store — except one
-opt-in, client-side setting that keeps the task order from freezing.
+**Goal.** The Home tab becomes one honest answer to "what's left today?": the
+habits still due today first, then the tasks (overdue, due today, coming up),
+then **Done today**. One tap completes anything; a completed item visibly
+flies into Done today. Nothing new to configure, nothing new to store — except
+one opt-in, client-side setting that keeps the task order from freezing.
 
-Decisions taken (owner, 28 Dec 2026):
+Decisions taken (owner, 28 Dec 2026; §1 revised 31 Dec 2026):
 
-1. **Tasks first, then habits** — Task sections, then Habits, then Done today.
-   Sections are sized so the common day fits one screen.
+1. **Habits first, then tasks** — Habits, then the task sections, then Done
+   today (was "tasks first" on 28 Dec; with a busy day the habit rows fell
+   below eight task rows and out of sight). Sections are sized so the common
+   day fits one screen.
 2. **Task order varies day to day** — but always after urgency (overdue → due
    today → coming up). Client-side only; a toggle in Settings; off unless
    asked for. (See _Rotation_.)
@@ -71,10 +73,10 @@ One list, five sections in this order. Empty sections are omitted.
 
 | #   | Section        | What's in it                                                                                              | Section shows when |
 | --- | -------------- | --------------------------------------------------------------------------------------------------------- | ------------------ |
-| 1   | **Overdue**    | `status` in `todo`/`in-progress`, `dueDate < today`                                                       | ≥ 1                |
-| 2   | **Due today**  | `status` in `todo`/`in-progress`, `dueDate == today`                                                      | ≥ 1                |
-| 3   | **Coming up**  | `status` in `todo`/`in-progress`, `today < dueDate ≤ today + 7`                                           | ≥ 1                |
-| 4   | **Habits**     | `isOpenOn(habit, completions, todayKey)` — due (schedule or weekly quota), goal not yet met, not archived | ≥ 1                |
+| 1   | **Habits**     | `isOpenOn(habit, completions, todayKey)` — due (schedule or weekly quota), goal not yet met, not archived | ≥ 1                |
+| 2   | **Overdue**    | `status` in `todo`/`in-progress`, `dueDate < today`                                                       | ≥ 1                |
+| 3   | **Due today**  | `status` in `todo`/`in-progress`, `dueDate == today`                                                      | ≥ 1                |
+| 4   | **Coming up**  | `status` in `todo`/`in-progress`, `today < dueDate ≤ today + 7`                                           | ≥ 1                |
 | 5   | **Done today** | tasks: `status == done` and `completedAt` today; habits: today's count ≥ goal                             | ≥ 1                |
 
 Rules and exclusions:
@@ -127,9 +129,9 @@ Rules and exclusions:
 | Habits     | `orderIndex` asc (the user's own habit order)                                          | `name` asc                                                                   |
 | Done today | completion time desc (task `completedAt`, habit latest today completion `completedAt`) | —                                                                            |
 
-- **No caps, no "N more" links**: every item in a section is listed. The five
-  sections are ordered by urgency, so the top of the page is the important
-  part; a long day is a longer scroll (§3), never a hidden item.
+- **No caps, no "N more" links**: every item in a section is listed. Habits
+  lead, then the task sections run by urgency, so the top of the page is the
+  important part; a long day is a longer scroll (§3), never a hidden item.
 
 **What changes against today's Home** (so nothing changes quietly):
 
