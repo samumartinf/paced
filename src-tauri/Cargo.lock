@@ -2270,7 +2270,7 @@ dependencies = [
 
 [[package]]
 name = "paced"
-version = "0.1.50"
+version = "0.1.51"
 dependencies = [
  "log",
  "objc2",
