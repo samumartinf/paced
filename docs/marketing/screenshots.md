@@ -54,6 +54,23 @@ table above). Same captions and screen captures in both sets — rendered from
 the template with `?c1=&c2=&img=&dark=` (Playwright, 1× DPR, 600 ms settle).
 es-ES panels are not produced yet; both store listings are en-GB only.
 
+### 2c. iPad + Play tablet (31 Dec 2026)
+
+No new design — the landing-page iPad captures (`src/lib/assets/screenshots/ipad-*.png`,
+the indigo build) reused as-is, four panels in both sizes:
+
+| Slot                                    | Size        | Files                                                                             |
+| --------------------------------------- | ----------- | --------------------------------------------------------------------------------- |
+| App Store 13" (`APP_IPAD_PRO_3GEN_129`) | 2064 × 2752 | `docs/store-screenshots/ipad-13/en-GB/01-habits-light.png` … `04-kanban-dark.png` |
+| App Store 11" (`APP_IPAD_PRO_3GEN_11`)  | 1640 × 2360 | `docs/store-screenshots/ipad-11/en-GB/01-habits-light.png` … `04-kanban-dark.png` |
+| Play 10" (`tenInchScreenshots`)         | 1640 × 2360 | same four files as the 11" set                                                    |
+
+Order: `01-habits-light`, `02-kanban-light`, `03-habits-dark`, `04-kanban-dark`
+(day grid + kanban board, light then dark). The `ipad-13` kanban panels are
+the 1640 × 2360 captures upscaled ×1.26 with `sips` (the two habit panels are
+native 2064 × 2752); the 11" habit panels are the same captures downscaled to
+1640 × 2360.
+
 ## 3. Play Store version
 
 Play has its own rules: phone screenshots 1080 × 1920 (or 1080 × 2400), up to
