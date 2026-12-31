@@ -61,9 +61,12 @@ TestFlight and Google Play.
 
 It runs **automatically on every release**: merging the release-please PR
 publishes the `paced-vX.Y.Z` tag, and `release-please.yml` then calls
-`release-mobile.yml` as a reusable workflow for that tag (upload off — the
-`.aab` / `.ipa` land as workflow artifacts). Manual runs still work and are the
-way to upload:
+`release-mobile.yml` as a reusable workflow for that tag with `upload: true`,
+`play_track: internal`, `play_status: completed` — so the iOS build lands in
+TestFlight and the Android build is released to the Play internal testers
+without any manual step. The `.aab` / `.ipa` also stay on the run as
+artifacts. Manual dispatch still works (e.g. to re-upload, or to skip one
+platform):
 
 ```bash
 gh workflow run release-mobile.yml --ref main -f tag=paced-v0.1.24 -f upload=false
