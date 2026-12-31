@@ -59,6 +59,11 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
+      # Fails when src/lib/habit-icons.ts and the iOS widget's lucide-*
+      # asset catalog / Swift mapping have drifted apart (~0.1 s).
+      - name: Habit icon assets in sync
+        run: pnpm run check:icons
+
   worker:
     name: MCP worker tests & type check
     runs-on: ubuntu-latest
