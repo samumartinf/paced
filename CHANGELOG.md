@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.51](https://github.com/samumartinf/paced/compare/paced-v0.1.50...paced-v0.1.51) (2026-12-31)
+
+
+### Features
+
+* **analytics:** self-hosted Umami on marketing pages with CTA events ([#173](https://github.com/samumartinf/paced/issues/173)) ([d35d49c](https://github.com/samumartinf/paced/commit/d35d49ca117671fb75969e797d1f980105d41674))
+* indigo brand, dot-grid logo and refreshed screenshots ([#174](https://github.com/samumartinf/paced/issues/174)) ([c1cf4f5](https://github.com/samumartinf/paced/commit/c1cf4f58772ae72e4f4c16bcc5652f2ba1641279))
+
+
+### Bug Fixes
+
+* **icons:** icon picker offers only the curated HABIT_ICONS set ([#176](https://github.com/samumartinf/paced/issues/176)) ([e8c706f](https://github.com/samumartinf/paced/commit/e8c706f6aa98e6d59a1807ada4c972b0a97ba8c0))
+* **release:** keep src-tauri/Cargo.lock's paced version in sync ([#168](https://github.com/samumartinf/paced/issues/168)) ([6d09ac8](https://github.com/samumartinf/paced/commit/6d09ac8901c48ca20dbfcb5ba318630e117ac9ae))
+* **release:** the Cargo.lock jsonpath must read the tagged value ([#170](https://github.com/samumartinf/paced/issues/170)) ([ff5e096](https://github.com/samumartinf/paced/commit/ff5e0969a65fd007bb6214649f00ea244825d994))
+
 ## [0.1.50](https://github.com/samumartinf/paced/compare/paced-v0.1.49...paced-v0.1.50) (2026-12-29)
 
 
