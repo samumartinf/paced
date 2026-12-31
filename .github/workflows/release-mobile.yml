@@ -33,6 +33,40 @@ on:
         default: false
         type: boolean
 
+  # Called by Release Please (release-please.yml) as soon as a release is
+  # published, so every release builds Android + iOS without a manual dispatch.
+  # (A `release` event trigger would not work: release-please publishes with
+  # GITHUB_TOKEN and its events never start new workflow runs.)
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Tag to build (e.g. paced-v0.1.51)'
+        required: true
+        type: string
+      upload:
+        description: 'Upload the builds (TestFlight + Google Play)'
+        required: false
+        default: false
+        type: boolean
+      play_track:
+        description: 'Google Play track'
+        required: false
+        default: internal
+        type: string
+      play_status:
+        description: 'Google Play release status'
+        required: false
+        default: draft
+        type: string
+      skip_android:
+        required: false
+        default: false
+        type: boolean
+      skip_ios:
+        required: false
+        default: false
+        type: boolean
+
 permissions:
   contents: read
 
