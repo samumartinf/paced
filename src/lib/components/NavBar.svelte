@@ -31,18 +31,12 @@
 					class="flex items-center text-lg font-semibold text-gray-900 dark:text-white"
 				>
 					<Logo size="md" variant="simplified" />
-					<span
-						class="ml-2 block bg-gradient-to-r from-purple-700 via-purple-500 to-blue-500 bg-clip-text text-transparent"
-						>Paced</span
-					>
+					<span class="ml-2 block text-indigo-700 dark:text-indigo-400">Paced</span>
 				</a>
 			{:else}
 				<a href="/" class="flex items-center text-lg font-semibold text-gray-900 dark:text-white">
 					<Logo size="md" variant="simplified" />
-					<span
-						class="ml-2 block bg-gradient-to-r from-purple-700 via-purple-500 to-blue-500 bg-clip-text text-transparent"
-						>Paced</span
-					>
+					<span class="ml-2 block text-indigo-700 dark:text-indigo-400">Paced</span>
 				</a>
 			{/if}
 		</div>

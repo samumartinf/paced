@@ -526,9 +526,9 @@
 							<CardContent class="pb-8 pt-8">
 								<div class="flex flex-col items-center space-y-6 text-center">
 									<div
-										class="flex h-16 w-16 items-center justify-center rounded-2xl bg-purple-100 dark:bg-purple-900/30"
+										class="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-100 dark:bg-indigo-900/30"
 									>
-										<CheckCircle class="h-8 w-8 text-purple-600 dark:text-purple-400" />
+										<CheckCircle class="h-8 w-8 text-indigo-700 dark:text-indigo-400" />
 									</div>
 									<div class="space-y-3">
 										<h2 class="text-2xl font-bold tracking-tight">
@@ -586,7 +586,7 @@
 						<Button
 							onclick={completeOnboarding}
 							disabled={isCompleting}
-							class="gap-1 bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700"
+							class="gap-1 bg-indigo-700 hover:bg-indigo-800"
 						>
 							{#if isCompleting}
 								<div
@@ -636,7 +636,7 @@
 					<Button
 						onclick={completeOnboarding}
 						disabled={isCompleting}
-						class="gap-1 bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700"
+						class="gap-1 bg-indigo-700 hover:bg-indigo-800"
 					>
 						{#if isCompleting}
 							<div

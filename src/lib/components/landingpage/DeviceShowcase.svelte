@@ -40,11 +40,11 @@
 
 <section
 	bind:this={sectionElement}
-	class="relative overflow-hidden bg-gradient-to-br from-indigo-50 via-purple-50 to-blue-50 px-6 py-20 dark:from-gray-950 dark:via-indigo-950/50 dark:to-purple-950/50"
+	class="relative overflow-hidden bg-gradient-to-br from-indigo-50 via-indigo-50 to-blue-50 px-6 py-20 dark:from-gray-950 dark:via-indigo-950/50 dark:to-indigo-950/50"
 >
 	<!-- Subtle background accents -->
 	<div
-		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(147,51,234,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_50%,rgba(147,51,234,0.12),transparent_50%)]"
+		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(67,56,202,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_50%,rgba(67,56,202,0.12),transparent_50%)]"
 	></div>
 	<div
 		class="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(59,130,246,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_80%_20%,rgba(59,130,246,0.12),transparent_50%)]"

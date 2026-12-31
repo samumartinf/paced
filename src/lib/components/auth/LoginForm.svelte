@@ -233,7 +233,7 @@
 						</Label>
 						<div class="group relative">
 							<LockIcon
-								class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-purple-500"
+								class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-indigo-600"
 							/>
 							<Input
 								id="demo-password"
@@ -242,7 +242,7 @@
 								placeholder={m.auth_demo_password_placeholder()}
 								required
 								disabled={isLoading}
-								class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
+								class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-indigo-400"
 							/>
 						</div>
 					</div>
@@ -261,7 +261,7 @@
 
 				<Button
 					type="submit"
-					class="h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+					class="h-12 w-full rounded-lg bg-indigo-700 font-medium text-white shadow-lg transition-all duration-200 hover:bg-indigo-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={isLoading || !email || !password}
 				>
 					{#if isLoading}
@@ -319,7 +319,7 @@
 					</Label>
 					<div class="group relative">
 						<MailIcon
-							class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-purple-500"
+							class="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors duration-200 group-focus-within:text-indigo-600"
 						/>
 						<Input
 							id="email"
@@ -328,7 +328,7 @@
 							placeholder={m.login_email_placeholder()}
 							required
 							disabled={isLoading}
-							class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400"
+							class="h-12 border-gray-200 bg-white pl-11 text-base text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-indigo-400"
 						/>
 					</div>
 				</div>
@@ -346,7 +346,7 @@
 
 				<Button
 					type="submit"
-					class="group h-12 w-full rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 font-medium text-white shadow-lg transition-all duration-200 hover:from-purple-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+					class="group h-12 w-full rounded-lg bg-indigo-700 font-medium text-white shadow-lg transition-all duration-200 hover:bg-indigo-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
 					disabled={isLoading || !email || !email.includes('@')}
 				>
 					{#if isLoading}

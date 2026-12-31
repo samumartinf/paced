@@ -3,9 +3,9 @@ version: alpha
 name: Paced
 description: Clean, minimal, product-first. One person in London, building with care.
 colors:
-  brand: '#9333EA'
-  brand-light: '#A855F7'
-  brand-dark: '#7E22CE'
+  brand: '#4338CA'
+  brand-light: '#6366F1'
+  brand-dark: '#3730A3'
   background: '#FAFAFA'
   background-dark: '#09090B'
   surface: '#FFFFFF'
@@ -112,7 +112,7 @@ well-made tool, not browsing a marketing site.
 
 ### Brand
 
-- **Brand ({colors.brand}):** The only purple on screen. Used for interaction
+- **Brand ({colors.brand}):** The only indigo on screen. Used for interaction
   signals — links, selected states, the primary accent. Appears sparingly.
   Dark mode: lightens to `{colors.brand-light}`.
 - **Brand light ({colors.brand-light}):** Hover states and selected backgrounds.

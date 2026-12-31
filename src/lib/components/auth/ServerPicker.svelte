@@ -98,7 +98,7 @@
 				'text-xs font-medium underline-offset-2 hover:underline',
 				inline
 					? 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-					: 'text-purple-600 dark:text-purple-400'
+					: 'text-indigo-700 dark:text-indigo-400'
 			)}
 			onclick={reveal}
 		>
@@ -147,7 +147,7 @@
 						oninput={(e) => (url = (e.currentTarget as HTMLInputElement).value)}
 						disabled={busy}
 						class={inline
-							? 'h-11 border-gray-200 bg-white pl-10 text-sm text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-purple-400'
+							? 'h-11 border-gray-200 bg-white pl-10 text-sm text-gray-900 placeholder-gray-400 transition-all duration-200 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-indigo-400'
 							: ''}
 					/>
 				</div>
@@ -166,7 +166,7 @@
 						type="button"
 						onclick={connect}
 						disabled={busy}
-						class="h-11 flex-1 rounded-lg bg-gradient-to-r from-purple-500 to-blue-600 text-sm font-medium text-white shadow-md transition-all duration-200 hover:from-purple-600 hover:to-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+						class="h-11 flex-1 rounded-lg bg-indigo-700 text-sm font-medium text-white shadow-md transition-all duration-200 hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						{busy ? m.server_connecting() : m.server_connect()}
 					</button>

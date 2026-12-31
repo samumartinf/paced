@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { onMount } from 'svelte';
+	import Logo from '$lib/components/Logo.svelte';
 	import * as m from '$lib/paraglide/messages';
 
 	// Animation state
@@ -37,11 +38,11 @@
 
 <footer
 	bind:this={sectionElement}
-	class="relative overflow-hidden bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 px-6 py-16 dark:from-gray-950 dark:via-purple-950/50 dark:to-indigo-950/50"
+	class="relative overflow-hidden bg-gradient-to-br from-indigo-50 via-blue-50 to-indigo-50 px-6 py-16 dark:from-gray-950 dark:via-indigo-950/50 dark:to-indigo-950/50"
 >
 	<!-- Subtle background accents -->
 	<div
-		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_20%,rgba(147,51,234,0.12),transparent_50%)]"
+		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(67,56,202,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_20%,rgba(67,56,202,0.12),transparent_50%)]"
 	></div>
 	<div
 		class="absolute inset-0 bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.06),transparent_50%)] dark:bg-[radial-gradient(circle_at_50%_80%,rgba(59,130,246,0.12),transparent_50%)]"
@@ -51,14 +52,8 @@
 		<!-- Logo -->
 		{#if mounted}
 			<div class="mb-8" in:fly={{ y: 50, duration: 800, delay: 100 }}>
-				<div
-					class="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-blue-600"
-				>
-					<svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-						<path
-							d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
-						/>
-					</svg>
+				<div class="mb-4">
+					<Logo size="lg" />
 				</div>
 				<h4 class="text-2xl font-light text-gray-900 dark:text-white">Paced</h4>
 			</div>

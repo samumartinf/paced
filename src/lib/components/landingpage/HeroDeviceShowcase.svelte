@@ -45,7 +45,7 @@
 
 			<!-- Animated decorative elements - pulsing glow effects -->
 			<div
-				class="absolute left-0 top-1/3 h-48 w-48 animate-pulse rounded-full bg-gradient-to-r from-purple-400 to-purple-600 opacity-20 blur-3xl"
+				class="absolute left-0 top-1/3 h-48 w-48 animate-pulse rounded-full bg-gradient-to-r from-indigo-400 to-indigo-700 opacity-20 blur-3xl"
 				in:scale={{ duration: 1500, delay: 900, easing: elasticOut, start: 0.5 }}
 				style="animation-duration: 3s;"
 			></div>
@@ -55,14 +55,14 @@
 				style="animation-duration: 4s; animation-delay: 1s;"
 			></div>
 			<div
-				class="absolute bottom-8 left-1/2 h-40 w-40 animate-pulse rounded-full bg-gradient-to-r from-pink-400 to-purple-500 opacity-15 blur-3xl"
+				class="absolute bottom-8 left-1/2 h-40 w-40 animate-pulse rounded-full bg-gradient-to-r from-pink-400 to-indigo-600 opacity-15 blur-3xl"
 				in:scale={{ duration: 1500, delay: 1300, easing: elasticOut, start: 0.5 }}
 				style="animation-duration: 5s; animation-delay: 2s;"
 			></div>
 
 			<!-- Subtle floating particles -->
 			<div
-				class="absolute left-12 top-12 h-2 w-2 animate-bounce rounded-full bg-purple-400 opacity-60"
+				class="absolute left-12 top-12 h-2 w-2 animate-bounce rounded-full bg-indigo-400 opacity-60"
 				in:fade={{ duration: 1000, delay: 1400 }}
 				style="animation-duration: 3s; animation-delay: 0s;"
 			></div>
@@ -102,7 +102,7 @@
 
 			<!-- Mobile decorative elements -->
 			<div
-				class="absolute -left-8 top-1/4 h-32 w-32 animate-pulse rounded-full bg-purple-400 opacity-20 blur-2xl"
+				class="absolute -left-8 top-1/4 h-32 w-32 animate-pulse rounded-full bg-indigo-400 opacity-20 blur-2xl"
 				in:scale={{ duration: 1200, delay: 900, start: 0.5 }}
 				style="animation-duration: 3s;"
 			></div>
