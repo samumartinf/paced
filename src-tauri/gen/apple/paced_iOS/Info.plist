@@ -18,6 +18,8 @@
 	<string>0.1.25</string>
 	<key>CFBundleVersion</key>
 	<string>0.1.25</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CLIENT_ID</key>
 	<string>510507711517-02v1n4u533574i5277s0tn50numopdlr.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>

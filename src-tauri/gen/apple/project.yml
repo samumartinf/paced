@@ -62,6 +62,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         CLIENT_ID: 510507711517-02v1n4u533574i5277s0tn50numopdlr.apps.googleusercontent.com
         REVERSED_CLIENT_ID: com.googleusercontent.apps.510507711517-02v1n4u533574i5277s0tn50numopdlr
+        # The app only uses standard HTTPS — declare it so TestFlight builds
+        # don't sit at "Missing Compliance" waiting for a manual answer.
+        ITSAppUsesNonExemptEncryption: false
         CFBundleShortVersionString: 0.1.25
         CFBundleVersion: "0.1.25"
     entitlements:

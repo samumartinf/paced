@@ -23,14 +23,16 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # Build Android + iOS for every release that release-please publishes.
-  # upload stays false (builds land as workflow artifacts); dispatch
-  # release-mobile.yml by hand with upload=true to push to TestFlight / Play.
+  # Build Android + iOS for every release that release-please publishes and
+  # upload them to the testing channels: TestFlight (iOS) and the Play
+  # internal track (Android, released to testers straight away).
   mobile:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     uses: ./.github/workflows/release-mobile.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
-      upload: false
+      upload: true
+      play_track: internal
+      play_status: completed
     secrets: inherit
