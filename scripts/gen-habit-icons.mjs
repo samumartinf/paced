@@ -128,7 +128,7 @@ for (let i = 0; i < sorted.length; i += 3) {
 const block = `    private static let assets: [String: String] = [\n${lines.join(',\n')}\n    ]`;
 
 const swift = fs.readFileSync(SWIFT, 'utf8');
-const re = /\n    private static let assets: \[String: String\] = \[[\s\S]*?\n    \]/;
+const re = /\n {4}private static let assets: \[String: String\] = \[[\s\S]*?\n {4}\]/;
 if (!re.test(swift)) throw new Error('assets dictionary not found in WidgetViews.swift');
 writeIfChanged(SWIFT, swift.replace(re, `\n${block}`));
 
@@ -139,10 +139,12 @@ if (CHECK) {
 		);
 		process.exit(1);
 	}
-	console.log(`Habit icon assets in sync (${names.length} icons, ${entries.size} widget mappings)`);
+	process.stdout.write(
+		`Habit icon assets in sync (${names.length} icons, ${entries.size} widget mappings)\n`
+	);
 } else {
-	console.log(
+	process.stdout.write(
 		`${written.length} iconsets written, ${removed.length} removed${removed.length ? ` (${removed.join(', ')})` : ''}, ` +
-			`${entries.size} Swift asset mappings (${names.length} icons)`
+			`${entries.size} Swift asset mappings (${names.length} icons)\n`
 	);
 }
