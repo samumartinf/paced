@@ -38,7 +38,7 @@ export const HABIT_ICONS = [
 	'Globe',
 	'GraduationCap',
 	'Heart',
-	'Home',
+	'House',
 	'Laptop',
 	'Leaf',
 	'Lightbulb',

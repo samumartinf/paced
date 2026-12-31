@@ -2,7 +2,7 @@
 	import * as LucideIcons from '@lucide/svelte';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
-	import { iconsData } from '$lib/components/ui/icons-data';
+	import { HABIT_ICONS } from '$lib/habit-icons';
 	import * as m from '$lib/paraglide/messages';
 
 	// Svelte 5 runes props
@@ -16,36 +16,29 @@
 
 	let search = $state('');
 
-	// Utility: kebab-case to PascalCase
-	function toPascalCase(str: string) {
+	// HABIT_ICONS is PascalCase ('AlarmClock'); stored habit icons are kebab-case
+	// ('alarm-clock', the form the seed data, the iOS widget snapshot map and
+	// HabitIcon's toPascalCase all understand). Keep kebab as the value.
+	function toKebab(str: string) {
 		return str
-			.replace(/[-_]+/g, ' ')
-			.replace(/(?:^|\s)(\w)/g, (_, c) => (c ? c.toUpperCase() : ''))
-			.replace(/\s+/g, '');
+			.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+			.replace(/([a-zA-Z])(\d)/g, '$1-$2')
+			.toLowerCase();
 	}
 
-	// Build a lookup table: icon.name → Lucide component
-	const iconComponentMap = Object.fromEntries(
-		iconsData.map((icon) => [
-			icon.name,
-			LucideIcons[toPascalCase(icon.name) as keyof typeof LucideIcons] as any
-		])
-	);
+	// The picker offers exactly the curated set — the same list MCP accepts and
+	// the widgets can draw — so an icon picked here always renders identically
+	// in the app, the iOS widget and the Android widget.
+	const icons = HABIT_ICONS.map((name) => ({
+		name: toKebab(name),
+		component: LucideIcons[name as keyof typeof LucideIcons] as any
+	})).filter((icon) => icon.component);
 
-	// Filtered icons. Rendering every lucide icon (1500+) when the sheet opens
-	// was what made it take ~0.7s to appear — show a short slice and let the
-	// search narrow it down instead.
-	const MAX_VISIBLE = 96;
 	const matches = $derived(
-		iconsData.filter(
-			(icon) =>
-				search.trim() === '' ||
-				icon.name.toLowerCase().includes(search.toLowerCase()) ||
-				(icon.tags?.some((tag) => tag.toLowerCase().includes(search.toLowerCase())) ?? false)
-		)
+		search.trim() === ''
+			? icons
+			: icons.filter((icon) => icon.name.includes(search.trim().toLowerCase()))
 	);
-	const visibleIcons = $derived(matches.slice(0, MAX_VISIBLE));
-	const hiddenCount = $derived(matches.length - visibleIcons.length);
 </script>
 
 <div class="relative w-full">
@@ -59,28 +52,19 @@
 		<div
 			class="grid h-auto grid-cols-6 items-center justify-center gap-2 sm:grid-cols-8 sm:gap-1.5 md:grid-cols-10"
 		>
-			{#each visibleIcons as icon}
-				{#if iconComponentMap[icon.name]}
-					<Button
-						variant="secondary"
-						size="icon"
-						class="flex aspect-square items-center justify-center rounded-lg p-2
+			{#each matches as icon (icon.name)}
+				<Button
+					variant="secondary"
+					size="icon"
+					class="flex aspect-square items-center justify-center rounded-lg p-2
             {selectedIcon === icon.name ? 'bg-background' : ' bg-background'}"
-						onclick={() => onSelectIcon(icon.name)}
-						aria-label={icon.name}
-					>
-						{#if iconComponentMap[icon.name]}
-							{@const IconComponent = iconComponentMap[icon.name]}
-							<IconComponent class="h-6 w-6" />
-						{/if}
-					</Button>
-				{/if}
+					onclick={() => onSelectIcon(icon.name)}
+					aria-label={icon.name}
+				>
+					{@const IconComponent = icon.component}
+					<IconComponent class="h-6 w-6" />
+				</Button>
 			{/each}
 		</div>
-		{#if hiddenCount > 0}
-			<p class="px-1 pt-2 text-center text-xs text-muted-foreground">
-				{m.icon_picker_more()}
-			</p>
-		{/if}
 	</div>
 </div>

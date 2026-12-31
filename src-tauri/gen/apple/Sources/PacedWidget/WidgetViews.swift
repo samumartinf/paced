@@ -114,7 +114,7 @@ enum LucideSymbol {
         "dumbbell": "lucide-dumbbell", "eye": "lucide-eye", "film": "lucide-film",
         "flame": "lucide-flame", "gamepad2": "lucide-gamepad-2", "gift": "lucide-gift",
         "github": "lucide-github", "globe": "lucide-globe", "graduationcap": "lucide-graduation-cap",
-        "heart": "lucide-heart", "home": "lucide-house", "laptop": "lucide-laptop",
+        "heart": "lucide-heart", "home": "lucide-house", "house": "lucide-house", "laptop": "lucide-laptop",
         "leaf": "lucide-leaf", "lightbulb": "lucide-lightbulb", "mail": "lucide-mail",
         "medal": "lucide-medal", "messagecircle": "lucide-message-circle", "moon": "lucide-moon",
         "mountain": "lucide-mountain", "music": "lucide-music", "palette": "lucide-palette",
