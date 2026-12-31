@@ -71,6 +71,36 @@ the 1640 × 2360 captures upscaled ×1.26 with `sips` (the two habit panels are
 native 2064 × 2752); the 11" habit panels are the same captures downscaled to
 1640 × 2360.
 
+### 2d. v2 set — indigo dark, upgraded (31 Dec 2026)
+
+The set from the competitor review (`screenshots-competitor-review.md`) and
+the B-direction prototype: a full-sentence caption with an accent second
+line, the phone tilted −5°, and on panel 1 a floating "Today" card that
+breaks the frame. Captured after the Today view change that puts Habits
+first (PR #182), so the panel 1 screen shows habits at the top.
+
+| #   | Caption                              | Screen                                                                      |
+| --- | ------------------------------------ | --------------------------------------------------------------------------- |
+| 1   | **Habits + tasks.** / _One app._     | Today view (habits first) + floating card "TODAY · 1 overdue · 2 due today" |
+| 2   | **Habits that** / _stick._           | Habits tab, day view                                                        |
+| 3   | **Every task,** / _in its place._    | Tasks tab                                                                   |
+| 4   | **Works offline.** / _Syncs itself._ | Today view with the "You're offline" banner                                 |
+| 5   | **Your data** / _stays yours._       | Settings                                                                    |
+| 6   | **Dark mode,** / _done right._       | Today view, dark mode                                                       |
+
+- Files: `docs/store-screenshots/v2/app-store/en-GB/01-habits-and-tasks.png` …
+  `06-dark-mode-done-right.png` (1290 × 2796, the same names as the v1 slugs
+  for panels 2–6).
+- Template: `docs/marketing/screenshot-template-v2.html` — params
+  `?c1=&c2=&img=&screen=light|dark[&card=Title|row 1|row 2]`. Caption 132 px,
+  auto-shrunk to fit the 1290 canvas; phone 940 px wide, −5° tilt (bbox
+  463 → 2683, inside 2796); floating card at right/1770, +3°.
+- Captures: `~/.hermes/cache/scratch/des2/mock/v2-*.png`, taken 31 Dec 2026
+  from the local dev server after re-running `pb-shots/seed.py` (fresh
+  relative dates) and after the habits-first change.
+- Still missing: the widgets panel (needs a real iOS Simulator home-screen
+  capture — no simulator device installed yet) and es-ES.
+
 ## 3. Play Store version
 
 Play has its own rules: phone screenshots 1080 × 1920 (or 1080 × 2400), up to
