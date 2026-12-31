@@ -96,8 +96,8 @@ first (PR #182), so the panel 1 screen shows habits at the top.
   `?c1=&c2=&img=&screen=light|dark[&card=Title|row 1|row 2][&icon=wifi-off][&signal=none]`.
   Caption 132 px, auto-shrunk to fit the 1290 canvas; phone 940 px wide, −5°
   tilt (bbox 463 → 2683, inside 2796); floating card at right/1770, +3°;
-  the wifi-off badge is a 236 px circle at left −70 / top 640 (bleeds off the
-  canvas edge); `signal=none` hides the Wi-Fi glyph in the status bar.
+  the wifi-off badge is a 330 px circle at left −100 / top 540 (bleeds off
+  the canvas edge; 168 px glyph); `signal=none` hides the Wi-Fi glyph in the status bar.
 - Captures: `~/.hermes/cache/scratch/des2/mock/v2-*.png`, taken 31 Dec 2026
   from the local dev server after re-running `pb-shots/seed.py` (fresh
   relative dates) and after the habits-first change. The seed now backdates
