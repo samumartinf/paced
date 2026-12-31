@@ -1,7 +1,7 @@
 # App Store & Play screenshot refresh — design spec
 
-**Status:** produced — the six en-GB panels are committed under
-`docs/store-screenshots/` (see "Produced set" below); es-ES is still to do.
+**Status:** produced — the v2 set is the current store set for both stores
+(`docs/store-screenshots/`, see §2b); es-ES is still to do.
 **Why.** The current store screenshots (iPhone 6.7" light/dark task + habit,
 Sep 2025) are plain app captures: they read as "generic task app", predate the
 Today view, dark-mode fix, widgets and the new icon, and none of them says what
@@ -39,20 +39,44 @@ those can replace the composed status bar for every panel.
 The panels used for the review live at
 `~/.hermes/cache/scratch/paced-shots-2026-12-29/` (`p1.png` … `p6.png`).
 
-## 2b. Produced set (30 Dec 2026, indigo build)
+## 2b. Produced set — the current store set (v2, 31 Dec 2026)
 
-Both stores, en-GB, committed so the exact bytes that were uploaded are
-versioned:
+The set from the competitor review (`screenshots-competitor-review.md`) and the
+B-direction prototype: a full-sentence caption with an accent second line, the
+phone tilted −5°, a floating "Today" card on panel 1 and a wifi-off badge on
+panel 4. Captured after the Today view change that puts Habits first (PR #182),
+so panel 1 shows habits at the top.
 
-| Store     | Size        | Template                                                                             | Files                                                                                           |
-| --------- | ----------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| App Store | 1290 × 2796 | `docs/marketing/screenshot-template.html` (iPhone 6.7", Dynamic Island)              | `docs/store-screenshots/app-store/en-GB/01-know-whats-next.png` … `06-dark-mode-done-right.png` |
-| Play      | 1080 × 2400 | `docs/marketing/screenshot-template-play.html` (Android status bar, no iPhone frame) | `docs/store-screenshots/play/en-GB/01-know-whats-next.png` … `06-dark-mode-done-right.png`      |
+Both stores, en-GB, committed so the exact bytes uploaded are versioned:
 
-The six file names carry the caption order (`01`–`06` are the panels in the
-table above). Same captions and screen captures in both sets — rendered from
-the template with `?c1=&c2=&img=&dark=` (Playwright, 1× DPR, 600 ms settle).
-es-ES panels are not produced yet; both store listings are en-GB only.
+| Store     | Size        | Template                                                                                            | Files                                                                                            |
+| --------- | ----------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| App Store | 1290 × 2796 | `docs/marketing/screenshot-template-v2.html` (iPhone 6.7" frame, Dynamic Island)                    | `docs/store-screenshots/app-store/en-GB/01-habits-and-tasks.png` … `06-dark-mode-done-right.png` |
+| Play      | 1080 × 2400 | `docs/marketing/screenshot-template-v2-play.html` (Android status bar, no island; v2 scaled ×0.837) | `docs/store-screenshots/play/en-GB/01-habits-and-tasks.png` … `06-dark-mode-done-right.png`      |
+
+| #   | Caption                           | Screen                                                                                 |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------- |
+| 1   | **Habits + tasks.** / _One app._  | Today view (habits first) + floating card "TODAY · 1 overdue · 2 due today"            |
+| 2   | **Habits that** / _stick._        | Habits tab, **cards view** — 20-week heat grids per habit                              |
+| 3   | **Every task,** / _in its place._ | Tasks tab                                                                              |
+| 4   | **Offline** / _first._            | Today view with the "You're offline" banner + wifi-off badge, status bar without Wi-Fi |
+| 5   | **Your data** / _stays yours._    | Settings                                                                               |
+| 6   | **Dark mode,** / _done right._    | Today view, dark mode                                                                  |
+
+- Template v2 params:
+  `?c1=&c2=&img=&screen=light|dark[&card=Title|row 1|row 2][&icon=wifi-off][&signal=none]`.
+  Caption 132 px (auto-shrunk to fit 1290), phone 940 px wide tilted −5°,
+  floating card at right/1770 +3°, wifi-off badge a 330 px circle at left −100 /
+  top 540 that bleeds off the canvas edge (168 px glyph), `signal=none` hides
+  the Wi-Fi glyph in the composed status bar. The Play template is the same
+  design at 1080 × 2400 (caption 112 px, phone 790 px, badge 276 px).
+- Captures: `~/.hermes/cache/scratch/des2/mock/v2-*.png`, taken 31 Dec 2026 from
+  the local dev server after re-running `pb-shots/seed.py` (fresh relative
+  dates) and after the habits-first change. The seed backdates each habit
+  `startDate` 140 days and writes 140 days of completions so the cards-view heat
+  grids are full (45 days left half the grid empty).
+- Still missing: the widgets panel (needs a real iOS Simulator home-screen
+  capture — no simulator device installed yet) and es-ES.
 
 ### 2c. iPad + Play tablet (31 Dec 2026)
 
@@ -71,40 +95,15 @@ the 1640 × 2360 captures upscaled ×1.26 with `sips` (the two habit panels are
 native 2064 × 2752); the 11" habit panels are the same captures downscaled to
 1640 × 2360.
 
-### 2d. v2 set — indigo dark, upgraded (31 Dec 2026)
+### 2d. Superseded: the first indigo set (30 Dec 2026)
 
-The set from the competitor review (`screenshots-competitor-review.md`) and
-the B-direction prototype: a full-sentence caption with an accent second
-line, the phone tilted −5°, and on panel 1 a floating "Today" card that
-breaks the frame. Captured after the Today view change that puts Habits
-first (PR #182), so the panel 1 screen shows habits at the top.
-
-| #   | Caption                           | Screen                                                                                 |
-| --- | --------------------------------- | -------------------------------------------------------------------------------------- |
-| 1   | **Habits + tasks.** / _One app._  | Today view (habits first) + floating card "TODAY · 1 overdue · 2 due today"            |
-| 2   | **Habits that** / _stick._        | Habits tab, **cards view** — 20-week heat grids per habit                              |
-| 3   | **Every task,** / _in its place._ | Tasks tab                                                                              |
-| 4   | **Offline** / _first._            | Today view with the "You're offline" banner + wifi-off badge, status bar without Wi-Fi |
-| 5   | **Your data** / _stays yours._    | Settings                                                                               |
-| 6   | **Dark mode,** / _done right._    | Today view, dark mode                                                                  |
-
-- Files: `docs/store-screenshots/v2/app-store/en-GB/01-habits-and-tasks.png`,
-  `02-habits-that-stick.png`, `03-every-task-in-its-place.png`,
-  `04-offline-first.png`, `05-your-data-stays-yours.png`,
-  `06-dark-mode-done-right.png` (1290 × 2796).
-- Template: `docs/marketing/screenshot-template-v2.html` — params
-  `?c1=&c2=&img=&screen=light|dark[&card=Title|row 1|row 2][&icon=wifi-off][&signal=none]`.
-  Caption 132 px, auto-shrunk to fit the 1290 canvas; phone 940 px wide, −5°
-  tilt (bbox 463 → 2683, inside 2796); floating card at right/1770, +3°;
-  the wifi-off badge is a 330 px circle at left −100 / top 540 (bleeds off
-  the canvas edge; 168 px glyph); `signal=none` hides the Wi-Fi glyph in the status bar.
-- Captures: `~/.hermes/cache/scratch/des2/mock/v2-*.png`, taken 31 Dec 2026
-  from the local dev server after re-running `pb-shots/seed.py` (fresh
-  relative dates) and after the habits-first change. The seed now backdates
-  each habit `startDate` 140 days and writes 140 days of completions so the
-  cards-view heat grids are full (45 days left half the grid empty).
-- Still missing: the widgets panel (needs a real iOS Simulator home-screen
-  capture — no simulator device installed yet) and es-ES.
+The v1 indigo panels (`01-know-whats-next` … `06-dark-mode-done-right`, from
+`docs/marketing/screenshot-template.html` / `screenshot-template-play.html`)
+were uploaded to both stores on 31 Dec and are what App Store 0.1.51 was
+submitted with. They were replaced by the v2 set (2b) the same day — the bytes
+live in git history (PR #179) and the v1 templates stay for reference. Swapping
+the App Store version to v2 needs 0.1.51 out of review (ASC blocks screenshot
+edits while a version is waiting for review).
 
 ## 3. Play Store version
 
