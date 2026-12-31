@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap"
+			rel="stylesheet"
+		/>
+		<!--
+			Google Play variant of screenshot-template-v2.html: 1080 x 2400 (9:20),
+			Android status bar (no Dynamic Island), same dark indigo look.
+			Everything is scaled 1080/1290 = 0.837 from the iOS template.
+
+			Params:
+			  c1, c2    caption line 1 (plain) and line 2 (accent colour)
+			  img       screen capture file (absolute path)
+			  screen    light|dark — colours the composed status bar to match the capture
+			  card      optional "Title|row 1|row 2" — renders the floating card
+			  icon      optional "wifi-off" — round no-signal badge (offline panel)
+			  signal    optional "none" — hides the Wi-Fi glyph in the status bar
+			Render at 1080x2400, DPR 1 (see docs/marketing/screenshots.md §2d).
+		-->
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				width: 1080px;
+				height: 2400px;
+				overflow: hidden;
+				font-family:
+					'Inter',
+					-apple-system,
+					'Helvetica Neue',
+					sans-serif;
+			}
+			body {
+				position: relative;
+				color: #fff;
+				background:
+					radial-gradient(circle at 18% 6%, rgba(67, 56, 202, 0.42), transparent 48%),
+					radial-gradient(circle at 85% 96%, rgba(99, 102, 241, 0.32), transparent 46%),
+					linear-gradient(165deg, #0b1020 0%, #131235 52%, #1e1b4b 100%);
+			}
+			.caption {
+				position: relative;
+				z-index: 2;
+				padding: 92px 54px 0;
+				text-align: center;
+				font-weight: 900;
+				font-size: 112px;
+				line-height: 0.95;
+				letter-spacing: -0.035em;
+			}
+			.caption div {
+				display: block;
+			}
+			.caption em {
+				font-style: normal;
+				color: #a5b4fc;
+			}
+
+			.phone {
+				position: absolute;
+				left: 50%;
+				top: 418px;
+				width: 790px;
+				transform: translateX(-50%) rotate(-5deg);
+				transform-origin: 50% 50%;
+				border-radius: 74px;
+				overflow: hidden;
+				background: #fff;
+				border: 3px solid rgba(255, 255, 255, 0.16);
+				box-shadow:
+					0 80px 180px rgba(0, 0, 0, 0.6),
+					0 0 120px rgba(67, 56, 202, 0.25);
+			}
+			.statusbar {
+				position: relative;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				height: 97px;
+				padding: 5px 48px 0 52px;
+				font-weight: 600;
+				font-size: 33px;
+				letter-spacing: 0.01em;
+				background: #fff;
+				color: #0b0b0c;
+			}
+			.statusbar.dark {
+				background: #09090b;
+				color: #ffffff;
+			}
+			.status-icons {
+				display: flex;
+				align-items: center;
+				gap: 13px;
+			}
+			.status-icons svg {
+				display: block;
+			}
+			.phone img {
+				display: block;
+				width: 100%;
+			}
+
+			/* floating summary card, breaks the phone frame */
+			.floatcard {
+				position: absolute;
+				right: 22px;
+				top: 1480px;
+				width: 408px;
+				padding: 28px 32px 30px;
+				border-radius: 37px;
+				transform: rotate(3deg);
+				z-index: 3;
+				display: none;
+				background: rgba(18, 20, 50, 0.92);
+				border: 1.5px solid rgba(255, 255, 255, 0.16);
+				box-shadow: 0 44px 90px rgba(0, 0, 0, 0.55);
+				backdrop-filter: blur(12px);
+			}
+			.floatcard.on {
+				display: block;
+			}
+			.floatcard .fc-title {
+				font-weight: 800;
+				font-size: 28px;
+				letter-spacing: 0.02em;
+				text-transform: uppercase;
+				opacity: 0.62;
+				margin-bottom: 18px;
+			}
+			.floatcard .fc-row {
+				display: flex;
+				align-items: center;
+				gap: 17px;
+				font-weight: 700;
+				font-size: 40px;
+				letter-spacing: -0.02em;
+				line-height: 1.35;
+			}
+			.floatcard .dot {
+				width: 18px;
+				height: 18px;
+				border-radius: 50%;
+				flex: none;
+			}
+			.floatcard .dot.red {
+				background: #ef4444;
+			}
+			.floatcard .dot.indigo {
+				background: #6366f1;
+			}
+
+			/* round status badge (e.g. the wifi-off "no signal" glyph for Offline first) */
+			.badge {
+				position: absolute;
+				left: -84px;
+				top: 452px;
+				width: 276px;
+				height: 276px;
+				border-radius: 50%;
+				display: none;
+				align-items: center;
+				justify-content: center;
+				transform: rotate(-6deg);
+				z-index: 3;
+				background: rgba(18, 20, 50, 0.92);
+				border: 1.5px solid rgba(255, 255, 255, 0.16);
+				box-shadow: 0 44px 90px rgba(0, 0, 0, 0.55);
+				backdrop-filter: blur(12px);
+				color: #a5b4fc;
+			}
+			.badge.on {
+				display: flex;
+			}
+			.badge svg {
+				width: 140px;
+				height: 140px;
+				display: block;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="caption" id="caption"></div>
+		<div class="phone" id="phone">
+			<div class="statusbar" id="statusbar">
+				<span>9:41</span>
+				<div class="status-icons">
+					<svg width="64" height="44" viewBox="0 0 64 44" fill="currentColor">
+						<rect x="2" y="28" width="10" height="14" rx="2" />
+						<rect x="18" y="21" width="10" height="21" rx="2" />
+						<rect x="34" y="13" width="10" height="29" rx="2" />
+						<rect x="50" y="4" width="10" height="38" rx="2" />
+					</svg>
+					<svg
+						id="wifi"
+						width="58"
+						height="40"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+					>
+						<path d="M12 20h.01" />
+						<path d="M2 8.82a15 15 0 0 1 20 0" />
+						<path d="M5 12.86a10 10 0 0 1 14 0" />
+						<path d="M8.5 16.43a5 5 0 0 1 7 0" />
+					</svg>
+					<svg width="78" height="40" viewBox="0 0 78 40" fill="none">
+						<rect
+							x="3"
+							y="3"
+							width="60"
+							height="34"
+							rx="10"
+							stroke="currentColor"
+							stroke-width="3.4"
+							fill="none"
+						/>
+						<rect x="9" y="9" width="44" height="22" rx="5" fill="currentColor" />
+						<path d="M68 13 v14 a4 4 0 0 0 0 -14z" fill="currentColor" opacity="0.5" />
+					</svg>
+				</div>
+			</div>
+			<img id="screen" alt="" />
+		</div>
+
+		<div class="floatcard" id="floatcard">
+			<div class="fc-title" id="fc-title"></div>
+			<div class="fc-row"><span class="dot red"></span><span id="fc-r1"></span></div>
+			<div class="fc-row"><span class="dot indigo"></span><span id="fc-r2"></span></div>
+		</div>
+
+		<div class="badge" id="badge">
+			<svg
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.9"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M12 20h.01" />
+				<path d="M8.5 16.429a5 5 0 0 1 7 0" />
+				<path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+				<path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+				<path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+				<path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+				<path d="m2 2 20 20" />
+			</svg>
+		</div>
+
+		<script>
+			const p = new URLSearchParams(location.search);
+
+			// caption: two lines, the second in the accent colour, shrunk to fit the canvas
+			const cap = document.getElementById('caption');
+			const l1 = document.createElement('div');
+			l1.textContent = p.get('c1') || '';
+			const l2 = document.createElement('em');
+			l2.textContent = p.get('c2') || '';
+			cap.append(l1, l2);
+			const fit = () => {
+				let size = 112;
+				cap.style.fontSize = size + 'px';
+				while (cap.scrollWidth > cap.clientWidth && size > 58) {
+					size -= 2;
+					cap.style.fontSize = size + 'px';
+				}
+			};
+			fit();
+			document.fonts.ready.then(fit);
+
+			// screen capture + status bar colour to match it
+			document.getElementById('screen').src = 'file://' + p.get('img');
+			if (p.get('screen') === 'dark') document.getElementById('statusbar').classList.add('dark');
+
+			// optional floating card: "Title|row 1|row 2"
+			const card = p.get('card');
+			if (card) {
+				const [title = '', r1 = '', r2 = ''] = card.split('|');
+				document.getElementById('fc-title').textContent = title;
+				document.getElementById('fc-r1').textContent = r1;
+				document.getElementById('fc-r2').textContent = r2;
+				document.getElementById('floatcard').classList.add('on');
+			}
+
+			// optional status badge: &icon=wifi-off (the "no signal" glyph)
+			if (p.get('icon') === 'wifi-off') document.getElementById('badge').classList.add('on');
+			// &signal=none drops the Wi-Fi glyph from the composed status bar (offline panel)
+			if (p.get('signal') === 'none') document.getElementById('wifi').style.display = 'none';
+		</script>
+	</body>
+</html>
