@@ -76,14 +76,26 @@ if (names.length === 0) throw new Error('no icons found in habit-icons.ts');
 
 const written = [];
 const expectedDirs = new Set();
+const CHECK = process.argv.includes('--check');
+const drift = [];
+const rel = (p) => path.relative(root, p);
+
+function writeIfChanged(file, content) {
+	if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
+	if (CHECK) {
+		drift.push(rel(file));
+		return;
+	}
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, content);
+}
 
 for (const name of names) {
 	const k = kebab(name);
 	expectedDirs.add(`lucide-${k}.imageset`);
 	const dir = path.join(ASSETS_DIR, `lucide-${k}.imageset`);
-	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(path.join(dir, `lucide-${k}.svg`), svgFor(k));
-	fs.writeFileSync(path.join(dir, 'Contents.json'), contentsJson(k));
+	writeIfChanged(path.join(dir, `lucide-${k}.svg`), svgFor(k));
+	writeIfChanged(path.join(dir, 'Contents.json'), contentsJson(k));
 	written.push(k);
 }
 
@@ -92,7 +104,8 @@ const removed = [];
 for (const entry of fs.readdirSync(ASSETS_DIR)) {
 	if (!entry.startsWith('lucide-') || !entry.endsWith('.imageset')) continue;
 	if (!expectedDirs.has(entry)) {
-		fs.rmSync(path.join(ASSETS_DIR, entry), { recursive: true, force: true });
+		if (CHECK) drift.push(`${rel(path.join(ASSETS_DIR, entry))}/ (stale)`);
+		else fs.rmSync(path.join(ASSETS_DIR, entry), { recursive: true, force: true });
 		removed.push(entry.replace('.imageset', ''));
 	}
 }
@@ -117,9 +130,19 @@ const block = `    private static let assets: [String: String] = [\n${lines.join
 const swift = fs.readFileSync(SWIFT, 'utf8');
 const re = /\n    private static let assets: \[String: String\] = \[[\s\S]*?\n    \]/;
 if (!re.test(swift)) throw new Error('assets dictionary not found in WidgetViews.swift');
-fs.writeFileSync(SWIFT, swift.replace(re, `\n${block}`));
+writeIfChanged(SWIFT, swift.replace(re, `\n${block}`));
 
-console.log(
-	`${written.length} iconsets written, ${removed.length} removed${removed.length ? ` (${removed.join(', ')})` : ''}, ` +
-		`${entries.size} Swift asset mappings (${names.length} icons)`
-);
+if (CHECK) {
+	if (drift.length > 0) {
+		console.error(
+			`Habit icon assets are out of date with HABIT_ICONS (${drift.length} file(s)):\n  ${drift.join('\n  ')}\nRun \`pnpm run gen:icons\` and commit the result.`
+		);
+		process.exit(1);
+	}
+	console.log(`Habit icon assets in sync (${names.length} icons, ${entries.size} widget mappings)`);
+} else {
+	console.log(
+		`${written.length} iconsets written, ${removed.length} removed${removed.length ? ` (${removed.join(', ')})` : ''}, ` +
+			`${entries.size} Swift asset mappings (${names.length} icons)`
+	);
+}
