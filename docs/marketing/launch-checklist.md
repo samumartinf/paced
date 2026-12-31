@@ -34,6 +34,8 @@ Companion docs: `docs/marketing/screenshots.md`,
 - [ ] **[S+H] New screenshot set** — 6 panels, template and captions in
       `docs/marketing/screenshots.md`; capture in the Simulator, compose,
       check at 300 px, upload to ASC and Play; es-ES set too.
+      → en-GB done (30 Dec, indigo): `docs/store-screenshots/{app-store,play}/en-GB/`,
+      swapped on the 0.1.51 version + Play listing; es-ES still to do.
 - [ ] **[S+H] App Store preview video (optional)** — 15–30 s, real app
       screen capture only (Screen Studio or free Simulator + ffmpeg path,
       see `video-tools.md`).

@@ -1,6 +1,7 @@
 # App Store & Play screenshot refresh — design spec
 
-**Status:** draft for sign-off — 29 Dec 2026.
+**Status:** produced — the six en-GB panels are committed under
+`docs/store-screenshots/` (see "Produced set" below); es-ES is still to do.
 **Why.** The current store screenshots (iPhone 6.7" light/dark task + habit,
 Sep 2025) are plain app captures: they read as "generic task app", predate the
 Today view, dark-mode fix, widgets and the new icon, and none of them says what
@@ -37,6 +38,21 @@ those can replace the composed status bar for every panel.
 
 The panels used for the review live at
 `~/.hermes/cache/scratch/paced-shots-2026-12-29/` (`p1.png` … `p6.png`).
+
+## 2b. Produced set (30 Dec 2026, indigo build)
+
+Both stores, en-GB, committed so the exact bytes that were uploaded are
+versioned:
+
+| Store     | Size        | Template                                                                             | Files                                                                                           |
+| --------- | ----------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| App Store | 1290 × 2796 | `docs/marketing/screenshot-template.html` (iPhone 6.7", Dynamic Island)              | `docs/store-screenshots/app-store/en-GB/01-know-whats-next.png` … `06-dark-mode-done-right.png` |
+| Play      | 1080 × 2400 | `docs/marketing/screenshot-template-play.html` (Android status bar, no iPhone frame) | `docs/store-screenshots/play/en-GB/01-know-whats-next.png` … `06-dark-mode-done-right.png`      |
+
+The six file names carry the caption order (`01`–`06` are the panels in the
+table above). Same captions and screen captures in both sets — rendered from
+the template with `?c1=&c2=&img=&dark=` (Playwright, 1× DPR, 600 ms settle).
+es-ES panels are not produced yet; both store listings are en-GB only.
 
 ## 3. Play Store version
 
