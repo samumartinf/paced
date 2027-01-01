@@ -12,11 +12,13 @@ file in the same PR as the change it describes.
 | "lock screen widgets"                                         | `PacedWidget.swift` ships `.systemSmall/.systemMedium/.systemLarge` home-screen widgets only. Say "widgets" (home screen), not lock screen. |
 | Any user-count ("thousands of users")                         | Removed from the landing footer (TRUTH-1). Keep it out of listings too.                                                                     |
 
-## Status (28 December 2026)
+## Status (1 January 2027)
 
 - **Google Play** — applied via the Play Developer API with the release service
   account: short description below, and the MCP paragraph in the full
-  description. Read back after commit to confirm.
+  description. Read back after commit to confirm. The full description was
+  rewritten on 1 Jan 2027: the old emoji-heading text (🌍 📊 🤖 ✅ 📋 🔔 📈 ✨)
+  is replaced by the App Store copy above.
 - **App Store** — the live version (0.1.30) cannot be edited while
   `READY_FOR_SALE`, so the corrected copy lives in the **0.1.47 draft**
   (`PREPARE_FOR_SUBMISSION`, build 0.1.47 attached, export compliance
@@ -32,10 +34,33 @@ Short description (72 chars, applied):
 
 > Habits, tasks and projects that sync across every device — with your AI.
 
-Full description — paragraph that replaced the "first MCP app" line:
+Full description (en-GB) — rewritten 1 Jan 2027 to the App Store copy: no emoji
+in the section headings, current features (habit schedules, XS–XL sizes,
+read-only MCP tokens):
 
-> Paced works with Claude and other AI assistants through MCP (Model Context
-> Protocol), so you can ask your assistant about your habits and tasks.
+```
+One app. Every device. Always in sync.
+
+Paced combines habit tracking and task management into one beautiful, focused experience. Whether you're building a morning routine, managing work projects, or just trying to drink more water — Paced keeps everything in one place, synced across all your devices.
+
+HABITS THAT STICK
+Track daily and weekly habits with flexible schedules — every day, specific days, a number of times a week, or monthly. Visual streaks keep you motivated — don't break the chain. Colour-coded categories, custom icons, and completion arcs make your progress visible at a glance.
+
+TASKS, ACTUALLY ORGANISED
+Kanban boards, priority levels (XS–XL sizing), due dates, and projects. Drag and drop to reorder. Filter by project or priority. Archive done tasks in one tap. It's task management that stays out of your way.
+
+PRIVATE BY DESIGN
+Your data lives in PocketBase — self-host it and it stays entirely under your control. No third-party analytics, no tracking, no ads.
+
+EVERYWHERE YOU ARE
+Native iOS, Android, desktop (macOS/Windows/Linux), and web. Offline-ready — log habits on the Tube, syncs when you're back online.
+
+WORKS WITH YOUR AI ASSISTANT
+Paced works with Claude and other AI assistants through MCP (Model Context Protocol), so you can ask your assistant about your habits and tasks. Generate a token in Settings → Connect AI — including a read-only option.
+
+MADE FOR HUMANS
+Home screen widgets, dark mode, haptic feedback, and thoughtful micro-interactions. Not another corporate productivity tool — built by an indie developer who actually uses it.
+```
 
 ## App Store
 
