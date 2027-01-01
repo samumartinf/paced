@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap"
+			rel="stylesheet"
+		/>
+		<!--
+			Google Play feature graphic, v2 (Dec 2026) — 1024 x 500, the same dark
+			indigo language as screenshot-template-v2.html: dot-grid tile + wordmark,
+			accent caption, tilted phone with the Today capture.
+
+			Params:
+			  c1, c2  caption lines (c2 in the accent colour)
+			  sub     small line under the caption
+			  img     screen capture file (absolute path)
+			Render at 1024x500, DPR 1 (see docs/marketing/screenshots.md §2e).
+		-->
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				width: 1024px;
+				height: 500px;
+				overflow: hidden;
+				font-family:
+					'Inter',
+					-apple-system,
+					'Helvetica Neue',
+					sans-serif;
+			}
+			body {
+				position: relative;
+				color: #fff;
+				background:
+					radial-gradient(circle at 16% 8%, rgba(67, 56, 202, 0.42), transparent 50%),
+					radial-gradient(circle at 92% 94%, rgba(99, 102, 241, 0.32), transparent 46%),
+					linear-gradient(165deg, #0b1020 0%, #131235 52%, #1e1b4b 100%);
+			}
+			.brand {
+				position: absolute;
+				left: 56px;
+				top: 46px;
+				display: flex;
+				align-items: center;
+				gap: 18px;
+			}
+			.tile {
+				width: 92px;
+				height: 92px;
+				border-radius: 22px;
+				background: #4338ca;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				box-shadow:
+					0 18px 40px rgba(0, 0, 0, 0.45),
+					0 0 60px rgba(67, 56, 202, 0.35);
+			}
+			.tile svg {
+				width: 64px;
+				height: 64px;
+				display: block;
+				color: #fff;
+			}
+			.name {
+				font-weight: 900;
+				font-size: 46px;
+				letter-spacing: -0.03em;
+			}
+			.head {
+				position: absolute;
+				left: 56px;
+				top: 168px;
+				width: 560px;
+				font-weight: 900;
+				font-size: 70px;
+				line-height: 0.98;
+				letter-spacing: -0.035em;
+			}
+			.head div,
+			.head em {
+				display: block;
+			}
+			.head em {
+				font-style: normal;
+				color: #a5b4fc;
+			}
+			.sub {
+				position: absolute;
+				left: 58px;
+				top: 356px;
+				font-weight: 600;
+				font-size: 27px;
+				letter-spacing: -0.01em;
+				color: rgba(255, 255, 255, 0.62);
+			}
+			.phone {
+				position: absolute;
+				right: 54px;
+				top: 66px;
+				width: 358px;
+				border-radius: 48px;
+				overflow: hidden;
+				transform: rotate(-6deg);
+				transform-origin: 50% 50%;
+				border: 2px solid rgba(255, 255, 255, 0.16);
+				box-shadow:
+					0 50px 110px rgba(0, 0, 0, 0.6),
+					0 0 90px rgba(67, 56, 202, 0.25);
+				background: #fff;
+			}
+			.phone img {
+				display: block;
+				width: 100%;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="brand">
+			<div class="tile">
+				<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+					<circle cx="17.5" cy="17.5" r="5.4" />
+					<circle cx="32" cy="17.5" r="5.4" />
+					<circle cx="46.5" cy="17.5" r="5.4" />
+					<circle cx="17.5" cy="32" r="5.4" />
+					<circle cx="32" cy="32" r="5.4" />
+					<circle cx="17.5" cy="46.5" r="5.4" />
+					<g opacity="0.32">
+						<circle cx="46.5" cy="32" r="5.4" />
+						<circle cx="32" cy="46.5" r="5.4" />
+						<circle cx="46.5" cy="46.5" r="5.4" />
+					</g>
+				</svg>
+			</div>
+			<div class="name">Paced</div>
+		</div>
+
+		<div class="head" id="head">
+			<div id="c1"></div>
+			<em id="c2"></em>
+		</div>
+		<div class="sub" id="sub"></div>
+
+		<div class="phone"><img id="screen" alt="" /></div>
+
+		<script>
+			const p = new URLSearchParams(location.search);
+			document.getElementById('c1').textContent = p.get('c1') || '';
+			document.getElementById('c2').textContent = p.get('c2') || '';
+			document.getElementById('sub').textContent = p.get('sub') || '';
+			document.getElementById('screen').src = 'file://' + p.get('img');
+		</script>
+	</body>
+</html>

@@ -105,6 +105,33 @@ live in git history (PR #179) and the v1 templates stay for reference. Swapping
 the App Store version to v2 needs 0.1.51 out of review (ASC blocks screenshot
 edits while a version is waiting for review).
 
+### 2e. Play listing art (Jan 2027)
+
+| Asset           | Size                          | File                                                  |
+| --------------- | ----------------------------- | ----------------------------------------------------- |
+| App icon        | 512 × 512 PNG, RGB (no alpha) | `docs/store-assets/play/icon-512.png`                 |
+| Feature graphic | 1024 × 500 PNG                | `docs/store-assets/play/feature-graphic-1024x500.png` |
+
+The icon is the indigo dot-grid artwork (same pixels as `static/ios/1024.png`
+and `static/android/android-launchericon-512-512.png`), flattened to RGB with
+`ffmpeg -i static/android/android-launchericon-512-512.png -vf format=rgb24 -pix_fmt rgb24`
+because Play wants an opaque 32-bit PNG. The feature graphic is rendered from
+`docs/marketing/feature-graphic.html?c1=Habits + tasks.&c2=One app.&sub=Offline first · Your data stays yours&img=<v2-dashboard-light capture>`
+at 1024 × 500, DPR 1: dot-grid tile + wordmark, accent caption, tilted phone
+with the Today capture. Both upload by hand in Play Console (the Play API has
+no endpoint for the icon or the feature graphic).
+
+### 2f. App Store live-listing swap — Product Page Optimization (Jan 2027)
+
+0.1.51 went live with the v1 indigo panels, and ASC locks a version's
+screenshots once it is Ready for Sale — so the v2 set goes out through a
+**Product Page Optimization** experiment on 0.1.51 (no new build):
+`appStoreVersionExperiments` "v2 store screenshots" (`trafficProportion` 50),
+treatment "v2 screenshots" (en-GB) carrying the v2 iPhone 6.7" panels plus the
+iPad 11"/13" sets, submitted for review 1 Jan 2027. When approved, promote the
+treatment onto the product page (`POST /v1/appStoreVersionPromotions` with
+`appStoreVersion` + `appStoreVersionExperimentTreatment`).
+
 ## 3. Play Store version
 
 Play has its own rules: phone screenshots 1080 × 1920 (or 1080 × 2400), up to

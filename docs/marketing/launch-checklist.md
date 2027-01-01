@@ -43,6 +43,8 @@ Companion docs: `docs/marketing/screenshots.md`,
 - [ ] **[S+H] Landing/YouTube demo video** — 30–60 s of the core loop
       (Today → complete → add task → offline → widget).
 - [ ] **[S] Play feature graphic** (1024 × 500) refreshed with the Today screen.
+      → v2 art ready in `docs/store-assets/play/feature-graphic-1024x500.png` (+ `icon-512.png`
+      for the new app icon); upload both by hand in Play Console.
 - [ ] **[H] Landing image swap** — hero mock and DeviceShowcase use the new
       Today captures (light + dark); `docs/screenshots/` refreshed.
 - [ ] **[S] Social card / OG image** matches the new hero.
