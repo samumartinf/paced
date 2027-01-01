@@ -47,17 +47,17 @@
 		<Input placeholder={m.aware_misty_chicken_climb()} bind:value={search} class="mb-2" />
 	</div>
 
-	<!-- Scrollable icon grid -->
-	<div class="scrollbar-hide max-h-64 overflow-y-auto">
-		<div
-			class="grid h-auto grid-cols-6 items-center justify-center gap-2 sm:grid-cols-8 sm:gap-1.5 md:grid-cols-10"
-		>
+	<!-- Scrollable icon grid: vertical scroll only — the column count follows the
+	     container width (auto-fill, 2.5rem min) so the grid can never poke out
+	     sideways inside the narrow habit dialog. -->
+	<div class="scrollbar-hide max-h-64 overflow-y-auto overflow-x-hidden">
+		<div class="grid h-auto grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] items-center gap-2">
 			{#each matches as icon (icon.name)}
 				<Button
 					variant="secondary"
 					size="icon"
-					class="flex aspect-square items-center justify-center rounded-lg p-2
-            {selectedIcon === icon.name ? 'bg-background' : ' bg-background'}"
+					class="aspect-square h-auto w-full items-center justify-center rounded-lg p-2
+            {selectedIcon === icon.name ? 'bg-background ring-2 ring-primary' : 'bg-background'}"
 					onclick={() => onSelectIcon(icon.name)}
 					aria-label={icon.name}
 				>
