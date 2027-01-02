@@ -40,6 +40,17 @@ async function queueWrite(
 	await syncQueue.enqueue({ op, table, recordId, payload, timestamp: Date.now() });
 }
 
+/**
+ * Unique id for one habit tick (SYNC-9). The complete route saves it with the
+ * increment in the same transaction: a retried send (lost reply, crash, resend)
+ * finds the id and returns the day's record without adding again.
+ */
+function newOpId(): string {
+	const c = (globalThis as { crypto?: Crypto }).crypto;
+	if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+	return `op-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 // Shared projects are visible to the people listed in `sharedWith`
 // (emails), mirroring the PocketBase list rules. Offline reads must apply
 // the same visibility rules as the server or collaborators lose access to
@@ -328,7 +339,8 @@ export const dataLayer = {
 			});
 			await queueWrite('increment', 'habit_completions', existingCompletion.id, {
 				habitId,
-				localDate: date
+				localDate: date,
+				opId: newOpId()
 			});
 			await triggerDrain();
 			return (await db.habitCompletions.get(existingCompletion.id)) ?? existingCompletion;

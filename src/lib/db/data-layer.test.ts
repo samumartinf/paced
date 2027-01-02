@@ -521,7 +521,8 @@ describe('dataLayer', () => {
 					op: 'increment',
 					table: 'habit_completions',
 					recordId: 'c1',
-					payload: { habitId: 'h1', localDate: '2024-01-15' }
+					// opId makes the tick idempotent on retry (SYNC-9)
+					payload: { habitId: 'h1', localDate: '2024-01-15', opId: expect.any(String) }
 				})
 			);
 			expect(triggerDrain).toHaveBeenCalledTimes(1);

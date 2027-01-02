@@ -33,6 +33,10 @@ routerAdd(
 			return e.json(400, { error: "invalid_date" });
 		}
 
+		// SYNC-9: optional operation id (older app versions send none). The same id
+		// is saved with the increment, so a retried tick does not add a second time.
+		const opId = String(body.opId || "").slice(0, 64);
+
 		let habit;
 		try {
 			habit = $app.findRecordById("habits", habitId);
@@ -90,6 +94,28 @@ routerAdd(
 				}
 			}
 
+			if (opId) {
+				let prior = [];
+				try {
+					prior = txApp.findRecordsByFilter(
+						"habit_completion_ops",
+						"userId = {:userId} && opId = {:opId}",
+						"",
+						1,
+						0,
+						{ userId: userId, opId: opId }
+					);
+				} catch (err) {
+					prior = [];
+				}
+				if (prior.length > 0) {
+					// Already applied: hand back the day's row as it stands (null if the
+					// day has since been reset), without touching the count.
+					result = existing;
+					return;
+				}
+			}
+
 			if (existing) {
 				const next = (Number(existing.get("completionCount")) || 0) + 1;
 				existing.set("completionCount", next);
@@ -107,9 +133,42 @@ routerAdd(
 				txApp.save(record);
 				result = record;
 			}
+
+			if (opId) {
+				const ops = txApp.findCollectionByNameOrId("habit_completion_ops");
+				const op = new Record(ops);
+				op.set("userId", userId);
+				op.set("opId", opId);
+				txApp.save(op);
+			}
 		});
 
 		return e.json(200, result);
 	},
 	$apis.requireAuth("users")
 );
+
+// SYNC-9: prune operation ids older than 90 days — far beyond any realistic
+// offline period, so a replay can still be recognised while it matters.
+cronAdd("habit_completion_ops_prune", "0 4 * * *", () => {
+	try {
+		const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+			.toISOString()
+			.replace("T", " ");
+		const old = $app.findRecordsByFilter(
+			"habit_completion_ops",
+			'created < "' + cutoff + '"',
+			"",
+			500,
+			0
+		);
+		for (let i = 0; i < old.length; i++) {
+			$app.delete(old[i]);
+		}
+		if (old.length > 0) {
+			console.log("habit_completion_ops_prune: deleted " + old.length + " rows");
+		}
+	} catch (err) {
+		console.error("habit_completion_ops_prune failed:", err);
+	}
+});

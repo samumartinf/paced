@@ -179,6 +179,68 @@ describe('SyncEngine', () => {
 			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(7);
 		});
 
+		it('sends the tick opId so a retried increment is idempotent (SYNC-9)', async () => {
+			const item = {
+				id: 9,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: { habitId: 'h1', localDate: '2026-12-27', opId: 'op-abc' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const sendSpy = vi.mocked(pb.send);
+			sendSpy.mockClear();
+			sendSpy.mockResolvedValue({
+				id: 'c1',
+				habitId: 'h1',
+				userId: 'u1',
+				localDate: '2026-12-27 00:00:00.000Z',
+				completionCount: 1
+			} as any);
+
+			await engine.drainOutbox();
+
+			expect(sendSpy).toHaveBeenCalledWith('/api/paced/habits/h1/complete', {
+				method: 'POST',
+				body: { localDate: '2026-12-27', opId: 'op-abc' }
+			});
+		});
+
+		it('a tick from an older queue item (no opId) still posts just the date', async () => {
+			const item = {
+				id: 10,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: { habitId: 'h1', localDate: '2026-12-27' },
+				timestamp: 1000,
+				retries: 0,
+				status: 'pending'
+			};
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
+			mockSyncQueue.get.mockResolvedValue(item);
+			const sendSpy = vi.mocked(pb.send);
+			sendSpy.mockClear();
+			sendSpy.mockResolvedValue({
+				id: 'c1',
+				habitId: 'h1',
+				userId: 'u1',
+				localDate: '2026-12-27 00:00:00.000Z',
+				completionCount: 1
+			} as any);
+
+			await engine.drainOutbox();
+
+			expect(sendSpy).toHaveBeenCalledWith('/api/paced/habits/h1/complete', {
+				method: 'POST',
+				body: { localDate: '2026-12-27' }
+			});
+		});
+
 		it('a completion created offline gets its server id when incremented', async () => {
 			const item = {
 				id: 8,
