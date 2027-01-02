@@ -133,6 +133,71 @@ describe('syncQueue', () => {
 		});
 	});
 
+	describe('wakeWaiting', () => {
+		it('makes pending items that are waiting out a backoff due immediately', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			const now = 1_000_000;
+			await db.syncQueue.update(id, { retries: 6, nextAttemptAt: now + 3_600_000 });
+
+			// Not due yet at `now` …
+			expect(await syncQueue.getPending(now)).toHaveLength(0);
+
+			const woken = await syncQueue.wakeWaiting(0, now);
+			expect(woken).toBe(1);
+			expect(await syncQueue.getPending(now)).toHaveLength(1);
+		});
+
+		it('leaves failed items and already-due items alone', async () => {
+			const failedId = await syncQueue.enqueue({
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 1000
+			});
+			await db.syncQueue.update(failedId, { status: 'failed', nextAttemptAt: 9_999_999 });
+
+			const dueId = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h2',
+				payload: {},
+				timestamp: 2000
+			});
+			await db.syncQueue.update(dueId, { nextAttemptAt: 0 });
+
+			const now = 5000;
+			const woken = await syncQueue.wakeWaiting(0, now);
+			expect(woken).toBe(0);
+			const failed = await db.syncQueue.get(failedId);
+			expect(failed!.nextAttemptAt).toBe(9_999_999);
+			expect((await db.syncQueue.get(dueId))!.nextAttemptAt).toBe(0);
+		});
+
+		it('spreads woken items over the jitter window (0..jitterMs)', async () => {
+			const id = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h3',
+				payload: {},
+				timestamp: 1000
+			});
+			const now = 10_000;
+			await db.syncQueue.update(id, { retries: 3, nextAttemptAt: now + 120_000 });
+
+			await syncQueue.wakeWaiting(1000, now);
+			const item = await db.syncQueue.get(id);
+			expect(item!.nextAttemptAt).toBeGreaterThanOrEqual(now);
+			expect(item!.nextAttemptAt).toBeLessThan(now + 1000);
+		});
+	});
+
 	describe('markSynced', () => {
 		it('marks an item as synced', async () => {
 			const id = await syncQueue.enqueue({

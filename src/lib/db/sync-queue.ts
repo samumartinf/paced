@@ -43,6 +43,27 @@ export const syncQueue = {
 			.sort((a, b) => a.timestamp - b.timestamp);
 	},
 
+	/**
+	 * Make waiting items due now: the connection came back (`online`), the app
+	 * returned to the foreground, or the user tapped retry. Without this a
+	 * recovered connection still waits out its backoff (up to an hour).
+	 *
+	 * `jitterMs` delays each woken item by a random 0..jitterMs so every client
+	 * that was offline at once does not hit the server in the same instant.
+	 * Failed items are left alone — they still need the user.
+	 */
+	async wakeWaiting(jitterMs = 0, now: number = Date.now()): Promise<number> {
+		const items = await db.syncQueue.where('status').equals('pending').toArray();
+		let woken = 0;
+		for (const item of items) {
+			if ((item.nextAttemptAt ?? 0) <= now) continue;
+			const delay = jitterMs > 0 ? Math.floor(Math.random() * jitterMs) : 0;
+			await db.syncQueue.update(item.id!, { nextAttemptAt: now + delay });
+			woken++;
+		}
+		return woken;
+	},
+
 	async markSynced(id: number): Promise<void> {
 		await db.syncQueue.update(id, { status: 'synced' });
 	},
