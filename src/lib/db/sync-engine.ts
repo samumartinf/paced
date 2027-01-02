@@ -14,6 +14,7 @@ import { registerDrain } from '$lib/db/sync-trigger';
 import { classifySyncError, hasFieldError } from '$lib/utils/sync-errors';
 import { isValidRecordId } from '$lib/utils/record-id';
 import type { RecordTable } from '$lib/db/mappers';
+import type { SyncQueueItem } from '$lib/db/schema';
 
 type TableName = 'habits' | 'tasks' | 'projects' | 'habit_completions';
 
@@ -44,6 +45,30 @@ export function isTransientError(error: unknown): boolean {
 export function isDuplicateIdError(error: unknown): boolean {
 	const status = (error as { status?: number } | null | undefined)?.status;
 	return status === 400 && hasFieldError(error, 'id', 'validation_not_unique');
+}
+
+/** Key for "this record" inside one drain pass. */
+function queueKey(table: string, recordId: string): string {
+	return `${table}:${recordId}`;
+}
+
+/**
+ * The record a queued change needs on the server first, if the change names one
+ * (a completion needs its habit; a habit or task needs its project).
+ */
+function parentRef(
+	item: Pick<SyncQueueItem, 'table' | 'payload'>
+): { table: TableName; id: string } | null {
+	const payload = (item.payload ?? {}) as Record<string, unknown>;
+	if (item.table === 'habit_completions') {
+		const id = String(payload.habitId ?? '');
+		return id ? { table: 'habits', id } : null;
+	}
+	if (item.table === 'habits' || item.table === 'tasks') {
+		const id = String(payload.projectId ?? '');
+		return id ? { table: 'projects', id } : null;
+	}
+	return null;
 }
 
 export class SyncEngine {
@@ -81,8 +106,36 @@ export class SyncEngine {
 			// An item stuck in `syncing` means the app closed mid-drain. Nothing
 			// is in flight now, so put it back in the queue before reading it.
 			await syncQueue.resetSyncing();
-			const pending = await syncQueue.getPending();
+			// Every pending item, oldest first — not just the due ones. An item that
+			// is waiting out its backoff, or an earlier change that failed, has to hold
+			// every later change to the same record, and the records that depend on it,
+			// instead of letting them overtake it (SYNC-8).
+			const pending = await syncQueue.getPendingInOrder();
+			const now = Date.now();
+			const held = new Set<string>();
+			// Records whose create has not reached the server in this pass: children
+			// (a habit's first tick, a task's project) wait for them.
+			const pendingCreates = new Set<string>();
 			for (const snapshot of pending) {
+				if (snapshot.op === 'create')
+					pendingCreates.add(queueKey(snapshot.table, snapshot.recordId));
+			}
+			for (const snapshot of pending) {
+				const key = queueKey(snapshot.table, snapshot.recordId);
+				// An earlier change to this record is waiting or failed: hold.
+				if (held.has(key)) continue;
+				// Still waiting out its backoff: hold this record for the rest of the pass.
+				if ((snapshot.nextAttemptAt ?? 0) > now) {
+					held.add(key);
+					continue;
+				}
+				// The parent's create has not synced yet: sending this now would fail with a
+				// missing relation. It stays pending (due) until the parent lands.
+				const parent = parentRef(snapshot);
+				if (parent && pendingCreates.has(queueKey(parent.table, parent.id))) {
+					held.add(key);
+					continue;
+				}
 				await db.syncQueue.update(snapshot.id!, { status: 'syncing' });
 				// Re-read the item: an earlier item's replaceLocalId may have remapped
 				// this item's recordId/payload (e.g. a completion whose habitId pointed
@@ -122,6 +175,8 @@ export class SyncEngine {
 							}
 							await syncQueue.markSynced(item.id!);
 							await this.markRecordSynced(item.table, serverId);
+							// The record exists on the server now: its children may go.
+							pendingCreates.delete(key);
 							break;
 						}
 						case 'increment': {
@@ -165,9 +220,11 @@ export class SyncEngine {
 					} else if (isTransientError(e)) {
 						// Outage, rate limit, server error: retry forever with backoff.
 						await syncQueue.scheduleRetry(item.id!, errorMsg);
+						held.add(key);
 					} else {
 						// Validation/permission error: surface it rather than spin.
 						await syncQueue.markFailed(item.id!, errorMsg, classifySyncError(e).kind);
+						held.add(key);
 					}
 				}
 			}

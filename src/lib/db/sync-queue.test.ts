@@ -198,6 +198,82 @@ describe('syncQueue', () => {
 		});
 	});
 
+	describe('discardItem', () => {
+		it('discarding a create also drops its later changes and the children that need it', async () => {
+			await db.habits.add({ id: 'h1', name: 'Habit', userId: 'u1' } as any);
+			await db.habitCompletions.add({ id: 'c1', habitId: 'h1', userId: 'u1' } as any);
+
+			const createId = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: { id: 'h1', name: 'Habit' },
+				timestamp: 1
+			});
+			await syncQueue.enqueue({
+				op: 'update',
+				table: 'habits',
+				recordId: 'h1',
+				payload: { name: 'Renamed' },
+				timestamp: 2
+			});
+			await syncQueue.enqueue({
+				op: 'create',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: { habitId: 'h1', localDate: '2026-12-30' },
+				timestamp: 3
+			});
+			// An unrelated record must survive the discard.
+			const unrelated = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h2',
+				payload: { id: 'h2' },
+				timestamp: 4
+			});
+
+			await syncQueue.discardItem(createId);
+
+			const left = await db.syncQueue.toArray();
+			expect(left.map((i) => i.id)).toEqual([unrelated]);
+			expect(await db.habits.get('h1')).toBeUndefined();
+			expect(await db.habitCompletions.get('c1')).toBeUndefined();
+		});
+	});
+
+	describe('getPendingInOrder', () => {
+		it('returns every pending item oldest first, including ones still in backoff', async () => {
+			const now = Date.now();
+			const later = await syncQueue.enqueue({
+				op: 'update',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 2000
+			});
+			const earlier = await syncQueue.enqueue({
+				op: 'create',
+				table: 'habits',
+				recordId: 'h1',
+				payload: {},
+				timestamp: 1000
+			});
+			await db.syncQueue.update(earlier, { nextAttemptAt: now + 600_000 });
+			const failed = await syncQueue.enqueue({
+				op: 'update',
+				table: 'tasks',
+				recordId: 't1',
+				payload: {},
+				timestamp: 500
+			});
+			await db.syncQueue.update(failed, { status: 'failed' });
+
+			const list = await syncQueue.getPendingInOrder();
+			expect(list.map((i) => i.id)).toEqual([earlier, later]);
+		});
+	});
+
 	describe('markSynced', () => {
 		it('marks an item as synced', async () => {
 			const id = await syncQueue.enqueue({
