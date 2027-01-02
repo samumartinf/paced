@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { ClientResponseError } from 'pocketbase';
 import { pb } from '$lib/pocketbase';
 
 const TABLE_NAMES = ['habits', 'tasks', 'projects', 'habit_completions'];
@@ -258,9 +259,16 @@ describe('SyncEngine', () => {
 			};
 			mockSyncQueue.getPending.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
-			const dupError = Object.assign(new Error('Failed to create record.'), {
+			// The real SDK shape: ClientResponseError.data is the whole response body,
+			// so the field map sits one level down (data.data.id).
+			const dupError = new ClientResponseError({
+				url: 'http://pb.test/api/collections/tasks/records',
 				status: 400,
-				data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
+				data: {
+					status: 400,
+					message: 'Failed to create record.',
+					data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
+				}
 			});
 			const mockCreate = vi.fn().mockRejectedValue(dupError);
 			const mockGetOne = vi.fn().mockResolvedValue({ id: 'abcdefghij12345', userId: 'test-user' });
@@ -297,9 +305,14 @@ describe('SyncEngine', () => {
 			};
 			mockSyncQueue.getPending.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
-			const dupError = Object.assign(new Error('Failed to create record.'), {
+			const dupError = new ClientResponseError({
+				url: 'http://pb.test/api/collections/tasks/records',
 				status: 400,
-				data: { id: { code: 'validation_not_unique' } }
+				data: {
+					status: 400,
+					message: 'Failed to create record.',
+					data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
+				}
 			});
 			vi.mocked(pb.collection).mockImplementation(
 				() =>

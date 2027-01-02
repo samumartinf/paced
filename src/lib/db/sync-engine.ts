@@ -11,7 +11,7 @@ import {
 } from '$lib/db/mappers';
 import { shouldApplyRemote } from '$lib/db/lww';
 import { registerDrain } from '$lib/db/sync-trigger';
-import { classifySyncError } from '$lib/utils/sync-errors';
+import { classifySyncError, hasFieldError } from '$lib/utils/sync-errors';
 import { isValidRecordId } from '$lib/utils/record-id';
 import type { RecordTable } from '$lib/db/mappers';
 
@@ -36,11 +36,14 @@ export function isTransientError(error: unknown): boolean {
 
 /**
  * PocketBase answers a create with a taken id with 400 and
- * `data.id.code = "validation_not_unique"` (verified on PB 0.40).
+ * `id: validation_not_unique` (verified on PB 0.40). Read the field through
+ * `hasFieldError`: with the JS SDK the field map sits at `error.data.data.id`,
+ * not `error.data.id` — reading the wrong level made every "already exists"
+ * retry look like a permanent failure (SYNC-7).
  */
 export function isDuplicateIdError(error: unknown): boolean {
-	const e = error as { status?: number; data?: { id?: { code?: string } } } | null | undefined;
-	return e?.status === 400 && e?.data?.id?.code === 'validation_not_unique';
+	const status = (error as { status?: number } | null | undefined)?.status;
+	return status === 400 && hasFieldError(error, 'id', 'validation_not_unique');
 }
 
 export class SyncEngine {

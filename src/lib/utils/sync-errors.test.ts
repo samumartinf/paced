@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifySyncError } from './sync-errors';
+import { classifySyncError, fieldErrors, hasFieldError } from './sync-errors';
 
 describe('classifySyncError', () => {
 	it('flags a create whose reference does not exist (habit deleted)', () => {
@@ -76,6 +76,32 @@ describe('classifySyncError', () => {
 			data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
 		};
 		expect(classifySyncError(err).kind).toBe('duplicate');
+	});
+
+	it('flags a taken id as duplicate in the SDK response wrapper too', () => {
+		// ClientResponseError.data is the whole body: the id error is at data.data.id.
+		const err = {
+			status: 400,
+			message: 'Failed to create record.',
+			data: {
+				status: 400,
+				message: 'Failed to create record.',
+				data: { id: { code: 'validation_not_unique', message: 'Value must be unique.' } }
+			}
+		};
+		expect(classifySyncError(err).kind).toBe('duplicate');
+		expect(hasFieldError(err, 'id', 'validation_not_unique')).toBe(true);
+		expect(hasFieldError(err, 'name', 'validation_not_unique')).toBe(false);
+	});
+
+	it('fieldErrors reads the field map from either shape', () => {
+		expect(fieldErrors({ data: { name: { code: 'validation_required' } } })).toEqual({
+			name: { code: 'validation_required' }
+		});
+		expect(
+			fieldErrors({ data: { data: { habitId: { code: 'validation_missing_rel_records' } } } })
+		).toEqual({ habitId: { code: 'validation_missing_rel_records' } });
+		expect(fieldErrors(new Error('boom'))).toEqual({});
 	});
 
 	it('flags other field validation errors as invalid', () => {
