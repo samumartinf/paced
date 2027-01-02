@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.52](https://github.com/samumartinf/paced/compare/paced-v0.1.51...paced-v0.1.52) (2027-01-02)
+
+
+### Bug Fixes
+
+* **habits:** completions modal no longer skips past the goal ([#192](https://github.com/samumartinf/paced/issues/192)) ([0859cce](https://github.com/samumartinf/paced/commit/0859cce04cebd81777036afff08cffae58e9e194))
+* **sync:** make a habit tick idempotent on retry (SYNC-9) ([#196](https://github.com/samumartinf/paced/issues/196)) ([c34ba8e](https://github.com/samumartinf/paced/commit/c34ba8e71b3b921a516fc8d80b3ea15676eca9f4))
+* **sync:** never let a change overtake an earlier one to the same record (SYNC-8) ([#195](https://github.com/samumartinf/paced/issues/195)) ([8826899](https://github.com/samumartinf/paced/commit/88268990d1473aa1c9942199d94cd191091fd2ec))
+* **sync:** recognise 'id already exists' on the real SDK error shape (SYNC-7) ([#193](https://github.com/samumartinf/paced/issues/193)) ([1cff38c](https://github.com/samumartinf/paced/commit/1cff38cf5c9bd3306f5af4019438bad3b1385bcb))
+* **sync:** retry immediately when back online, in the foreground, or on manual retry (SYNC-10) ([#194](https://github.com/samumartinf/paced/issues/194)) ([2032831](https://github.com/samumartinf/paced/commit/203283169ca42dc75763c306e65289df1dc53f82))
+* **today:** show Habits before the task sections ([#182](https://github.com/samumartinf/paced/issues/182)) ([4e625a4](https://github.com/samumartinf/paced/commit/4e625a432e281d1e6b21191ebeac931df64f21a0))
+* **ui:** clamp the icon picker to vertical scroll ([#190](https://github.com/samumartinf/paced/issues/190)) ([6c46a7a](https://github.com/samumartinf/paced/commit/6c46a7a85aa0e4279f374adacf058c961c39b36e))
+
 ## [0.1.51](https://github.com/samumartinf/paced/compare/paced-v0.1.50...paced-v0.1.51) (2026-12-31)
 
 
