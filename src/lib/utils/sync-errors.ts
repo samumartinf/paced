@@ -24,15 +24,36 @@ export interface SyncFailure {
 
 type FieldError = { code?: string; message?: string };
 
-export function classifySyncError(error: unknown): SyncFailure {
-	const e = (error ?? {}) as { status?: number; message?: string; data?: unknown };
+/**
+ * Per-field errors from a PocketBase failure, whichever shape it arrives in —
+ * the SDK's wrapped body (`error.data.data.<field>`) or a raw response / test
+ * double (`error.data.<field>`). Use this instead of reading `error.data.x`
+ * directly: `ClientResponseError.data` returns the whole response body.
+ */
+export function fieldErrors(error: unknown): Record<string, FieldError> {
+	const e = (error ?? {}) as { data?: unknown };
 	const body = e.data && typeof e.data === 'object' ? (e.data as Record<string, unknown>) : {};
 	const fieldMap =
 		body.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : body;
+	const out: Record<string, FieldError> = {};
+	for (const [name, v] of Object.entries(fieldMap)) {
+		if (v && typeof v === 'object' && ('code' in v || 'message' in v)) {
+			out[name] = v as FieldError;
+		}
+	}
+	return out;
+}
 
-	const fields = Object.entries(fieldMap).filter(
-		([, v]) => v && typeof v === 'object' && ('code' in v || 'message' in v)
-	) as [string, FieldError][];
+/** True when the error carries `code` on the given field (SDK or raw shape). */
+export function hasFieldError(error: unknown, field: string, code: string): boolean {
+	return fieldErrors(error)[field]?.code === code;
+}
+
+export function classifySyncError(error: unknown): SyncFailure {
+	const e = (error ?? {}) as { status?: number; message?: string; data?: unknown };
+	const body = e.data && typeof e.data === 'object' ? (e.data as Record<string, unknown>) : {};
+
+	const fields = Object.entries(fieldErrors(error));
 
 	const detail = fields.length
 		? fields.map(([name, v]) => `${name}: ${v.code ?? v.message ?? 'invalid'}`).join(', ')
