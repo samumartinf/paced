@@ -150,10 +150,14 @@
 				const dateString = `${selectedDate.year}-${String(selectedDate.month).padStart(2, '0')}-${String(selectedDate.day).padStart(2, '0')}`;
 				const newCompletion = await habitsActions.createCompletion(habit.id, dateString);
 
-				// Replace temp completion with real one
-				localCompletions = localCompletions.map((c) =>
-					c.id.startsWith('temp-') ? (newCompletion as unknown as HabitCompletion) : c
-				);
+				// Replace the optimistic temp row with the real record — and, because
+				// completeHabit increments the day's existing row in place (same id),
+				// drop the stale snapshot too or the day gets counted twice.
+				const real = newCompletion as unknown as HabitCompletion;
+				localCompletions = [
+					...localCompletions.filter((c) => !c.id.startsWith('temp-') && c.id !== real.id),
+					real
+				];
 
 				toast.success('Completion added successfully');
 			} else {

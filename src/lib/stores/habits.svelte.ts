@@ -117,6 +117,23 @@ function handleError(error: any, action: string) {
 	}
 }
 
+/**
+ * Put a completion record into the map by id.
+ *
+ * `completeHabit` increments an existing habit+day row (one record per day whose
+ * `count` grows) instead of creating a new one, so the record it returns shares
+ * its id with the stale snapshot already in the map. Appending it would count
+ * the day twice (a row going 3 -> 4 would read as 7); replace by id instead.
+ */
+function upsertCompletion(habitId: string, completion: HabitCompletion): HabitCompletion[] {
+	const list = internalCompletionsMap[habitId] || [];
+	const index = list.findIndex((c) => c.id === completion.id);
+	const next =
+		index >= 0 ? list.map((c, i) => (i === index ? completion : c)) : [...list, completion];
+	internalCompletionsMap = { ...internalCompletionsMap, [habitId]: next };
+	return next;
+}
+
 // Actions to update the state and handle server communication
 export const habitsActions = {
 	// Fetch all habits and their completions
@@ -354,18 +371,10 @@ export const habitsActions = {
 			const completion = await dataLayer.completeHabit(habitId, dateString, user.id);
 
 			// Update completions map — replace existing record (multi-completion increments count on same record)
-			const existingCompletions = internalCompletionsMap[habitId] || [];
-			const existingIndex = existingCompletions.findIndex((c) => c.id === completion.id);
-			const updatedCompletions =
-				existingIndex >= 0
-					? Object.assign([...existingCompletions], {
-							[existingIndex]: completion as unknown as HabitCompletion
-						})
-					: [...existingCompletions, completion as unknown as HabitCompletion];
-			internalCompletionsMap = {
-				...internalCompletionsMap,
-				[habitId]: updatedCompletions
-			};
+			const updatedCompletions = upsertCompletion(
+				habitId,
+				completion as unknown as HabitCompletion
+			);
 
 			// A weekly-quota habit stops reminding for the rest of the week once met
 			void scheduleHabitReminder(habit, updatedCompletions).catch((err) =>
@@ -395,14 +404,11 @@ export const habitsActions = {
 
 			const completion = await dataLayer.completeHabit(habitId, date, user.id);
 
-			// Update completions map for the specific habit
-			internalCompletionsMap = {
-				...internalCompletionsMap,
-				[habitId]: [
-					...(internalCompletionsMap[habitId] || []),
-					completion as unknown as HabitCompletion
-				]
-			};
+			// Update completions map for the specific habit — by id: completeHabit
+			// increments the day's existing row (count 3 -> 4) rather than adding
+			// a second one, so appending the returned record would count the day
+			// twice (the modal showed "6 of 4" after the third tap).
+			upsertCompletion(habitId, completion as unknown as HabitCompletion);
 
 			return completion;
 		} catch (err) {

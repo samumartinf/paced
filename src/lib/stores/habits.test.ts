@@ -80,6 +80,7 @@ import {
 	getIsLoading,
 	getHabitCompletions
 } from './habits.svelte';
+import { countCompletionsOnDate } from '$lib/utils/habit-progress';
 
 const TODAY = new Date();
 const TODAY_STR = `${TODAY.getFullYear()}-${String(TODAY.getMonth() + 1).padStart(2, '0')}-${String(TODAY.getDate()).padStart(2, '0')}`;
@@ -235,6 +236,40 @@ describe('Habits Store', () => {
 			expect(mockDataLayer.completeHabit).not.toHaveBeenCalled();
 			expect(result).toBeUndefined();
 			expect(getHabitCompletions('habit-1')).toHaveLength(0);
+		});
+	});
+
+	describe('createCompletion', () => {
+		it('replaces the day row when completeHabit increments it (no double count)', async () => {
+			// One record per habit+day whose `count` grows (3 -> 4). Appending the
+			// returned record (same id) made the day read 7 in the completions modal.
+			const habitWithGoal = { ...mockHabit, dailyCompletionGoal: 4 };
+			const existing = { ...mockCompletion, id: 'comp-1', count: 3 };
+			mockDataLayer.getCompletions.mockResolvedValue([existing]);
+			mockDataLayer.getHabits.mockResolvedValue([habitWithGoal]);
+			mockDataLayer.completeHabit.mockResolvedValue({ ...existing, count: 4 });
+
+			await habitsActions.fetchAll();
+			await habitsActions.createCompletion('habit-1', TODAY_STR);
+
+			const list = getHabitCompletions('habit-1');
+			expect(list).toHaveLength(1);
+			expect(countCompletionsOnDate(list, TODAY_STR)).toBe(4);
+		});
+
+		it('appends a new row for a day with no completions yet', async () => {
+			mockDataLayer.getCompletions.mockResolvedValue([]);
+			mockDataLayer.getHabits.mockResolvedValue([mockHabit]);
+			mockDataLayer.completeHabit.mockResolvedValue({
+				...mockCompletion,
+				id: 'comp-new',
+				count: 1
+			});
+
+			await habitsActions.fetchAll();
+			await habitsActions.createCompletion('habit-1', TODAY_STR);
+
+			expect(getHabitCompletions('habit-1')).toHaveLength(1);
 		});
 	});
 
