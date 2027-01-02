@@ -181,11 +181,24 @@ export class SyncEngine {
 						}
 						case 'increment': {
 							// Atomic server-side count+1; the server owns the number.
-							const payload = item.payload as { habitId?: string; localDate?: string };
+							const payload = item.payload as {
+								habitId?: string;
+								localDate?: string;
+								opId?: string;
+							};
+							// The opId makes the tick idempotent: the server records it with the
+							// increment, so a resend after a lost reply adds nothing (SYNC-9).
+							const body: Record<string, string> = { localDate: String(payload.localDate ?? '') };
+							if (payload.opId) body.opId = payload.opId;
 							const pbRecord = (await pb.send(`/api/paced/habits/${payload.habitId}/complete`, {
 								method: 'POST',
-								body: { localDate: payload.localDate }
-							})) as unknown as Record<string, unknown>;
+								body
+							})) as unknown as Record<string, unknown> | null;
+							if (!pbRecord) {
+								// Replayed op whose day row has since been deleted: nothing left to write.
+								await syncQueue.markSynced(item.id!);
+								break;
+							}
 							const serverId = String(pbRecord.id || item.recordId);
 							if (serverId !== item.recordId) {
 								await replaceLocalId(item.table, item.recordId, serverId);
