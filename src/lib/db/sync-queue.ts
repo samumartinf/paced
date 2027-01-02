@@ -64,6 +64,16 @@ export const syncQueue = {
 		return woken;
 	},
 
+	/**
+	 * Every pending item, oldest first — including the ones still waiting out a
+	 * backoff. The drain walks this list so a waiting item can hold the later
+	 * changes to the same record instead of letting them overtake it (SYNC-8).
+	 */
+	async getPendingInOrder(): Promise<SyncQueueItem[]> {
+		const items = await db.syncQueue.where('status').equals('pending').toArray();
+		return items.sort((a, b) => a.timestamp - b.timestamp || (a.id ?? 0) - (b.id ?? 0));
+	},
+
 	async markSynced(id: number): Promise<void> {
 		await db.syncQueue.update(id, { status: 'synced' });
 	},
@@ -128,9 +138,36 @@ export const syncQueue = {
 		const item = await db.syncQueue.get(id);
 		await db.syncQueue.delete(id);
 		if (item?.op === 'create') {
+			// The record only ever existed on this device. Its later changes and the
+			// children that reference it can never succeed now, so they go too —
+			// otherwise they would sit in the queue and fail on a missing relation.
+			for (const dep of await this.dependentsOf(item)) {
+				await db.syncQueue.delete(dep.id!);
+				if (dep.op === 'create') {
+					const childTable = LOCAL_TABLE[dep.table];
+					if (childTable) await childTable.delete(dep.recordId);
+				}
+			}
 			const table = LOCAL_TABLE[item.table];
 			if (table) await table.delete(item.recordId);
 		}
+	},
+
+	/** Queued changes that cannot land without `item`'s record: later ops on it, and children referencing it. */
+	async dependentsOf(item: SyncQueueItem): Promise<SyncQueueItem[]> {
+		const all = await db.syncQueue.toArray();
+		return all.filter((other) => {
+			if (other.id === item.id) return false;
+			if (other.table === item.table && other.recordId === item.recordId) return true;
+			const payload = (other.payload ?? {}) as Record<string, unknown>;
+			if (item.table === 'habits' && other.table === 'habit_completions') {
+				return String(payload.habitId ?? '') === item.recordId;
+			}
+			if (item.table === 'projects' && (other.table === 'habits' || other.table === 'tasks')) {
+				return String(payload.projectId ?? '') === item.recordId;
+			}
+			return false;
+		});
 	},
 
 	/**

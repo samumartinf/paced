@@ -8,6 +8,7 @@ const { mockSyncQueue } = vi.hoisted(() => ({
 	mockSyncQueue: {
 		enqueue: vi.fn(),
 		getPending: vi.fn(),
+		getPendingInOrder: vi.fn(),
 		get: vi.fn(),
 		markSynced: vi.fn(),
 		markFailed: vi.fn(),
@@ -74,7 +75,7 @@ describe('SyncEngine', () => {
 
 	describe('drainOutbox', () => {
 		it('resets items stuck in syncing before draining (mid-sync crash)', async () => {
-			mockSyncQueue.getPending.mockResolvedValue([]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([]);
 
 			await engine.drainOutbox();
 
@@ -116,7 +117,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 
 			const mockCreate = vi.fn().mockResolvedValue({ id: 'h1' });
 			const mockUpdate = vi.fn().mockResolvedValue({});
@@ -153,7 +154,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			const serverRecord = {
 				id: 'c1',
@@ -189,7 +190,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			vi.mocked(pb.send).mockResolvedValue({
 				id: 'server-id',
@@ -220,7 +221,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			const mockCreate = vi.fn().mockResolvedValue({ id: 'abcdefghij12345' });
 			vi.mocked(pb.collection).mockImplementation(
@@ -258,7 +259,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			// The real SDK shape: ClientResponseError.data is the whole response body,
 			// so the field map sits one level down (data.data.id).
@@ -304,7 +305,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			const dupError = new ClientResponseError({
 				url: 'http://pb.test/api/collections/tasks/records',
@@ -348,7 +349,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			const mockCreate = vi.fn().mockResolvedValue({ id: 'zzzzzzzzzzzzzzz' });
 			vi.mocked(pb.collection).mockImplementation(
@@ -388,7 +389,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 			vi.mocked(pb.collection).mockImplementation(
 				() =>
 					({
@@ -418,7 +419,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 			const error = new Error('Network error');
 			vi.mocked(pb.collection).mockImplementation(
 				() =>
@@ -451,7 +452,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 			const outage = Object.assign(new Error('503 Service Unavailable'), { status: 503 });
 			vi.mocked(pb.collection).mockImplementation(
 				() =>
@@ -483,7 +484,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 			const rejected = Object.assign(new Error('Failed to update record.'), { status: 400 });
 			vi.mocked(pb.collection).mockImplementation(
 				() =>
@@ -517,7 +518,7 @@ describe('SyncEngine', () => {
 				retries: 0,
 				status: 'pending'
 			};
-			mockSyncQueue.getPending.mockResolvedValue([item]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([item]);
 			mockSyncQueue.get.mockResolvedValue(item);
 			const missingRel = Object.assign(new Error('Failed to create record.'), {
 				status: 400,
@@ -558,7 +559,7 @@ describe('SyncEngine', () => {
 					status: 'pending'
 				}
 			];
-			mockSyncQueue.getPending.mockResolvedValue(items);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
 			vi.mocked(pb.collection).mockImplementation(
 				() =>
 					({
@@ -576,7 +577,7 @@ describe('SyncEngine', () => {
 		});
 
 		it('calls clearSynced after drain completes', async () => {
-			mockSyncQueue.getPending.mockResolvedValue([]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([]);
 
 			await engine.drainOutbox();
 
@@ -587,16 +588,229 @@ describe('SyncEngine', () => {
 			engine['isSyncing'] = true;
 			await engine.drainOutbox();
 
-			expect(mockSyncQueue.getPending).not.toHaveBeenCalled();
+			expect(mockSyncQueue.getPendingInOrder).not.toHaveBeenCalled();
 		});
 
 		it('handles empty queue gracefully', async () => {
-			mockSyncQueue.getPending.mockResolvedValue([]);
+			mockSyncQueue.getPendingInOrder.mockResolvedValue([]);
 
 			await engine.drainOutbox();
 
 			expect(mockSyncQueue.clearSynced).toHaveBeenCalled();
 			expect(mockDb.habits.update).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('ordering (SYNC-8)', () => {
+		const item = (over: Record<string, unknown>) => ({
+			id: 1,
+			op: 'create',
+			table: 'habits',
+			recordId: 'h1',
+			payload: { id: 'h1', name: 'Habit', userId: 'test-user' },
+			timestamp: 1000,
+			retries: 0,
+			status: 'pending',
+			...over
+		});
+		const queueOf = (items: any[]) => {
+			mockSyncQueue.getPendingInOrder.mockResolvedValue(items);
+			mockSyncQueue.get.mockImplementation(async (id: number) => items.find((i) => i.id === id));
+		};
+		const outage = () => Object.assign(new Error('503 Service Unavailable'), { status: 503 });
+
+		it('holds a later edit while the create it needs is retrying', async () => {
+			const create = item({ id: 1, timestamp: 1000 });
+			const edit = item({ id: 2, op: 'update', timestamp: 2000, payload: { name: 'Renamed' } });
+			queueOf([create, edit]);
+			const mockCreate = vi.fn().mockRejectedValue(outage());
+			const mockUpdate = vi.fn();
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: mockCreate,
+						update: mockUpdate,
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			// The edit would 404 (record not on the server yet) and be lost.
+			expect(mockUpdate).not.toHaveBeenCalled();
+			expect(mockDb.syncQueue.update).not.toHaveBeenCalledWith(2, { status: 'syncing' });
+			expect(mockSyncQueue.scheduleRetry).toHaveBeenCalledWith(1, '503 Service Unavailable');
+		});
+
+		it('holds a delete behind a create that has not synced', async () => {
+			const create = item({ id: 1, timestamp: 1000 });
+			const del = item({ id: 2, op: 'delete', timestamp: 2000, payload: { id: 'h1' } });
+			queueOf([create, del]);
+			const mockDelete = vi.fn();
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockRejectedValue(outage()),
+						update: vi.fn(),
+						delete: mockDelete,
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			// Otherwise the delete 404s and is marked synced, then the create lands
+			// and the deleted record comes back from the dead.
+			expect(mockDelete).not.toHaveBeenCalled();
+			expect(mockSyncQueue.markSynced).not.toHaveBeenCalled();
+		});
+
+		it('holds the next edit while the previous edit waits out its backoff', async () => {
+			const first = item({
+				id: 1,
+				op: 'update',
+				timestamp: 1000,
+				nextAttemptAt: Date.now() + 600_000
+			});
+			const second = item({ id: 2, op: 'update', timestamp: 2000, payload: { name: 'Newest' } });
+			queueOf([first, second]);
+			const mockUpdate = vi.fn();
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn(),
+						update: mockUpdate,
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			// Sending the newer edit first would let the older retry overwrite it later.
+			expect(mockUpdate).not.toHaveBeenCalled();
+		});
+
+		it('holds a habit tick until its habit create has synced', async () => {
+			const habit = item({ id: 1, timestamp: 1000 });
+			const tick = item({
+				id: 2,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'c1',
+				timestamp: 2000,
+				payload: { habitId: 'h1', localDate: '2026-12-30' }
+			});
+			queueOf([habit, tick]);
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: vi.fn().mockRejectedValue(outage()),
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+			const sendSpy = vi.mocked(pb.send);
+			sendSpy.mockClear();
+
+			await engine.drainOutbox();
+
+			// Sending it now would fail with "missing relation" — a permanent error.
+			expect(sendSpy).not.toHaveBeenCalled();
+			expect(mockSyncQueue.markFailed).not.toHaveBeenCalled();
+		});
+
+		it('still syncs unrelated records while one record is held', async () => {
+			const habit = item({ id: 1, table: 'habits', recordId: 'h1', timestamp: 1000 });
+			const task = item({
+				id: 2,
+				table: 'tasks',
+				recordId: 't1',
+				timestamp: 2000,
+				payload: { id: 't1', title: 'Task', userId: 'test-user' }
+			});
+			queueOf([habit, task]);
+			const taskCreate = vi.fn().mockResolvedValue({ id: 't1' });
+			vi.mocked(pb.collection).mockImplementation(
+				(name: string) =>
+					({
+						create: name === 'habits' ? vi.fn().mockRejectedValue(outage()) : taskCreate,
+						update: vi.fn(),
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(taskCreate).toHaveBeenCalled();
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(2);
+		});
+
+		it('sends the held edit once the create has synced, in order', async () => {
+			const calls: string[] = [];
+			const create = item({ id: 1, timestamp: 1000 });
+			const edit = item({ id: 2, op: 'update', timestamp: 2000, payload: { name: 'Renamed' } });
+			queueOf([create, edit]);
+			const mockCreate = vi.fn(async () => {
+				calls.push('create');
+				return { id: 'h1' };
+			});
+			const mockUpdate = vi.fn(async () => {
+				calls.push('update');
+			});
+			vi.mocked(pb.collection).mockImplementation(
+				() =>
+					({
+						create: mockCreate,
+						update: mockUpdate,
+						delete: vi.fn(),
+						getOne: vi.fn(),
+						getFullList: vi.fn(),
+						getList: vi.fn()
+					}) as any
+			);
+
+			await engine.drainOutbox();
+
+			expect(calls).toEqual(['create', 'update']);
+		});
+
+		it('does not hold a child when the parent create is not in the queue (already synced)', async () => {
+			const tick = item({
+				id: 2,
+				op: 'increment',
+				table: 'habit_completions',
+				recordId: 'c1',
+				payload: { habitId: 'h1', localDate: '2026-12-30' }
+			});
+			queueOf([tick]);
+			const sendSpy = vi.mocked(pb.send);
+			sendSpy.mockClear();
+			sendSpy.mockResolvedValue({
+				id: 'c1',
+				habitId: 'h1',
+				userId: 'u1',
+				localDate: '2026-12-30',
+				completionCount: 1
+			} as any);
+
+			await engine.drainOutbox();
+
+			expect(sendSpy).toHaveBeenCalled();
+			expect(mockSyncQueue.markSynced).toHaveBeenCalledWith(2);
 		});
 	});
 
