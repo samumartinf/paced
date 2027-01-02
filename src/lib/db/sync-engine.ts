@@ -359,6 +359,20 @@ export class SyncEngine {
 		await this.pullChanges();
 	}
 
+	/**
+	 * A recovered connection / foregrounded app / manual retry should not sit
+	 * out an item's backoff (up to an hour): wake the waiting items, then sync.
+	 * Small jitter keeps clients that were offline together from stampeding.
+	 */
+	private async wakeAndSync(): Promise<void> {
+		try {
+			await syncQueue.wakeWaiting(1000);
+		} catch {
+			// Waking is best effort; sync() still runs.
+		}
+		await this.sync();
+	}
+
 	start(): void {
 		// Idempotent: initAuth and its onChange handler can both call start().
 		// Without this guard every call stacks another set of listeners.
@@ -367,14 +381,14 @@ export class SyncEngine {
 			return;
 		}
 		this.handleOnline = () => {
-			this.sync();
+			void this.wakeAndSync();
 		};
 		window.addEventListener('online', this.handleOnline);
 
 		this.handleVisibilityChange = () => {
 			if (document.visibilityState === 'visible' && navigator.onLine) {
 				this.startPolling();
-				this.sync();
+				void this.wakeAndSync();
 			} else if (document.visibilityState === 'hidden') {
 				this.stopPolling();
 			}

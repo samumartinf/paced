@@ -17,7 +17,8 @@ const { mockSyncQueue } = vi.hoisted(() => ({
 		resetSyncing: vi.fn().mockResolvedValue(0),
 		getStats: vi.fn(),
 		clearSynced: vi.fn(),
-		requeueFailed: vi.fn()
+		requeueFailed: vi.fn(),
+		wakeWaiting: vi.fn().mockResolvedValue(0)
 	}
 }));
 
@@ -1040,16 +1041,33 @@ describe('SyncEngine', () => {
 			expect(addEventListenerSpy).toHaveBeenCalledWith('visibilitychange', expect.any(Function));
 		});
 
-		it('calls sync on online event when navigator is online', () => {
+		it('calls sync on online event when navigator is online', async () => {
 			Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
 			const syncSpy = vi.spyOn(engine, 'sync').mockResolvedValue(undefined);
 
 			engine.start();
 
-			const onlineHandler = (window as any).__onlineHandler;
 			window.dispatchEvent(new Event('online'));
+			// wakeAndSync() wakes waiting items (async) before syncing.
+			await vi.advanceTimersByTimeAsync(0);
 
 			expect(syncSpy).toHaveBeenCalled();
+			expect(mockSyncQueue.wakeWaiting).toHaveBeenCalled();
+			engine.stop();
+		});
+
+		it('coming back online wakes items that are waiting out a backoff', async () => {
+			Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+			vi.spyOn(engine, 'sync').mockResolvedValue(undefined);
+
+			engine.start();
+			window.dispatchEvent(new Event('online'));
+			await vi.advanceTimersByTimeAsync(0);
+
+			// Jitter spreads clients that were offline together (0 < jitter <= 1000).
+			expect(mockSyncQueue.wakeWaiting).toHaveBeenCalledWith(expect.any(Number));
+			const jitter = mockSyncQueue.wakeWaiting.mock.calls[0][0];
+			expect(jitter).toBeGreaterThan(0);
 			engine.stop();
 		});
 

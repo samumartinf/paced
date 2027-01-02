@@ -199,6 +199,8 @@
 		retryingItems = items.filter((i) => i.id !== undefined);
 
 		for (const id of ids) await syncQueue.retryItem(id);
+		// Other changes may be waiting out a backoff: a manual retry wakes them too.
+		await syncQueue.wakeWaiting();
 		await refresh();
 
 		try {
